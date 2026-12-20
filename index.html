@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Avatar</title>
+  <meta name="description" content="Talk to a live AI avatar in a virtual office.">
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #101114;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #14161a;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+    }
+    /* The scene is always exactly 16:9 (same as the avatar video) */
+    .scene {
+      position: relative;
+      width: min(100vw, calc(100dvh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #000 url("background.jpg") center / cover no-repeat;
+    }
+    #view {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .captions {
+      position: absolute;
+      left: 50%;
+      bottom: 92px;
+      transform: translateX(-50%);
+      max-width: min(720px, 86%);
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(16, 18, 22, 0.72);
+      color: #fff;
+      font-size: clamp(13px, 1.5vw, 17px);
+      line-height: 1.4;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .captions.show { opacity: 1; }
+
+    .controls {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      max-width: 94%;
+    }
+    #startPanel {
+      flex-direction: column;
+      gap: 8px;
+      padding: 20px 24px;
+    }
+    #startPanel strong { font-size: 17px; }
+    .status {
+      margin: 0;
+      color: #5b6472;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+    }
+    .primary {
+      background: #00c3ff;
+      color: #fff;
+      font-weight: 600;
+      font-size: 15px;
+      height: 46px;
+      padding: 0 22px;
+      border-radius: 12px;
+      transition: filter 0.15s;
+    }
+    .primary:hover { filter: brightness(0.95); }
+    .primary:disabled { opacity: 0.5; cursor: default; }
+
+    .icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: #f1f3f5;
+      color: #14161a;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s;
+    }
+    .icon:hover { background: #e6e9ec; }
+    .icon.muted { background: #ffe5e5; color: #c62828; }
+    .icon svg { width: 22px; height: 22px; }
+
+    #chatForm { display: flex; gap: 8px; }
+    #chatInput {
+      width: min(38vw, 320px);
+      height: 46px;
+      border: 1px solid #d6dae0;
+      border-radius: 12px;
+      padding: 0 14px;
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+    #chatInput:focus { border-color: #00c3ff; }
+    .send {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: #f1f3f5;
+      display: grid;
+      place-items: center;
+    }
+    .send:hover { background: #e6e9ec; }
+    .send svg { width: 20px; height: 20px; }
+
+    .end {
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: #e5484d;
+      color: #fff;
+      font-weight: 600;
+    }
+    .end:hover { background: #d13c41; }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 640px) {
+      .captions { bottom: 84px; }
+      #chatInput { width: 28vw; min-width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="scene">
+      <!-- Raw avatar stream (hidden); the canvas shows it with the office behind -->
+      <video id="source" playsinline muted hidden></video>
+      <canvas id="view" width="640" height="360" aria-label="AI avatar"></canvas>
+
+      <div class="captions" id="captions" aria-live="polite"></div>
+
+      <div class="controls" id="startPanel">
+        <strong>AI Assistant</strong>
+        <button class="primary" id="startBtn">Start talking</button>
+        <p class="status" id="status">A short voice conversation. Microphone access is required.</p>
+      </div>
+
+      <div class="controls" id="livePanel" hidden>
+        <button class="icon" id="micBtn" aria-label="Mute microphone" title="Mute microphone">
+          <svg id="micOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/>
+          </svg>
+          <svg id="micOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v1a7 7 0 0 0 12 5.29"/>
+            <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+        <form id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" placeholder="Type a message" aria-label="Message">
+          <button class="send" type="submit" aria-label="Send message" title="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </form>
+        <button class="end" id="endBtn" title="End conversation">End</button>
+      </div>
+
+      <!-- Remote audio is attached here -->
+      <div id="audioSink" hidden></div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { Room, RoomEvent, Track, createLocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
+
+    // ---- Settings ----
+    const EMBED_ID = "a4917c30-12ff-435c-bd8f-8c9b9c110efe"; // your LiveAvatar embed ID
+    const LANGUAGE = "multi";                                 // "multi" or e.g. "en", "es"
+    const API = "https://api.liveavatar.com";
+    const AVATAR_IDENTITY = "heygen";                         // participant that sends the avatar tracks
+    const CMD_TOPIC = "agent-control";
+    const KEEP_ALIVE_MS = 60000;
+
+    // ---- Elements ----
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("view");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const video = $("source");
+    const captions = $("captions");
+    const startPanel = $("startPanel");
+    const livePanel = $("livePanel");
+    const startBtn = $("startBtn");
+    const statusEl = $("status");
+    const micBtn = $("micBtn");
+    const micOn = $("micOn");
+    const micOff = $("micOff");
+    const chatForm = $("chatForm");
+    const chatInput = $("chatInput");
+    const endBtn = $("endBtn");
+    const audioSink = $("audioSink");
+
+    const bg = new Image();
+    bg.src = "background.jpg";
+
+    let room = null;
+    let micTrack = null;
+    let sessionToken = null;
+    let keepAliveTimer = null;
+    let starting = false;
+
+    // ================= Green-screen key + office background =================
+    const keyCanvas = document.createElement("canvas");
+    const keyCtx = keyCanvas.getContext("2d", { willReadFrequently: true });
+    const KEY_FROM = 106;   // greenness (0-255) at or below which a pixel is fully removed
+    const KEY_RANGE = 25;   // soft edge width
+    // Key at a sensible resolution: native on desktop, lighter on small screens
+    const KEY_MAX_W = window.innerWidth < 900 ? 854 : 1280;
+
+    function keyFrame() {
+      let w = video.videoWidth, h = video.videoHeight;
+      if (w && h) {
+        if (w > KEY_MAX_W) { h = Math.round(h * KEY_MAX_W / w); w = KEY_MAX_W; }
+        if (keyCanvas.width !== w) {
+          keyCanvas.width = w; keyCanvas.height = h;
+          canvas.width = w; canvas.height = h;
+        }
+        keyCtx.drawImage(video, 0, 0, w, h);
+        const frame = keyCtx.getImageData(0, 0, w, h);
+        const px = frame.data;
+
+        for (let i = 0; i < px.length; i += 4) {
+          const r = px[i], g = px[i + 1], b = px[i + 2];
+          // "greenness": high for screen green (~60), low for neutral colours
+          const n = 0.5 * r - g + 0.5 * b + 127.5;
+          // despill: pull any greenish tint (edges, spill) back towards neutral
+          const cap = (r + b) / 2 + 1;
+          if (g > cap && n < 127.5) px[i + 1] = cap;
+          let a = (KEY_FROM - n) / KEY_RANGE;
+          if (a <= 0) continue;
+          if (a > 1) a = 1;
+          // keep blue/cyan elements (e.g. buttons) out of the key
+          let protect = (b - g + 38.25) / 63.75;
+          protect = protect < 0 ? 0 : protect > 1 ? 1 : protect;
+          a *= 1 - protect;
+          if (a <= 0) continue;
+          px[i + 3] = px[i + 3] * (1 - a);
+        }
+        keyCtx.putImageData(frame, 0, 0);
+      }
+
+      // Office background (cover), then the keyed avatar on top
+      ctx.fillStyle = "#6b6f76";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (bg.complete && bg.naturalWidth) {
+        const s = Math.max(canvas.width / bg.naturalWidth, canvas.height / bg.naturalHeight);
+        const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
+        ctx.drawImage(bg, (canvas.width - bw) / 2, (canvas.height - bh) / 2, bw, bh);
+      }
+      if (keyCanvas.width > 1) ctx.drawImage(keyCanvas, 0, 0, canvas.width, canvas.height);
+
+      requestAnimationFrame(keyFrame);
+    }
+    requestAnimationFrame(keyFrame);
+
+    // ================= Captions =================
+    let captionTimer = null;
+    let avatarBuf = "", userBuf = "";
+
+    function showCaption(text) {
+      if (!text) return;
+      captions.textContent = text;
+      captions.classList.add("show");
+      clearTimeout(captionTimer);
+      captionTimer = setTimeout(() => captions.classList.remove("show"), 6000);
+    }
+
+    function handleEvent(ev) {
+      switch (ev.event_type) {
+        case "avatar.speak_started": avatarBuf = ""; break;
+        case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim()); break;
+        case "avatar.transcription": avatarBuf = ""; showCaption(ev.text); break;
+        case "avatar.speak_ended": avatarBuf = ""; break;
+        case "user.transcription.chunk": userBuf += ev.text; showCaption(userBuf.trim()); break;
+        case "user.transcription": userBuf = ""; showCaption(ev.text); break;
+        case "session.stopped": stopSession(false); break;
+      }
+    }
+
+    // ================= Session handling =================
+    function setStatus(text) { statusEl.textContent = text; }
+
+    async function start() {
+      if (starting) return;
+      starting = true;
+      startBtn.disabled = true;
+      try {
+        // Ask for the microphone first so a denied prompt doesn't create a session
+        setStatus("Requesting microphone\u2026");
+        try {
+          (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop());
+        } catch {
+          throw new Error("Microphone access is needed to talk to the avatar.");
+        }
+
+        setStatus("Starting session\u2026");
+        const tokenRes = await fetch(`${API}/v1/sessions/embed/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ embed_id: EMBED_ID, language: LANGUAGE }),
+        });
+        const tokenJson = await tokenRes.json();
+        if (!tokenRes.ok || tokenJson.code !== 1000) throw new Error(tokenJson.message || "Could not create a session.");
+        sessionToken = tokenJson.data.session_token;
+
+        const startRes = await fetch(`${API}/v1/sessions/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        });
+        const startJson = await startRes.json();
+        if (!startJson.data || !startJson.data.livekit_url) throw new Error(startJson.message || "Could not start the session.");
+
+        setStatus("Connecting\u2026");
+        room = new Room();
+
+        room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+          if (participant.identity !== AVATAR_IDENTITY) return;
+          if (track.kind === Track.Kind.Video) {
+            track.attach(video);
+            video.play().catch(() => {});
+          } else if (track.kind === Track.Kind.Audio) {
+            audioSink.appendChild(track.attach());
+          }
+        });
+        room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach());
+        room.on(RoomEvent.DataReceived, (payload, _p, _kind, topic) => {
+          if (topic !== "agent-response") return;
+          try { handleEvent(JSON.parse(new TextDecoder().decode(payload))); } catch { /* ignore */ }
+        });
+        room.on(RoomEvent.Disconnected, () => stopSession(false));
+
+        await room.connect(startJson.data.livekit_url, startJson.data.livekit_client_token);
+
+        micTrack = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
+        await room.localParticipant.publishTrack(micTrack);
+
+        keepAliveTimer = setInterval(() => {
+          if (sessionToken) fetch(`${API}/v1/sessions/keep-alive`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` } }).catch(() => {});
+        }, KEEP_ALIVE_MS);
+
+        startPanel.hidden = true;
+        livePanel.hidden = false;
+        setMicUI(false);
+        showCaption("Connecting\u2026");
+      } catch (err) {
+        console.error(err);
+        await endSession();
+        if (micTrack) { micTrack.stop(); micTrack = null; }
+        if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
+        setStatus(err.message || "Something went wrong. Please try again.");
+      } finally {
+        starting = false;
+        startBtn.disabled = false;
+      }
+    }
+
+    function setMicUI(muted) {
+      micBtn.classList.toggle("muted", muted);
+      micOn.hidden = muted;
+      micOff.hidden = !muted;
+      micBtn.setAttribute("aria-label", muted ? "Unmute microphone" : "Mute microphone");
+      micBtn.title = muted ? "Unmute microphone" : "Mute microphone";
+    }
+
+    async function endSession() {
+      clearInterval(keepAliveTimer);
+      const token = sessionToken;
+      sessionToken = null;
+      if (token) {
+        try {
+          await fetch(`${API}/v1/sessions/stop`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+        } catch { /* ignore */ }
+      }
+    }
+
+    function stopSession(notifyServer) {
+      if (notifyServer !== false) endSession();
+      if (micTrack) { micTrack.stop(); micTrack = null; }
+      if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
+      livePanel.hidden = true;
+      startPanel.hidden = false;
+      setStatus("Conversation ended. Start again any time.");
+      captions.classList.remove("show");
+      captions.textContent = "";
+    }
+
+    // ================= Controls =================
+    startBtn.addEventListener("click", start);
+    endBtn.addEventListener("click", () => stopSession(true));
+
+    micBtn.addEventListener("click", async () => {
+      if (!micTrack) return;
+      if (micTrack.isMuted) { await micTrack.unmute(); setMicUI(false); }
+      else { await micTrack.mute(); setMicUI(true); }
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || !room || !room.localParticipant) return;
+      const data = new TextEncoder().encode(JSON.stringify({
+        event_id: crypto.randomUUID(),
+        event_type: "avatar.speak_response",
+        text,
+      }));
+      room.localParticipant.publishData(data, { reliable: true, topic: CMD_TOPIC });
+      chatInput.value = "";
+    });
+
+    // End the session when the page is closed or reloaded
+    window.addEventListener("pagehide", () => {
+      if (sessionToken) {
+        fetch(`${API}/v1/sessions/stop`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` }, keepalive: true }).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>

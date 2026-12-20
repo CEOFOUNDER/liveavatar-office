@@ -133,6 +133,9 @@
     .sources li:last-child { margin-bottom: 0; }
     .sources a { color: #0b57d0; text-decoration: none; }
     .sources a:hover { text-decoration: underline; }
+    .sources.pending strong { color: #0b57d0; }
+    .sources.pending strong::after { content: " \2026"; animation: srcpulse 1s ease-in-out infinite; }
+    @keyframes srcpulse { 50% { opacity: 0.3; } }
     .sources li span { color: #6b7280; font-size: 12px; }
     .primary {
       background: #00c3ff; color: #fff; font-weight: 600; font-size: 15px;
@@ -527,6 +530,7 @@
     let sourcesTimer = 0;
     let lastResearch = null;       // fallback when word-for-word speech is refused
     let lastAsk = { t: '', at: 0 }; // the agent can re-send the last transcription: research it once
+    let researchPending = 0;       // timer that shows "Recherche sur le web..." if the search is not instant
 
     // ================= Avatar vision setting (API key kept in this browser only) =================
     function getApiKey() {
@@ -909,7 +913,7 @@
       conv.push({ role, text: t });
       if (conv.length > 8) conv.shift();
     }
-    function hideSources() { sourcesEl.hidden = true; clearTimeout(sourcesTimer); }
+    function hideSources() { sourcesEl.hidden = true; sourcesEl.classList.remove("pending"); clearTimeout(sourcesTimer); }
     const sourcesHome = sourcesEl.parentNode, sourcesNext = sourcesEl.nextSibling;
     function placeSources(chatOpen) { // dock the card above the composer while the chat is open
       if (chatOpen) chatPanel.insertBefore(sourcesEl, chatForm);
@@ -943,6 +947,16 @@
       if (nt === lastAsk.t && Date.now() - lastAsk.at < 10000) return;
       lastAsk = { t: nt, at: Date.now() };
       const seq = ++researchSeq;
+      clearTimeout(researchPending);
+      researchPending = setTimeout(() => { // visible feedback if the search takes more than 0.6 s
+        if (seq !== researchSeq) return;
+        sourcesTitle.textContent = "Recherche sur le web";
+        sourcesList.innerHTML = "";
+        sourcesEl.classList.add("pending");
+        sourcesEl.hidden = false;
+        clearTimeout(sourcesTimer);
+        sourcesTimer = setTimeout(hideSources, 15000);
+      }, 600);
       const ctrl = new AbortController();
       const to = setTimeout(() => ctrl.abort(), 6000);
       try {
@@ -951,15 +965,37 @@
           body: JSON.stringify({ text: text.slice(0, 500), history: conv.slice(-8) }), signal: ctrl.signal,
         });
         clearTimeout(to);
-        if (!r.ok) return;
-        const res = await r.json();
+        console.info("[research]", r.status, text.slice(0, 80));
         if (seq !== researchSeq || !room || !room.localParticipant) return; // the visitor moved on
-        if (!res || !res.speak) return;
-        lastResearch = { speak: res.speak, at: Date.now() };
+        clearTimeout(researchPending);
+        sourcesEl.classList.remove("pending");
+        if (!r.ok) { hideSources(); return; }
+        const res = await r.json();
+        if (!res || !res.speak) { console.info("[research] no web answer", res && res.intent); hideSources(); return; }
+        console.info("[research] answer", res.intent, res.provider, (res.sources || []).length + " sources");
+        const research = { speak: res.speak, at: Date.now(), timer: 0 };
+        lastResearch = research;
         sendCmd("avatar.interrupt");
-        setTimeout(() => sendCmd("avatar.speak_text", { text: res.speak }), 150);
+        research.timer = setTimeout(() => sendCmd("avatar.speak_text", { text: res.speak }), 150);
+        // watchdog: if the avatar has not started speaking 2.5 s after speak_text, ask it to repeat the facts
+        setTimeout(() => {
+          if (lastResearch !== research) return;
+          console.info("[research] speak_text did not start speech, fallback speak_response");
+          sendCmd("avatar.speak_response", { text: res.speak });
+          lastResearch = null;
+        }, 150 + 2500);
         showSources(res);
-      } catch { clearTimeout(to); /* optional feature: keep the normal answer */ }
+      } catch (e) { // optional feature: any failure keeps the avatar's own answer
+        clearTimeout(to);
+        if (seq === researchSeq) { clearTimeout(researchPending); hideSources(); }
+        console.info("[research] failed", String(e && e.name || e));
+      }
+    }
+
+    // Test hook (only with ?researchtest in the URL): drives researchAsk/handleEvent without LiveAvatar
+    if (location.search.includes("researchtest")) {
+      window.__researchTest = { ask: researchAsk, event: handleEvent, cmds: [],
+        setRoom(r) { room = r || { localParticipant: { publishData: (d) => window.__researchTest.cmds.push(JSON.parse(new TextDecoder().decode(d))) } }; } };
     }
 
     // ================= Session events =================
@@ -975,15 +1011,16 @@
 
     function handleEvent(ev) {
       switch (ev.event_type) {
-        case "avatar.speak_started": avatarBuf = ""; break;
+        case "avatar.speak_started": avatarBuf = ""; lastResearch = null; break; // our speak_text (or the agent's own answer) started
         case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim()); break;
         case "avatar.transcription": avatarBuf = ""; showCaption(ev.text);
           if (ev.text && ev.text.trim().length > 3) addMessage("avatar", ev.text); // skip one-word fragments cut by an interrupt
           pushConv("avatar", ev.text); break;
         case "avatar.speak_ended": avatarBuf = ""; break;
-        case "user.speak_started": researchSeq++; break; // drop a pending web answer
+        // (a pending web answer is only dropped when the visitor's next question is transcribed: mic echo of
+        //  the avatar's voice fires user.speak_started and used to drop every answer on speakers)
         case "avatar.speak_text_rejected": // e.g. embed session: ask the agent to repeat the facts instead
-          if (lastResearch && Date.now() - lastResearch.at < 5000) { sendCmd("avatar.speak_response", { text: lastResearch.speak }); lastResearch = null; }
+          if (lastResearch && Date.now() - lastResearch.at < 6000) { sendCmd("avatar.speak_response", { text: lastResearch.speak }); lastResearch = null; }
           break;
         case "user.transcription.chunk": userBuf += ev.text; showCaption(userBuf.trim()); break;
         case "user.transcription":

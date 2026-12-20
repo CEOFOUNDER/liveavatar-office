@@ -20,7 +20,7 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 | `index.html` | Version 1 page: layout, styles and session/chroma-key logic |
 | `v2/index.html` | Version 2 page: adds camera on/off, screen share, a chat dialogue switch and avatar vision |
 | `background.jpg` | Office backdrop (16:9, fills the video frame; shared by both versions) |
-| `worker/` | Cloudflare Worker that holds the LiveAvatar API key for vision sessions (see below) |
+| (skill) `templates/worker/` | Cloudflare Worker source that holds the LiveAvatar API key for vision sessions (see below) |
 | `test/` | Playwright tests: `e2e_v2.py` (controls), `vision_logic.py` (proxy, fallback, key paths) |
 
 ## Versions
@@ -34,7 +34,7 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 
 The avatar can only see your camera or screen share when the session is created with `vision: true` by a LiveAvatar **API key**. The public embed (`/v1/sessions/embed/token`) does **not** allow that: it silently ignores any camera track, which is why the avatar used to say "I can't access your camera".
 
-Visitors do **not** need a key. The page asks a small Cloudflare Worker (`worker/`, live at `https://liveavatar-vision.gilles-bonelli.workers.dev`) for the session; the Worker holds the LiveAvatar API key as an encrypted secret and calls `POST /v1/sessions/token` with `X-API-KEY`, `vision: true`, the same avatar (`ac68b98f-…`) and voice agent (`2b244910-…`) as the embed. Each time the avatar answers it receives the newest camera or screen frame; if the camera and a screen share are both on, it looks at the screen share.
+Visitors do **not** need a key. The page asks a small Cloudflare Worker (source in the skill, live at `https://liveavatar-vision.gilles-bonelli.workers.dev`) for the session; the Worker holds the LiveAvatar API key as an encrypted secret and calls `POST /v1/sessions/token` with `X-API-KEY`, `vision: true`, the same avatar (`ac68b98f-…`) and voice agent (`2b244910-…`) as the embed. Each time the avatar answers it receives the newest camera or screen frame; if the camera and a screen share are both on, it looks at the screen share.
 
 The start screen shows "Camera vision on: the AI can see your camera" and no key form. While talking, a badge under the status pill says whether the AI can see you: "AI sees your camera", "AI sees your screen", "Vision on: switch the camera on…" or red "AI cannot see you".
 
@@ -44,7 +44,7 @@ If the Worker fails, the page says so (toast and a red "Vision server failed" bo
 
 | Item | Value |
 | --- | --- |
-| Code | `worker/worker.js`, `worker/wrangler.toml` (no secrets in the repository) |
+| Code | Bundled in the Manus skill `liveavatar-office-deploy` (`templates/worker/`) and in section 17.8 of the Word specification; no secrets in the code |
 | URL | `https://liveavatar-vision.gilles-bonelli.workers.dev` (set as `VISION_PROXY` in `v2/index.html`) |
 | Endpoints | `POST /session` `{"language":"en"}` → LiveAvatar status/body passed through; `GET /health` → `{ok, key_configured, avatar_id}` |
 | Allowed origins | `https://ceofounder.github.io`, `https://www.ceofounder.github.io`, plus `EXTRA_ORIGINS` (currently `http://localhost:8765` for tests); other origins get 403 |
@@ -54,7 +54,7 @@ If the Worker fails, the page says so (toast and a red "Vision server failed" bo
 Setup or recovery (about 5 minutes):
 
 1. Cloudflare dashboard → Workers & Pages → `liveavatar-vision` → Settings → Variables and secrets → Add → **Secret** `LIVEAVATAR_API_KEY` = your LiveAvatar API key → Encrypt/Save → Deploy. (`wrangler secret put LIVEAVATAR_API_KEY` does the same.)
-2. `cd worker && npx wrangler deploy` (needs a Cloudflare API token with *Workers Scripts: Edit*).
+2. Copy `worker.js` and `wrangler.toml` into a folder and run `npx wrangler deploy` (needs a Cloudflare API token with *Workers Scripts: Edit*).
 3. Check `curl https://liveavatar-vision.gilles-bonelli.workers.dev/health` shows `"key_configured":true`.
 
 **Troubleshooting rules (each one was a real failure):**

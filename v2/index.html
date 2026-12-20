@@ -916,6 +916,8 @@
       if (conv.length > 8) conv.shift();
     }
     let sourcesHideTimer = 0, sourcesShownAt = 0;
+    function keepSources() { // the Sources card stays while the avatar speaks; hidden 25 s after its last words
+      if (sourcesEl.hidden) return; clearTimeout(sourcesTimer); sourcesTimer = setTimeout(() => hideSources(true), 25000); }
     function hideSources(immediate) { // fade out (no blink); a card shown for less than 1.2 s stays that long
       clearTimeout(sourcesTimer);
       const wait = immediate ? 0 : Math.max(0, 1200 - (Date.now() - sourcesShownAt));
@@ -1088,11 +1090,11 @@
 
     function handleEvent(ev) {
       switch (ev.event_type) {
-        case "avatar.speak_started": avatarBuf = ""; lastResearch = null; break; // our speak_text (or the agent's own answer) started
+        case "avatar.speak_started": avatarBuf = ""; lastResearch = null; keepSources(); break; // our speak_text (or the agent's own answer) started
         case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim());
           { const nt = norm(avatarBuf); if (nt.length >= 12) { avatarRecent.push({ text: nt, at: Date.now() }); if (avatarRecent.length > 12) avatarRecent.shift(); } }
           break;
-        case "avatar.transcription": avatarBuf = ""; showCaption(ev.text);
+        case "avatar.transcription": avatarBuf = ""; showCaption(ev.text); if (!holdMuted) keepSources();
           if (holdMuted) { console.info("[research] dropped the agent's muted words"); break; } // spoken while the web answer was on its way
           if (ev.text && ev.text.trim().length > 3) addMessage("avatar", ev.text); // skip one-word fragments cut by an interrupt
           if (ev.text && ev.text.trim().length > 3) { avatarRecent.push({ text: norm(ev.text), at: Date.now() }); if (avatarRecent.length > 6) avatarRecent.shift(); }

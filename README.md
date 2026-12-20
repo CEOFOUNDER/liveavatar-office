@@ -30,6 +30,116 @@ The Worker source, the page templates and all tests live in the skill `liveavata
 | v1 | https://ceofounder.github.io/liveavatar-office/ | Voice chat, typed chat, captions, mute, End |
 | v2 | https://ceofounder.github.io/liveavatar-office/v2/ | v1 plus microphone on/off, camera on/off with self-view, screen share on/off (laptop), a chat / voice switch that opens or closes the chat dialogue box, avatar vision (the avatar can see your camera or screen), live web search with a Sources card, and a mobile-first layout for phones |
 
+## Specification
+
+Full specification of the current build: **v2 page commit `499df20`**, README commit `37e5dce` (20 Dec 2026). Everything in this section is taken from the published `v2/index.html` and the two Workers; if a change is published, this section changes with it.
+
+### 1. Purpose and scope
+
+A browser page that shows a LiveAvatar voice agent in a virtual office (office photo instead of the green-screen studio), usable the same way on a laptop, an Android phone or an iPhone: talk by voice, type, show the camera or screen to the avatar, and ask questions that need fresh web information, which the avatar answers with visible sources. Out of scope: user accounts, saved history, payments, server-side conversation storage (see 7).
+
+### 2. System components
+
+| Component | Runs on | Role | Live value |
+| --- | --- | --- | --- |
+| v2 page | GitHub Pages (`main`), browser | Scene, chroma key, controls, chat, captions, Sources card, research console | https://ceofounder.github.io/liveavatar-office/v2/ |
+| v1 page | GitHub Pages (`main`), browser | Same without camera, screen share, vision and research | https://ceofounder.github.io/liveavatar-office/ |
+| `liveavatar-vision` Worker | Cloudflare Workers (free plan) | Creates the vision session token; holds the LiveAvatar key | https://liveavatar-vision.gilles-bonelli.workers.dev (`/session`, `/health`) |
+| `liveavatar-search` Worker | Cloudflare Workers (free plan) | Web research; returns a short answer with sources | https://liveavatar-search.gilles-bonelli.workers.dev (`/research`, `/health`, `/probe`) |
+| LiveAvatar API | api.liveavatar.com | Session token, start, keep-alive, stop; session events | `EMBED_ID a4917c30-…`, `AVATAR_ID ac68b98f-…`, `VOICE_AGENT_ID 2b244910-…` |
+| LiveKit room | streaming.liveavatar.com (per session) | Avatar video/audio tracks (`heygen` participant), visitor mic/camera/screen, data messages on topic `agent-control` | URL from `/v1/sessions/start` |
+| External sources | Internet | Weather, news, facts, general search | Open-Meteo, GDELT, Wikipedia, Tavily, Brave, DuckDuckGo (see Live web search) |
+| Cloudflare account | dashboard | Holds both Workers and their secrets | account `0dbb66f4…`, subdomain `gilles-bonelli` |
+
+### 3. Session lifecycle
+
+| Step | What the page does | Timing |
+| --- | --- | --- |
+| 1. Start | Visitor taps **Start talking**; microphone permission is requested inside the tap (iOS requires it) | — |
+| 2. Session token | v2: `POST VISION_PROXY/session` → Worker `POST /v1/sessions/token` (FULL, `vision: true`, same avatar and voice agent, `max_session_duration` 1200 s); v1: `POST /v1/sessions/embed/token` | 1–3 s |
+| 3. Fallback | If the Worker fails, the page shows a toast and red "Vision server failed" box, then uses the embed session (works, no vision, no `speak_text`) | — |
+| 4. Start | `POST api.liveavatar.com/v1/sessions/start` with the token | — |
+| 5. Connect | Joins the LiveKit room, plays the avatar video hidden-but-rendered and its audio, publishes the mic; on v2 the camera stays off until the visitor taps the camera button | 1–3 s |
+| 6. Conversation | Avatar greets and talks; captions from transcript events; mic, camera and screen can be toggled | until End |
+| 7. Keep-alive | `POST /v1/sessions/keep-alive` | every 60 s |
+| 8. End | **End** or leaving the page: `POST /v1/sessions/stop` (also `keepalive` fetch on unload), leaves the room, stops tracks, hides the Sources card | — |
+
+### 4. User interface
+
+| Element | Laptop | Phone | States / wording |
+| --- | --- | --- | --- |
+| Start screen | Panel with **Start talking**, "Camera vision on: the AI can see your camera", optional personal-key box (used only if the Worker fails) | Bottom sheet, button always visible, no toasts | — |
+| Scene | Office photo, 16:9 letterbox | Portrait: full screen, cropped 16:9 | `background.jpg` |
+| Status pill | Top left | Top left, inside the safe area | Connecting, live, ended |
+| Vision badge | Under the status pill | Same, short labels | "AI sees your camera", "AI sees your screen", "Vision on: switch the camera on…", red "AI cannot see you", "Camera off: AI is blind" |
+| Self-view | 16:9 window, top right | 3:4 upright window | Shown while the camera is on |
+| Controls | Mic, camera, screen share, End, chat switch | Mic, camera, End, chat switch (no screen share) | Labels "Mute/Unmute microphone", "Turn camera off/on", "Stop sharing screen", "Share screen", End |
+| Chat switch | Opens/closes the chat box | Opens/closes the chat sheet above the keyboard | Typed questions go through the same path as voice |
+| Chat | Dialogue box, bottom right | Full-height sheet | Visitor and avatar lines; the Sources card moves above the message field while open |
+| Captions | Bottom of the scene | Same | Last line, hidden after 6 s |
+| Sources card | Top left under the status pill; above the input when the chat is open | Same | "Recherche sur le web…" while searching; then up to 3 sources (title, site, date; tap opens); hides after 25 s or with ×, or on End |
+| Toasts | Vision or camera errors only on phones | Errors only | — |
+
+### 5. Configuration reference
+
+All in the script of `v2/index.html` unless stated otherwise.
+
+| Name | Value (live) | Meaning |
+| --- | --- | --- |
+| `EMBED_ID` | `a4917c30-12ff-435c-bd8f-8c9b9c110efe` | LiveAvatar embed used by the public-embed path |
+| `LANGUAGE` | `multi` | Session language (`multi` = auto) |
+| `AVATAR_ID` | `ac68b98f-a2e8-45e2-b5a5-0867256b9695` | Avatar for vision sessions (from the embed) |
+| `VOICE_AGENT_ID` | `2b244910-7a18-4a51-8603-738210ec2875` | Stored voice agent (voice + context) |
+| `API` | `https://api.liveavatar.com` | LiveAvatar API base |
+| `VISION_PROXY` | `https://liveavatar-vision.gilles-bonelli.workers.dev/session` | Session backend (`""` = v1 path) |
+| `RESEARCH_URL` | `https://liveavatar-search.gilles-bonelli.workers.dev/research` | Web research (`""` = off) |
+| `AVATAR_IDENTITY` | `heygen` | Participant that sends the avatar tracks |
+| `CMD_TOPIC` | `agent-control` | Data topic for avatar commands (`speak_text`, `speak_response`, `interrupt`) |
+| `KEEP_ALIVE_MS` | 60000 | Keep-alive interval |
+| `CAMERA_FPS` | 15 | Camera frame rate sent (avatar sees about 2 fps) |
+| `SCREEN_FPS` | 5 | Screen-share frame rate |
+| `KEY_FROM` / `KEY_RANGE` | 106 / 25 | Chroma key: green threshold (0–255) and soft edge |
+| `KEY_STORAGE` / `CHECK_STORAGE` | `liveavatar_api_key` / `liveavatar_api_key_check` | `localStorage` keys for the personal-key fallback (that browser only) |
+| `TOUCH` | coarse pointer or width < 900 px | Phone mode |
+| `SHORT_LABELS` | width ≤ 640 px or height ≤ 500 px | Short badge and button labels |
+
+### 6. Web research contract (page ↔ `liveavatar-search`)
+
+| Parameter | Value |
+| --- | --- |
+| Request | `POST /research` `{"text": <question, max 500 chars>, "history": <last 8 chat turns, role + text>}` |
+| Response | `{"ok", "speak", "intent", "provider", "sources":[{"title","url","domain","date"}]}`; `speak: null` = not a search question |
+| Not searched | Greetings and thanks, camera/screen questions, text under 6 characters |
+| Page timings | "Recherche sur le web…" after 0.6 s; request abandoned after 6 s; `speak_text` sent after interrupting the avatar; `speak_response` fallback after 2.5 s without speech, on `speak_text_rejected`, or 6 s after no answer |
+| Page de-duplication | Same transcription twice searched once (10 s); mic echo recognised within 20 s against the avatar's transcript, researched answer and captions (chunks of 12+ characters); a pending answer is dropped only by the visitor's next transcription |
+| Worker rules | 30 requests per IP per 5 min (429); answers cached 10 min (200 entries); geocoding cached 24 h (300 entries); providers run in parallel, 4 s each, 3.5 s search pages |
+| Worker input | Question text and history are used only to search; nothing is stored beyond the in-memory caches |
+
+### 7. Privacy and data flows
+
+| Data | Sent to | Purpose |
+| --- | --- | --- |
+| Microphone audio | LiveKit room (LiveAvatar) | Speech recognition by the agent |
+| Camera / screen frames | LiveKit room, ~2 fps | Avatar vision when asked |
+| Raw avatar video | Stays in the browser (canvas) | Chroma key and office background |
+| Questions and last 8 turns | `liveavatar-search` Worker → search providers | Web research |
+| Personal API key (optional) | `localStorage` of that browser, then `api.liveavatar.com` only | Vision when the Worker fails |
+| LiveAvatar API key | `liveavatar-vision` Worker secret | Session token; never in the page or repository |
+
+### 8. Devices, browsers and limits
+
+- Tested with real LiveAvatar sessions: desktop Chromium 1366×768; Android (Pixel 8 profile, Chrome 131, 412×915); iPhone (iPhone 15 Pro size, Safari 17, 390×664). Layout rules also cover landscape phones (16:9 view). The chroma-key cost was measured separately at 4× CPU throttle.
+- Needs: WebRTC (RTCPeerConnection, getUserMedia), `requestVideoFrameCallback` (fallback to `requestAnimationFrame`), Canvas 2D; HTTPS.
+- Limits: 10 vision-session requests per IP per 10 minutes (vision Worker); LiveAvatar sessions capped at 1200 s; each session spends LiveAvatar credits; the Workers run on the Cloudflare free plan.
+- Targets: start to live in under 5 s on a normal connection; chroma-key loop ≤ 10 ms per frame at 4× CPU throttle (measured 9 ms); no layout shift or controls under the notch or home bar.
+
+### 9. Known limitations
+
+- Research runs in the page, not inside LiveAvatar (option A). Options B (custom LLM with tools) and C (LITE connectors) are documented but not used, because the managed agent has no tools and a custom LLM cannot be combined with the stored voice agent.
+- A second question during an answer interrupts it, by design.
+- DuckDuckGo often shows a challenge page to server IPs and GDELT is slow from some networks, so the optional Tavily and Brave keys are recommended.
+- On a session without vision (Worker down), `speak_text` is refused; answers still work through `speak_response`.
+
 ## Camera vision in v2
 
 The avatar can only see your camera or screen share when the session is created with `vision: true` by a LiveAvatar **API key**. The public embed (`/v1/sessions/embed/token`) does **not** allow that: it silently ignores any camera track, which is why the avatar used to say "I can't access your camera".

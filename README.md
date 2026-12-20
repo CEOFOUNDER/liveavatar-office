@@ -18,7 +18,7 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 | File | Purpose |
 | --- | --- |
 | `index.html` | Version 1 page: layout, styles and session/chroma-key logic |
-| `v2/index.html` | Version 2 page: v1 plus mic / camera / screen share / End, self-view, chat switch and avatar vision. Generated from the skill template `templates/v2.html` (`scripts/new_page.py … --v2`) |
+| `v2/index.html` | Version 2 page: v1 plus mic / camera / screen share / End, self-view, chat switch, avatar vision and live web search. Generated from the skill template `templates/v2.html` (`scripts/new_page.py … --v2`, then `scripts/patch_research.py`) |
 | `background.jpg` | Office backdrop (16:9, fills the video frame; shared by both versions) |
 
 The Worker source, the page templates and all tests live in the skill `liveavatar-office-deploy`, not in this repository.
@@ -28,7 +28,7 @@ The Worker source, the page templates and all tests live in the skill `liveavata
 | Version | URL | Features |
 | --- | --- | --- |
 | v1 | https://ceofounder.github.io/liveavatar-office/ | Voice chat, typed chat, captions, mute, End |
-| v2 | https://ceofounder.github.io/liveavatar-office/v2/ | v1 plus microphone on/off, camera on/off with self-view, screen share on/off (laptop), a chat / voice switch that opens or closes the chat dialogue box, avatar vision (the avatar can see your camera or screen), and a mobile-first layout for phones |
+| v2 | https://ceofounder.github.io/liveavatar-office/v2/ | v1 plus microphone on/off, camera on/off with self-view, screen share on/off (laptop), a chat / voice switch that opens or closes the chat dialogue box, avatar vision (the avatar can see your camera or screen), live web search with a Sources card, and a mobile-first layout for phones |
 
 ## Camera vision in v2
 
@@ -66,6 +66,45 @@ Setup or recovery (about 5 minutes):
 - **CORS:** the Worker allows `Content-Type` only, so the page must not send `X-API-KEY` (or any custom header) to the Worker. `localhost` origins need `EXTRA_ORIGINS`; changes take about a minute to propagate.
 - **Cost:** the Worker itself is on the free plan (100,000 requests/day). Each visitor session spends LiveAvatar credits like a normal FULL session; the 1200 s cap and the per-IP throttle bound this.
 
+## Live web search (v2)
+
+Ask the avatar something that needs fresh information, e.g. "Quelle est la météo à Nice aujourd'hui ?", "Quoi de neuf en intelligence artificielle ?" or "Qui est Emmanuel Macron ?". The page sends the question to a small "console" backend (the Cloudflare Worker `liveavatar-search`), which searches the web and returns a short French answer with its sources. The page then interrupts the avatar and has it **say that answer word for word** (`avatar.speak_text`), and shows a **Sources** card (title, site and date of up to three pages; a tap opens the page). The card hides after 25 s or with its × button.
+
+Why the research runs in the page and not inside LiveAvatar: the managed agent context only accepts a prompt, an opening line and static links (no tools), and a custom LLM cannot be combined with the stored voice agent used for vision. So the page acts as the console that follows the conversation and hands the sourced facts to the avatar (option A in the design discussion; options B, a custom LLM with tools, and C, LITE connectors, are not used).
+
+| Question type | Source | Notes |
+| --- | --- | --- |
+| Weather ("météo à Nice", "il fait beau à Lyon ?") | Open-Meteo forecast + geocoding (keyless) | Geocoding cached for 24 h |
+| News ("actualités", "quoi de neuf", "dernières nouvelles") | GDELT news (keyless) | Slow from some networks (see Troubleshooting) |
+| Facts ("qui est…", "c'est quoi…", "quelle est la capitale…") | Wikipedia (keyless, French) | Only when the article is clearly relevant |
+| Anything else, or a low-relevance result | Tavily, then Brave (optional free API keys, added as Worker secrets `TAVILY_API_KEY` / `BRAVE_API_KEY`), then DuckDuckGo HTML (keyless) | Tavily/Brave give the best general answers; DuckDuckGo often shows a challenge page to server IPs |
+
+What the visitor sees and when:
+
+- Voice and typed questions both go through the search. The request carries the last eight chat turns, so follow-ups ("et demain ?") keep the topic.
+- Not searched (left to the avatar's own answer): greetings and short chat, camera questions ("qu'est-ce que tu vois ?"), and sentences under 6 characters.
+- If the backend is down, slow (>6 s) or finds nothing, nothing happens: the avatar answers by itself as before. If the visitor starts talking before the answer arrives, the pending answer is dropped. The same transcription sent twice is searched once (10 s window).
+- On an embed session (vision Worker down), `speak_text` is refused (`avatar.speak_text_rejected`); the page then sends the facts with `avatar.speak_response` so the avatar still repeats them.
+- The Sources card sits top left under the status pill; while the chat box is open it is docked above the message field instead.
+
+### Search Worker (Cloudflare)
+
+| Item | Value |
+| --- | --- |
+| Code | Manus skill `liveavatar-office-deploy` (`templates/worker/search/`); no secrets in the code |
+| URL | `https://liveavatar-search.gilles-bonelli.workers.dev` (set as `RESEARCH_URL` in `v2/index.html`, `""` disables it) |
+| Endpoints | `POST /research` `{"text", "history":[{"role","text"}]}` → `{ok, speak, intent, provider, sources:[{title,url,domain,date}]}` (`speak:null` = not a search question); `GET /health` → `{ok, version, tavily, brave, langs, origins}`; `GET /probe?q=…` only with `PROBE=1` (provider timings, used after a deploy) |
+| Allowed origins | `https://ceofounder.github.io`, `https://www.ceofounder.github.io`, plus `EXTRA_ORIGINS` (currently `http://localhost:8765` for tests); other origins get 403 |
+| Settings | Secrets (optional): `TAVILY_API_KEY`, `BRAVE_API_KEY`. Vars: `EXTRA_ORIGINS`, `SEARCH_LANGS` (french), `PROBE` (0; set 1 only while probing) |
+| Protection | 30 requests per IP per 5 minutes (429 beyond); 10-minute answer cache per question; 4 s per provider, providers run in parallel |
+| Cost | Cloudflare free plan is enough for this site |
+
+Setup or recovery (about 5 minutes):
+
+1. Cloudflare dashboard → Workers & Pages → `liveavatar-search` → Settings → Variables and secrets → Add secret `TAVILY_API_KEY` and/or `BRAVE_API_KEY` (free tiers: Tavily 1,000 searches/month, Brave 2,000/month). Optional but recommended: without them only the keyless sources are used.
+2. Copy `worker.js` and `wrangler.toml` from the skill into a folder and run `npx wrangler deploy` (needs *Workers Scripts: Edit*), or deploy through the Cloudflare API.
+3. Check `curl https://liveavatar-search.gilles-bonelli.workers.dev/health` shows `"ok":true` and which keys are set, then set `RESEARCH_URL` in `v2/index.html` to `/research` and publish.
+
 ## Phones and laptops
 
 v2 is mobile-first since 20 Dec 2026. The goal is the same good experience whether a visitor joins from a laptop or a phone.
@@ -99,10 +138,11 @@ All tests live in the skill `liveavatar-office-deploy` and must pass before publ
 | --- | --- |
 | `scripts/e2e_test.py <url> <prefix>` | v1: start, caption, typed chat, End |
 | `scripts/e2e_v2_test.py <url> <prefix>` | v2 on a laptop: camera, mute, chat switch, screen share, End |
-| `scripts/vision_logic_test.py <url>` | vision session handling (Worker key, personal key, code 100, 401), 13 checks |
+| `scripts/vision_logic_test.py <url>` | vision session handling (server proxy, proxy error, personal key mode, 401), 13 checks |
 | `scripts/sound_test.py <url> <desktop\|android\|iphone> [--camera]` | **Sound, end to end.** A fake microphone plays a spoken sentence; the AI must transcribe it word for word (mic path). The browser's audio output is recorded through a PulseAudio null sink; the avatar's voice must be recorded during the welcome and the answer (speaker path). Also checks the audio element, camera self-view, End and page errors. Run under `xvfb-run -a` |
+| `scripts/websearch_test.py <url> <desktop\|android\|iphone> [port]` | **Live web search, end to end.** Needs `FIXTURE=1 node scripts/local_research_server.mjs 8771` and a page built with `RESEARCH_URL=http://localhost:8771/research`. A fake mic asks for the weather in Nice: the page must ask the server (with history), the avatar must say the sourced answer (chat log + recorded voice), the Sources card must show the link; a typed "Qui est Emmanuel Macron ?" must go the same way; "Bonjour" must not be researched. Run under `xvfb-run -a` |
 
-Last full run (20 Dec 2026, commit `23da880`): laptop, Android and iPhone profiles all pass locally and on the live URL; desktop controls and the 13 vision checks pass.
+Last full run (20 Dec 2026, published v2 with live web search): on the live URL, live web search against the real `liveavatar-search` Worker passes on laptop, Android and iPhone (voice weather question answered with the Open-Meteo source, typed "Qui est Emmanuel Macron ?" with the Wikipedia link, greeting not searched, End clears the card); sound with mic, speaker and camera passes on all three profiles; the 13 vision checks pass. Before publishing, the fixture-backend web search, desktop controls (`e2e_v2_test.py`), sound and vision checks passed on all profiles.
 
 ## Maintenance: the Manus skill
 
@@ -114,8 +154,11 @@ The page is generated and maintained with the Manus skill **`liveavatar-office-d
 | `templates/v2.html` | Master copy of `v2/index.html` (same code, `VISION_PROXY` empty for new sites) |
 | `templates/index.html` | Master copy of `v1/index.html` |
 | `templates/worker/` | Cloudflare Worker source (`worker.js`, `wrangler.toml`) |
+| `templates/worker/search/` | Live web-search Worker source (`worker.js`, `wrangler.toml`) |
 | `templates/README.md` | Generic version of this README, used for new deployments |
 | `scripts/new_page.py` | Builds a site folder from an embed ID (`--v2` for version 2) |
+| `scripts/patch_research.py` | Adds live web search to a v2 page (`RESEARCH_URL`, Sources card, `avatar.speak_text` path) |
+| `scripts/local_research_server.mjs` | Runs the search Worker locally (`FIXTURE=1` for deterministic answers) |
 | `scripts/*_test.py` | The tests above |
 | `references/implementation-notes.md` | API flow, chroma-key maths, deploy notes |
 | `references/troubleshooting.md` | Every bug met and its fix, including the phones table (M1–M12) |
@@ -135,6 +178,7 @@ The page is generated and maintained with the Manus skill **`liveavatar-office-d
 - **Background:** replace `background.jpg` with any 16:9 image (around 1920×1080).
 - **Key strength:** tweak `KEY_FROM` (lower = stricter, removes more) and `KEY_RANGE` (softness) in the script.
 - **Phone tuning:** touch-device key width and fps cap `CAMERA_FPS` in the script; phone layout in the `@media (max-width: 900px) and (orientation: portrait)` CSS block; portrait self-view in `.pip`.
+- **Web search:** `RESEARCH_URL` in `v2/index.html` (`""` turns the feature off; the avatar then answers alone). Edit the search logic, providers and wording in the skill `templates/worker/search/worker.js`.
 
 ## Hosting
 
@@ -151,6 +195,7 @@ Served directly by GitHub Pages from the `main` branch. Open a version's URL and
 | `23da880` | v2: upright self-view and phone camera on portrait phones; no start-up or camera-on messages on phones |
 | `23ca1a4` | README rewritten: phones and laptops, testing, maintenance and this skill's resources, deployment record |
 | `b203767` | v2: header comment pointing to the skill (no behaviour change) |
+| `3224575` | v2: live web search through the `liveavatar-search` Worker, avatar reads the sourced answer (`avatar.speak_text`), Sources card |
 
 ## Updating this repository
 
@@ -159,4 +204,4 @@ The Manus GitHub connection is **read-only** for this repository (`git push` ret
 1. **GitHub upload form** (what was used): `https://github.com/CEOFOUNDER/liveavatar-office/upload/main` for `README.md`, `…/upload/main/v2` for `v2/index.html`; keep "Commit directly to the main branch".
 2. **Fine-grained personal access token** with *Contents: Read and write* on this repository (use it for `git push`, never commit it, delete it afterwards).
 
-After publishing, check `gh api repos/CEOFOUNDER/liveavatar-office/pages/builds/latest --jq .status` is `built` and that the live file matches (`curl …/v2/?cb=N | sha1sum`). Do not drive a personal Chrome via remote debugging beyond GitHub's own upload form: Chrome then shows the infobar "Manus AI Operator started debugging this browser".
+After publishing, check `gh api repos/CEOFOUNDER/liveavatar-office/pages/builds/latest --jq .status` is `built` and that the live file matches the uploaded one with `curl -s "…/v2/?cb=N" | git hash-object --stdin` compared to `git hash-object v2/index.html` (a plain `sha1sum` never matches, GitHub stores Git blob hashes; `gh api …/contents/v2/index.html` may answer 404 although `gh api …/commits/main` shows the commit, so read the blob from `git/trees/HEAD?recursive=1`). Do not drive a personal Chrome via remote debugging beyond GitHub's own upload form: Chrome then shows the infobar "Manus AI Operator started debugging this browser".

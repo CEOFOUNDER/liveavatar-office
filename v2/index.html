@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Assistant - Video</title>
+  <meta name="description" content="Talk, type or show yourself on camera to a live AI avatar in a virtual office.">
+  <link rel="icon" href="data:,">
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #101114;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #14161a;
+    }
+    .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+
+    /* The scene is always exactly 16:9 (same as the avatar video) */
+    .scene {
+      position: relative;
+      width: min(100vw, calc(100dvh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #000 url("../background.jpg") center / cover no-repeat;
+    }
+    #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+    button { font: inherit; cursor: pointer; border: 0; }
+    [hidden] { display: none !important; }
+
+    /* ---------- captions ---------- */
+    .captions {
+      position: absolute;
+      left: 50%;
+      bottom: 92px;
+      transform: translateX(-50%);
+      max-width: min(680px, 60%);
+      padding: 9px 16px;
+      border-radius: 12px;
+      background: rgba(16, 18, 22, 0.72);
+      color: #fff;
+      font-size: clamp(13px, 1.4vw, 16px);
+      line-height: 1.4;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .captions.show { opacity: 1; }
+    /* keep captions clear of the open chat box */
+    .chat-open .captions { left: calc(50% - 190px); max-width: min(560px, 52%); }
+
+    /* ---------- status pill ---------- */
+    .status-pill {
+      position: absolute; top: 14px; left: 14px;
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 13px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      font-size: 13px; font-weight: 500;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #f5a623; }
+    .dot.live { background: #1db954; }
+
+    /* ---------- self-view (camera / screen) ---------- */
+    .pip {
+      position: absolute; top: 14px; right: 14px;
+      width: 24%; max-width: 230px; aspect-ratio: 16 / 9;
+      border-radius: 12px; overflow: hidden; background: #000;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+    .pip video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pip video.mirror { transform: scaleX(-1); }
+    .pip-label {
+      position: absolute; left: 8px; bottom: 6px;
+      padding: 2px 7px; border-radius: 6px;
+      background: rgba(0, 0, 0, 0.5); color: #fff; font-size: 11px;
+    }
+
+    .toast {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      padding: 8px 14px; border-radius: 10px;
+      background: rgba(16, 18, 22, 0.86); color: #fff; font-size: 13px;
+      opacity: 0; transition: opacity 0.3s; pointer-events: none; max-width: 80%; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    /* ---------- start panel ---------- */
+    .start-panel {
+      position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 20px 24px; border-radius: 18px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      max-width: 92%; text-align: center;
+    }
+    .start-panel strong { font-size: 17px; }
+    .status { margin: 0; color: #5b6472; font-size: 13px; }
+    .primary {
+      background: #00c3ff; color: #fff; font-weight: 600; font-size: 15px;
+      height: 46px; padding: 0 22px; border-radius: 12px; transition: filter 0.15s;
+    }
+    .primary:hover { filter: brightness(0.95); }
+    .primary:disabled { opacity: 0.5; cursor: default; }
+
+    /* ---------- bottom control bar (left) ---------- */
+    .bar {
+      position: absolute; left: 16px; bottom: 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .cbtn, .end {
+      width: 52px; height: 52px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: #fff; color: #14161a;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+    }
+    .cbtn:hover, .end:hover { transform: translateY(-1px); }
+    .cbtn svg, .end svg { width: 24px; height: 24px; }
+    .cbtn.off { background: #ffe1e1; color: #c62828; }
+    .cbtn:disabled { opacity: 0.6; cursor: default; transform: none; }
+    .end { background: #e5484d; color: #fff; }
+    .end:hover { background: #d13c41; }
+
+    /* ---------- chat / voice switch (right) ---------- */
+    .mode {
+      position: absolute; right: 16px; bottom: 16px;
+      display: flex; gap: 4px; padding: 4px;
+      background: #fff; border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    }
+    .mode button {
+      position: relative;
+      width: 50px; height: 44px; border-radius: 10px;
+      background: transparent; color: #14161a;
+      display: grid; place-items: center;
+    }
+    .mode button svg { width: 22px; height: 22px; }
+    .mode button.on { background: #00c3ff; color: #fff; }
+    .badge {
+      position: absolute; top: 6px; right: 7px;
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #e5484d; border: 2px solid #fff;
+    }
+
+    /* ---------- chat dialogue box ---------- */
+    .chat {
+      position: absolute; right: 16px; bottom: 84px;
+      width: min(360px, calc(100% - 32px));
+      height: min(330px, 52%);
+      display: flex; flex-direction: column;
+      background: #fff; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.3);
+    }
+    .chat header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 14px; border-bottom: 1px solid #eceff2;
+      font-weight: 600; font-size: 14px;
+    }
+    .chat header button {
+      width: 30px; height: 30px; border-radius: 8px; background: #f1f3f5;
+      display: grid; place-items: center; color: #14161a;
+    }
+    .chat header button svg { width: 16px; height: 16px; }
+    .chat-log {
+      flex: 1; overflow-y: auto; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px; font-size: 14px;
+    }
+    .msg { max-width: 85%; padding: 8px 11px; border-radius: 13px; line-height: 1.38; overflow-wrap: anywhere; }
+    .msg.you { align-self: flex-end; background: #00c3ff; color: #fff; border-bottom-right-radius: 4px; }
+    .msg.avatar { align-self: flex-start; background: #f1f3f5; color: #14161a; border-bottom-left-radius: 4px; }
+    .msg .who { display: block; font-size: 11px; opacity: 0.65; margin-bottom: 2px; }
+    .chat-empty { color: #8a93a0; font-size: 13px; text-align: center; margin-top: 14px; }
+    .chat form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #eceff2; }
+    .chat input {
+      flex: 1; min-width: 0; height: 42px;
+      border: 1px solid #d6dae0; border-radius: 11px;
+      padding: 0 12px; font: inherit; font-size: 14px; outline: none;
+    }
+    .chat input:focus { border-color: #00c3ff; }
+    .chat .send {
+      width: 42px; height: 42px; border-radius: 11px; background: #f1f3f5;
+      display: grid; place-items: center; color: #14161a; flex: none;
+    }
+    .chat .send svg { width: 18px; height: 18px; }
+
+    @media (max-width: 640px) {
+      .bar { left: 10px; bottom: 10px; gap: 8px; }
+      .mode { right: 10px; bottom: 10px; }
+      .cbtn, .end { width: 44px; height: 44px; }
+      .cbtn svg, .end svg { width: 20px; height: 20px; }
+      .mode button { width: 44px; height: 38px; }
+      .chat { right: 10px; left: 10px; width: auto; bottom: 66px; height: 56%; }
+      .pip { width: 32%; }
+      .captions { bottom: 72px; }
+      .chat-open .captions { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="scene" id="scene">
+      <!-- Raw avatar stream (hidden); the canvas shows it with the office behind -->
+      <video id="source" playsinline muted hidden></video>
+      <canvas id="view" width="640" height="360" aria-label="AI avatar"></canvas>
+
+      <div class="status-pill" id="statusPill" hidden><span class="dot" id="statusDot"></span><span id="liveStatus">Connecting&hellip;</span></div>
+
+      <!-- What the avatar sees of you (camera or shared screen) -->
+      <div class="pip" id="pip" hidden>
+        <video id="selfView" playsinline muted autoplay></video>
+        <span class="pip-label" id="pipLabel">You</span>
+      </div>
+
+      <div class="toast" id="toast" role="status"></div>
+      <div class="captions" id="captions" aria-live="polite"></div>
+
+      <!-- Start screen -->
+      <div class="start-panel" id="startPanel">
+        <strong>AI Assistant</strong>
+        <button class="primary" id="startBtn">Start talking</button>
+        <p class="status" id="status">Talk by voice or type. You can also switch on your camera or share your screen. Microphone access is required.</p>
+      </div>
+
+      <!-- Chat dialogue box (toggled by the chat / voice switch) -->
+      <section class="chat" id="chatPanel" hidden aria-label="Chat">
+        <header>
+          <span>Chat</span>
+          <button id="chatClose" aria-label="Close chat" title="Close chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+          </button>
+        </header>
+        <div class="chat-log" id="chatLog"><p class="chat-empty">Type a message, or just talk. Replies also appear here.</p></div>
+        <form id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" placeholder="Type a message" aria-label="Message">
+          <button class="send" type="submit" aria-label="Send message" title="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </form>
+      </section>
+
+      <!-- Bottom-left controls: mic, camera, screen, end -->
+      <div class="bar" id="liveBar" hidden>
+        <button class="cbtn" id="micBtn" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone">
+          <svg id="micOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/>
+          </svg>
+          <svg id="micOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v1a7 7 0 0 0 12 5.29"/>
+            <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+        <button class="cbtn" id="camBtn" aria-label="Turn camera on" aria-pressed="false" title="Camera">
+          <svg id="camOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 10l4.55-2.27A1 1 0 0 1 21 8.6v6.8a1 1 0 0 1-1.45.88L15 14v-4z"/><rect x="3" y="6" width="12" height="12" rx="2"/>
+          </svg>
+          <svg id="camOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M15 10l4.55-2.27A1 1 0 0 1 21 8.6v6.8a1 1 0 0 1-1.45.88L15 14v-4z"/><rect x="3" y="6" width="12" height="12" rx="2"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+        </button>
+        <button class="cbtn" id="shareBtn" aria-label="Share screen" aria-pressed="false" title="Share screen">
+          <svg id="shareOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="12" rx="1.5"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/>
+          </svg>
+          <svg id="shareOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <rect x="3" y="4" width="18" height="12" rx="1.5"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+        </button>
+        <button class="end" id="endBtn" aria-label="End conversation" title="End conversation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Bottom-right switch: chat on / voice only -->
+      <div class="mode" id="modeSwitch" hidden role="group" aria-label="Conversation mode">
+        <button id="modeChat" aria-pressed="false" aria-label="Open chat" title="Chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a8 8 0 0 1-8 8H4l2.4-2.9A8 8 0 1 1 21 12z"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="14.5" x2="13" y2="14.5"/>
+          </svg>
+          <span class="badge" id="chatBadge" hidden></span>
+        </button>
+        <button id="modeVoice" class="on" aria-pressed="true" aria-label="Voice only, close chat" title="Voice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="7" x2="8" y2="17"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Remote audio is attached here -->
+      <div id="audioSink" hidden></div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { Room, RoomEvent, Track, LocalVideoTrack, createLocalAudioTrack, createLocalVideoTrack }
+      from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
+
+    // ---- Settings ----
+    const EMBED_ID = "a4917c30-12ff-435c-bd8f-8c9b9c110efe"; // your LiveAvatar embed ID
+    const LANGUAGE = "multi";                                 // "multi" or e.g. "en", "es"
+    const API = "https://api.liveavatar.com";
+    const AVATAR_IDENTITY = "heygen";                         // participant that sends the avatar tracks
+    const CMD_TOPIC = "agent-control";
+    const KEEP_ALIVE_MS = 60000;
+    const CAMERA_FPS = 15;                                    // avatar sees ~2 fps; 15 keeps the self-view smooth
+    const SCREEN_FPS = 5;
+
+    // ---- Elements ----
+    const $ = (id) => document.getElementById(id);
+    const scene = $("scene");
+    const canvas = $("view");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const video = $("source");
+    const captions = $("captions");
+    const startPanel = $("startPanel");
+    const startBtn = $("startBtn");
+    const statusEl = $("status");
+    const statusPill = $("statusPill");
+    const statusDot = $("statusDot");
+    const liveStatus = $("liveStatus");
+    const toastEl = $("toast");
+    const pip = $("pip");
+    const selfView = $("selfView");
+    const pipLabel = $("pipLabel");
+    const liveBar = $("liveBar");
+    const micBtn = $("micBtn"), micOn = $("micOn"), micOff = $("micOff");
+    const camBtn = $("camBtn"), camOn = $("camOn"), camOff = $("camOff");
+    const shareBtn = $("shareBtn"), shareOn = $("shareOn"), shareOff = $("shareOff");
+    const endBtn = $("endBtn");
+    const modeSwitch = $("modeSwitch");
+    const modeChatBtn = $("modeChat"), modeVoiceBtn = $("modeVoice"), chatBadge = $("chatBadge");
+    const chatPanel = $("chatPanel");
+    const chatClose = $("chatClose");
+    const chatLog = $("chatLog");
+    const chatForm = $("chatForm");
+    const chatInput = $("chatInput");
+    const audioSink = $("audioSink");
+
+    const bg = new Image();
+    bg.src = "../background.jpg";
+
+    let room = null;
+    let micTrack = null;
+    let sessionToken = null;
+    let keepAliveTimer = null;
+    let starting = false;
+    let mode = "voice";
+
+    // ================= Green-screen key + office background =================
+    const keyCanvas = document.createElement("canvas");
+    const keyCtx = keyCanvas.getContext("2d", { willReadFrequently: true });
+    const KEY_FROM = 106;   // greenness (0-255) at or below which a pixel is fully removed
+    const KEY_RANGE = 25;   // soft edge width
+    const KEY_MAX_W = window.innerWidth < 900 ? 854 : 1280;
+
+    function keyFrame() {
+      let w = video.videoWidth, h = video.videoHeight;
+      // Only key frames while the stream is actually delivering pictures
+      if (w && h && video.readyState >= 2) {
+        if (w > KEY_MAX_W) { h = Math.round(h * KEY_MAX_W / w); w = KEY_MAX_W; }
+        if (keyCanvas.width !== w) {
+          keyCanvas.width = w; keyCanvas.height = h;
+          canvas.width = w; canvas.height = h;
+        }
+        keyCtx.drawImage(video, 0, 0, w, h);
+        const frame = keyCtx.getImageData(0, 0, w, h);
+        const px = frame.data;
+
+        for (let i = 0; i < px.length; i += 4) {
+          const r = px[i], g = px[i + 1], b = px[i + 2];
+          const n = 0.5 * r - g + 0.5 * b + 127.5;        // greenness: ~60 for the screen green
+          const cap = (r + b) / 2 + 1;                    // despill ceiling
+          if (g > cap && n < 127.5) px[i + 1] = cap;
+          let a = (KEY_FROM - n) / KEY_RANGE;
+          if (a <= 0) continue;
+          if (a > 1) a = 1;
+          let protect = (b - g + 38.25) / 63.75;          // keep blue/cyan elements
+          protect = protect < 0 ? 0 : protect > 1 ? 1 : protect;
+          a *= 1 - protect;
+          if (a <= 0) continue;
+          px[i + 3] = px[i + 3] * (1 - a);
+        }
+        keyCtx.putImageData(frame, 0, 0);
+      }
+
+      ctx.fillStyle = "#6b6f76";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (bg.complete && bg.naturalWidth) {
+        const s = Math.max(canvas.width / bg.naturalWidth, canvas.height / bg.naturalHeight);
+        const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
+        ctx.drawImage(bg, (canvas.width - bw) / 2, (canvas.height - bh) / 2, bw, bh);
+      }
+      if (keyCanvas.width > 1) ctx.drawImage(keyCanvas, 0, 0, canvas.width, canvas.height);
+
+      requestAnimationFrame(keyFrame);
+    }
+    requestAnimationFrame(keyFrame);
+
+    // ================= Small UI helpers =================
+    let toastTimer = null;
+    function toast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3500);
+    }
+
+    function setToggle(btn, onSvg, offSvg, on, labels) {
+      btn.classList.toggle("off", !on);
+      onSvg.hidden = !on;
+      offSvg.hidden = on;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-label", on ? labels.on : labels.off);
+      btn.title = on ? labels.on : labels.off;
+    }
+    const MIC_LABELS = { on: "Mute microphone", off: "Unmute microphone" };
+    const CAM_LABELS = { on: "Turn camera off", off: "Turn camera on" };
+    const SHARE_LABELS = { on: "Stop sharing screen", off: "Share screen" };
+
+    function setLiveStatus(text, live) {
+      liveStatus.textContent = text;
+      statusDot.classList.toggle("live", !!live);
+    }
+
+    // ================= Captions =================
+    let captionTimer = null;
+    let avatarBuf = "", userBuf = "";
+
+    function showCaption(text) {
+      if (!text) return;
+      captions.textContent = text;
+      captions.classList.add("show");
+      clearTimeout(captionTimer);
+      captionTimer = setTimeout(() => captions.classList.remove("show"), 6000);
+    }
+
+    // ================= Chat dialogue box =================
+    function addMessage(who, text, source) {
+      if (!text) return;
+      const empty = chatLog.querySelector(".chat-empty");
+      if (empty) empty.remove();
+      const div = document.createElement("div");
+      div.className = "msg " + who;
+      const label = document.createElement("span");
+      label.className = "who";
+      label.textContent = who === "you" ? (source === "voice" ? "You (voice)" : "You") : "AI Assistant";
+      div.appendChild(label);
+      div.appendChild(document.createTextNode(text));
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      if (who === "avatar" && mode !== "chat") chatBadge.hidden = false;
+    }
+
+    function setMode(next) {
+      mode = next;
+      const chatOpen = mode === "chat";
+      chatPanel.hidden = !chatOpen;
+      scene.classList.toggle("chat-open", chatOpen);
+      modeChatBtn.classList.toggle("on", chatOpen);
+      modeVoiceBtn.classList.toggle("on", !chatOpen);
+      modeChatBtn.setAttribute("aria-pressed", String(chatOpen));
+      modeVoiceBtn.setAttribute("aria-pressed", String(!chatOpen));
+      if (chatOpen) {
+        chatBadge.hidden = true;
+        chatLog.scrollTop = chatLog.scrollHeight;
+        if (window.matchMedia("(pointer: fine)").matches) chatInput.focus();
+      }
+    }
+
+    // ================= Session events =================
+    // Typed messages are also heard and transcribed by the agent as "voice"; don't show them twice
+    const typedRecent = [];
+    const norm = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    function isEchoOfTyped(text) {
+      const t = norm(text);
+      const now = Date.now();
+      while (typedRecent.length && now - typedRecent[0].at > 20000) typedRecent.shift();
+      return typedRecent.some((e) => e.text === t || (t.length > 8 && (e.text.includes(t) || t.includes(e.text))));
+    }
+
+    function handleEvent(ev) {
+      switch (ev.event_type) {
+        case "avatar.speak_started": avatarBuf = ""; break;
+        case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim()); break;
+        case "avatar.transcription": avatarBuf = ""; showCaption(ev.text); addMessage("avatar", ev.text); break;
+        case "avatar.speak_ended": avatarBuf = ""; break;
+        case "user.transcription.chunk": userBuf += ev.text; showCaption(userBuf.trim()); break;
+        case "user.transcription":
+          userBuf = ""; showCaption(ev.text);
+          if (ev.text && !isEchoOfTyped(ev.text)) addMessage("you", ev.text, "voice");
+          break;
+        case "session.stopped": stopSession(false); break;
+      }
+    }
+
+    function setStatus(text) { statusEl.textContent = text; }
+
+    // ================= Microphone =================
+    async function toggleMic() {
+      if (!micTrack) return;
+      if (micTrack.isMuted) { await micTrack.unmute(); setToggle(micBtn, micOn, micOff, true, MIC_LABELS); }
+      else { await micTrack.mute(); setToggle(micBtn, micOn, micOff, false, MIC_LABELS); }
+    }
+
+    // ================= Camera (published to the avatar as "camera" track) =================
+    let camTrack = null, camPub = null, camBusy = false;
+
+    async function cameraOn() {
+      if (!room || camBusy) return;
+      camBusy = true; camBtn.disabled = true;
+      try {
+        if (screenTrack) await screenOff();
+        const track = await createLocalVideoTrack({
+          resolution: { width: 1280, height: 720, frameRate: CAMERA_FPS },
+          facingMode: "user",
+        });
+        const pub = await room.localParticipant.publishTrack(track, {
+          source: Track.Source.Camera,
+          videoEncoding: { maxBitrate: 1_000_000, maxFramerate: CAMERA_FPS },
+          degradationPreference: "maintain-resolution",
+          simulcast: false,
+        });
+        camTrack = track; camPub = pub;
+        track.mediaStreamTrack.addEventListener("ended", () => cameraOff(true));
+        setToggle(camBtn, camOn, camOff, true, CAM_LABELS);
+        setPip(track, "You", true);
+      } catch (err) {
+        console.warn(err);
+        toast("Camera could not be started. Allow camera access and try again.");
+      } finally {
+        camBusy = false; camBtn.disabled = false;
+      }
+    }
+
+    async function cameraOff(fromEnded) {
+      if (!camTrack) return;
+      const track = camTrack; camTrack = null;
+      try { if (camPub && room) await room.localParticipant.unpublishTrack(track, !fromEnded); } catch { /* ignore */ }
+      camPub = null;
+      track.stop();
+      setToggle(camBtn, camOn, camOff, false, CAM_LABELS);
+      if (!screenTrack) setPip(null);
+    }
+
+    // ================= Screen share =================
+    let screenTrack = null, screenPub = null, screenBusy = false;
+
+    async function screenOn() {
+      if (!room || screenBusy || !navigator.mediaDevices?.getDisplayMedia) return;
+      screenBusy = true; shareBtn.disabled = true;
+      try {
+        if (camTrack) await cameraOff(false);
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: SCREEN_FPS } },
+          audio: false,
+        });
+        const media = stream.getVideoTracks()[0];
+        stream.getAudioTracks().forEach((t) => t.stop());
+        media.contentHint = "detail";
+        const track = new LocalVideoTrack(media);
+        const pub = await room.localParticipant.publishTrack(track, {
+          source: Track.Source.ScreenShare,
+          screenShareEncoding: { maxBitrate: 1_000_000, maxFramerate: SCREEN_FPS },
+          degradationPreference: "maintain-resolution",
+          simulcast: false,
+        });
+        screenTrack = track; screenPub = pub;
+        media.addEventListener("ended", () => screenOff(true));
+        setToggle(shareBtn, shareOn, shareOff, true, SHARE_LABELS);
+        setPip(track, "Your screen", false);
+      } catch (err) {
+        console.warn(err);
+        if (err && err.name !== "NotAllowedError") toast("Screen sharing could not be started.");
+      } finally {
+        screenBusy = false; shareBtn.disabled = false;
+      }
+    }
+
+    async function screenOff(fromEnded) {
+      if (!screenTrack) return;
+      const track = screenTrack; screenTrack = null;
+      try { if (screenPub && room) await room.localParticipant.unpublishTrack(track, !fromEnded); } catch { /* ignore */ }
+      screenPub = null;
+      track.stop();
+      setToggle(shareBtn, shareOn, shareOff, false, SHARE_LABELS);
+      if (!camTrack) setPip(null);
+    }
+
+    function setPip(track, label, mirror) {
+      if (!track) {
+        pip.hidden = true;
+        selfView.srcObject = null;
+        return;
+      }
+      selfView.srcObject = new MediaStream([track.mediaStreamTrack]);
+      selfView.classList.toggle("mirror", !!mirror);
+      selfView.muted = true;
+      pipLabel.textContent = label;
+      pip.hidden = false;
+      selfView.play().catch(() => {});
+    }
+
+    // ================= Session =================
+    async function start() {
+      if (starting) return;
+      starting = true;
+      startBtn.disabled = true;
+      try {
+        // Ask for the microphone first so a denied prompt doesn't create a session
+        setStatus("Requesting microphone\u2026");
+        try {
+          (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop());
+        } catch {
+          throw new Error("Microphone access is needed to talk to the avatar.");
+        }
+
+        setStatus("Starting session\u2026");
+        const tokenRes = await fetch(`${API}/v1/sessions/embed/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ embed_id: EMBED_ID, language: LANGUAGE }),
+        });
+        const tokenJson = await tokenRes.json();
+        if (!tokenRes.ok || tokenJson.code !== 1000) throw new Error(tokenJson.message || "Could not create a session.");
+        sessionToken = tokenJson.data.session_token;
+
+        const startRes = await fetch(`${API}/v1/sessions/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        });
+        const startJson = await startRes.json();
+        if (!startJson.data || !startJson.data.livekit_url) throw new Error(startJson.message || "Could not start the session.");
+
+        setStatus("Connecting\u2026");
+        room = new Room();
+
+        room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+          if (participant.identity !== AVATAR_IDENTITY) return;
+          if (track.kind === Track.Kind.Video) {
+            track.attach(video);
+            video.play().catch(() => {});
+          } else if (track.kind === Track.Kind.Audio) {
+            audioSink.appendChild(track.attach());
+          }
+        });
+        room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach());
+        room.on(RoomEvent.DataReceived, (payload, _p, _kind, topic) => {
+          if (topic !== "agent-response") return;
+          try { handleEvent(JSON.parse(new TextDecoder().decode(payload))); } catch { /* ignore */ }
+        });
+        room.on(RoomEvent.Disconnected, () => stopSession(false));
+        room.on(RoomEvent.Connected, () => setLiveStatus("Live", true));
+        room.on(RoomEvent.Reconnecting, () => setLiveStatus("Reconnecting\u2026", false));
+        room.on(RoomEvent.Reconnected, () => setLiveStatus("Live", true));
+
+        statusPill.hidden = false;
+        setLiveStatus("Connecting\u2026", false);
+        await room.connect(startJson.data.livekit_url, startJson.data.livekit_client_token);
+
+        micTrack = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
+        await room.localParticipant.publishTrack(micTrack);
+
+        keepAliveTimer = setInterval(() => {
+          if (sessionToken) fetch(`${API}/v1/sessions/keep-alive`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` } }).catch(() => {});
+        }, KEEP_ALIVE_MS);
+
+        setToggle(micBtn, micOn, micOff, true, MIC_LABELS);
+        setToggle(camBtn, camOn, camOff, false, CAM_LABELS);
+        setToggle(shareBtn, shareOn, shareOff, false, SHARE_LABELS);
+        if (!navigator.mediaDevices?.getDisplayMedia) shareBtn.hidden = true;
+        startPanel.hidden = true;
+        liveBar.hidden = false;
+        modeSwitch.hidden = false;
+        setMode("voice");
+        showCaption("Connecting\u2026");
+      } catch (err) {
+        console.error(err);
+        await endSession();
+        if (micTrack) { micTrack.stop(); micTrack = null; }
+        if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
+        setStatus(err.message || "Something went wrong. Please try again.");
+      } finally {
+        starting = false;
+        startBtn.disabled = false;
+      }
+    }
+
+    async function endSession() {
+      clearInterval(keepAliveTimer);
+      const token = sessionToken;
+      sessionToken = null;
+      if (token) {
+        try {
+          await fetch(`${API}/v1/sessions/stop`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+        } catch { /* ignore */ }
+      }
+    }
+
+    function stopSession(notifyServer) {
+      if (notifyServer !== false) endSession();
+      cameraOff(false);
+      screenOff(false);
+      setPip(null);
+      if (micTrack) { micTrack.stop(); micTrack = null; }
+      if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
+      // Drop the last avatar frame so the office shows again
+      if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
+      setMode("voice");
+      chatBadge.hidden = true;
+      liveBar.hidden = true;
+      modeSwitch.hidden = true;
+      statusPill.hidden = true;
+      startPanel.hidden = false;
+      setStatus("Conversation ended. Start again any time.");
+      captions.classList.remove("show");
+      captions.textContent = "";
+    }
+
+    // ================= Controls =================
+    startBtn.addEventListener("click", start);
+    endBtn.addEventListener("click", () => stopSession(true));
+    micBtn.addEventListener("click", toggleMic);
+    camBtn.addEventListener("click", () => (camTrack ? cameraOff(false) : cameraOn()));
+    shareBtn.addEventListener("click", () => (screenTrack ? screenOff(false) : screenOn()));
+    modeChatBtn.addEventListener("click", () => setMode(mode === "chat" ? "voice" : "chat"));
+    modeVoiceBtn.addEventListener("click", () => setMode("voice"));
+    chatClose.addEventListener("click", () => setMode("voice"));
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || !room || !room.localParticipant) return;
+      const data = new TextEncoder().encode(JSON.stringify({
+        event_id: crypto.randomUUID(),
+        event_type: "avatar.speak_response",
+        text,
+      }));
+      room.localParticipant.publishData(data, { reliable: true, topic: CMD_TOPIC });
+      typedRecent.push({ text: norm(text), at: Date.now() });
+      addMessage("you", text);
+      chatInput.value = "";
+    });
+
+    // End the session when the page is closed or reloaded
+    window.addEventListener("pagehide", () => {
+      if (sessionToken) {
+        fetch(`${API}/v1/sessions/stop`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` }, keepalive: true }).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>

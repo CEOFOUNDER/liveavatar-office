@@ -180,9 +180,11 @@ Setup or recovery (about 5 minutes):
 
 ## Live web search (v2)
 
-Ask the avatar something that needs fresh information, e.g. "Quelle est la météo à Nice aujourd'hui ?", "Et demain ?", "Quoi de neuf en intelligence artificielle ?" or "Qui est Emmanuel Macron ?". The page sends the question to a small "console" backend (the Cloudflare Worker `liveavatar-search`), which searches the web and returns a short French answer with its sources. The page then interrupts the avatar and has it **say that answer word for word** (`avatar.speak_response`: "Lis à voix haute, mot pour mot : « … »"), and shows a **Sources** card (title, site and date of up to three pages; a tap opens the page). The card stays while the avatar reads the answer and hides 25 s after its last words, or with its × button.
+Ask the avatar something that needs fresh information, e.g. "Quelle est la météo à Nice aujourd'hui ?", "Quoi de neuf en intelligence artificielle ?" or "Qui est Emmanuel Macron ?". The page sends the question to a small "console" backend (the Cloudflare Worker `liveavatar-search`), which searches the web and returns a short French answer with its sources. The page then interrupts the avatar and has it **say that answer word for word** (`avatar.speak_response`: "Lis à voix haute, mot pour mot : « … »"), and shows a **Sources** card (title, site and date of up to three pages; a tap opens the page). The card stays while the avatar reads the answer and hides 25 s after its last words, or with its × button.
 
 Why the research runs in the page and not inside LiveAvatar: the managed agent context only accepts a prompt, an opening line and static links (no tools), and a custom LLM cannot be combined with the stored voice agent used for vision. So the page acts as the console that follows the conversation and hands the sourced facts to the avatar (option A in the design discussion; options B, a custom LLM with tools, and C, LITE connectors, are not used).
+
+*The rows below describe Worker 1.1.0, which is prepared but not yet deployed; the deployed 1.0.0 answers today's weather for "météo à <ville>" and Wikipedia facts (see Deployed version).*
 
 | Question type | Source | Notes |
 | --- | --- | --- |
@@ -213,6 +215,7 @@ What the visitor sees and when:
 | Endpoints | `POST /research` `{"text", "history":[{"role","text"}]}` → `{ok, speak, intent, provider, sources:[{title,url,domain,date}]}` (`speak:null` = not a search question); `GET /health` → `{ok, version, tavily, brave, langs, origins}`; `GET /probe?q=…` only with `PROBE=1` (provider timings, used after a deploy) |
 | Allowed origins | `https://ceofounder.github.io`, `https://www.ceofounder.github.io`, plus `EXTRA_ORIGINS` (currently `http://localhost:8765` for tests); other origins get 403 |
 | Settings | Secrets (optional): `TAVILY_API_KEY`, `BRAVE_API_KEY`. Vars: `EXTRA_ORIGINS`, `SEARCH_LANGS` (french), `PROBE` (0; set 1 only while probing) |
+| Deployed version | **1.0.0** (since 20 Dec 2026, 19:39 UTC). Version 1.1.0 is written and tested (`templates/worker/search/worker.js`, `VERSION = "1.1.0"`) but **not deployed yet**: the deploy needs a Cloudflare API token with *Edit Cloudflare Workers* (`workers-scripts.edit`); the Cloudflare connection of the Manus task was read-only for Workers (HTTP 403 on upload). Until then "quel temps fait-il à Marseille ?" (city after a preposition) and relative days / weather follow-ups ("et demain à Lyon ?") get no web answer; "quelle est la météo à Nice aujourd'hui ?" and facts like "qui est Emmanuel Macron ?" work |
 | Protection | 30 requests per IP per 5 minutes (429 beyond); 10-minute answer cache per question; 4 s per provider, providers run in parallel |
 | Cost | Cloudflare free plan is enough for this site |
 

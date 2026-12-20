@@ -2,19 +2,31 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#101114">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>AI Assistant - Video</title>
   <meta name="description" content="Talk, type or show yourself on camera to a live AI avatar in a virtual office.">
   <link rel="icon" href="data:,">
   <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --kb: 0px; /* on-screen keyboard height (set by JS from visualViewport) */
+    }
     html, body {
       margin: 0;
       height: 100%;
       background: #101114;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #14161a;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
     }
-    .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+    .stage { position: fixed; inset: 0; height: 100dvh; display: grid; place-items: center; overflow: hidden; }
 
     /* The scene is always exactly 16:9 (same as the avatar video) */
     .scene {
@@ -25,6 +37,13 @@
       background: #000 url("../background.jpg") center / cover no-repeat;
     }
     #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    /* Raw avatar stream: must stay "rendered" (not display:none), otherwise iOS Safari
+       stops drawing frames and the avatar never reaches the canvas. */
+    .srcvid {
+      position: absolute; left: 0; top: 0; width: 2px; height: 2px;
+      opacity: 0; pointer-events: none; z-index: -1;
+    }
+    button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 
     button { font: inherit; cursor: pointer; border: 0; }
     [hidden] { display: none !important; }
@@ -94,7 +113,7 @@
       padding: 20px 24px; border-radius: 18px;
       background: rgba(255, 255, 255, 0.95);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-      max-width: 92%; text-align: center;
+      max-width: 92%; max-height: calc(100% - 28px); overflow-y: auto; text-align: center;
     }
     .start-panel strong { font-size: 17px; }
     .status { margin: 0; color: #5b6472; font-size: 13px; }
@@ -169,6 +188,14 @@
     .end { background: #e5484d; color: #fff; }
     .end:hover { background: #d13c41; }
 
+    /* "Tap to hear" (iOS/Safari audio unlock when autoplay is blocked) */
+    .tap-audio {
+      position: absolute; left: 50%; bottom: calc(84px + var(--sab)); transform: translateX(-50%);
+      height: 44px; padding: 0 20px; border-radius: 999px; z-index: 6;
+      background: #14161a; color: #fff; font-weight: 600; font-size: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
     /* ---------- chat / voice switch (right) ---------- */
     .mode {
       position: absolute; right: 16px; bottom: 16px;
@@ -232,15 +259,63 @@
     .chat .send svg { width: 18px; height: 18px; }
 
     @media (max-width: 640px) {
-      .bar { left: 10px; bottom: 10px; gap: 8px; }
-      .mode { right: 10px; bottom: 10px; }
+      .bar { gap: 8px; }
       .cbtn, .end { width: 44px; height: 44px; }
       .cbtn svg, .end svg { width: 20px; height: 20px; }
-      .mode button { width: 44px; height: 38px; }
-      .chat { right: 10px; left: 10px; width: auto; bottom: 66px; height: 56%; }
-      .pip { width: 32%; }
-      .captions { bottom: 72px; }
+      .mode button { width: 42px; height: 38px; }
+      .chat { right: 10px; left: 10px; width: auto; bottom: calc(70px + var(--sab)); height: 56%; }
+      .pip { width: 30%; max-width: 130px; }
+      .captions { bottom: calc(76px + var(--sab)); }
       .chat-open .captions { opacity: 0; }
+      /* 16px inputs: iOS Safari zooms the page on focus below that */
+      .chat input, .vision input { font-size: 16px; }
+    }
+
+    /* ---------- phones in portrait: full-screen scene (crop the 16:9 frame) ---------- */
+    @media (max-width: 900px) and (orientation: portrait) {
+      .scene { width: 100vw; height: 100dvh; aspect-ratio: auto; }
+      .status-pill { top: calc(var(--sat) + 10px); left: calc(var(--sal) + 12px); }
+      .vbadge { top: calc(var(--sat) + 56px); left: calc(var(--sal) + 12px); max-width: calc(100% - 170px); }
+      .pip { top: calc(var(--sat) + 10px); right: calc(var(--sar) + 10px); width: 30%; max-width: 130px; }
+      .toast { top: calc(var(--sat) + 104px); max-width: calc(100% - 32px); }
+      .captions {
+        left: 12px; right: 12px; transform: none; max-width: none;
+        bottom: calc(86px + var(--sab)); font-size: 15px;
+      }
+      .bar { left: calc(var(--sal) + 10px); bottom: calc(14px + var(--sab)); gap: 8px; }
+      .mode { right: calc(var(--sar) + 10px); bottom: calc(14px + var(--sab)); }
+      .cbtn, .end { width: 46px; height: 46px; }
+      .tap-audio { bottom: calc(90px + var(--sab)); }
+      /* start screen: bottom sheet, always fully visible */
+      .start-panel {
+        left: 0; right: 0; bottom: 0; transform: none; max-width: none;
+        border-radius: 18px 18px 0 0;
+        padding: 18px 18px calc(18px + var(--sab));
+        max-height: 78dvh; overflow-y: auto;
+      }
+      /* chat: full-height sheet above the control bar (and above the keyboard) */
+      .chat {
+        left: 8px; right: 8px; width: auto; top: calc(var(--sat) + 8px);
+        bottom: calc(78px + var(--sab) + var(--kb)); height: auto; max-height: none;
+      }
+      .chat-log { font-size: 15px; }
+    }
+
+    @media (max-width: 370px) and (orientation: portrait) {
+      .bar { gap: 6px; }
+      .cbtn, .end { width: 42px; height: 42px; }
+      .mode button { width: 38px; height: 36px; }
+      .mode { padding: 3px; }
+    }
+
+    /* ---------- phones in landscape: notch/home-bar insets ---------- */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .bar { left: calc(12px + var(--sal)); bottom: calc(12px + var(--sab)); }
+      .mode { right: calc(12px + var(--sar)); bottom: calc(12px + var(--sab)); }
+      .status-pill { top: calc(10px + var(--sat)); left: calc(10px + var(--sal)); }
+      .vbadge { top: calc(48px + var(--sat)); left: calc(10px + var(--sal)); }
+      .pip { top: calc(10px + var(--sat)); right: calc(10px + var(--sar)); max-width: 180px; }
+      .captions { bottom: calc(76px + var(--sab)); font-size: 14px; max-width: min(560px, 64%); }
     }
   </style>
 </head>
@@ -248,7 +323,7 @@
   <main class="stage">
     <div class="scene" id="scene">
       <!-- Raw avatar stream (hidden); the canvas shows it with the office behind -->
-      <video id="source" playsinline muted hidden></video>
+      <video id="source" class="srcvid" playsinline muted autoplay></video>
       <canvas id="view" width="640" height="360" aria-label="AI avatar"></canvas>
 
       <div class="status-pill" id="statusPill" hidden><span class="dot" id="statusDot"></span><span id="liveStatus">Connecting&hellip;</span></div>
@@ -333,6 +408,8 @@
         </button>
       </div>
 
+      <button class="tap-audio" id="tapAudio" type="button" hidden>Tap to hear the avatar</button>
+
       <!-- Bottom-right switch: chat on / voice only -->
       <div class="mode" id="modeSwitch" hidden role="group" aria-label="Conversation mode">
         <button id="modeChat" aria-pressed="false" aria-label="Open chat" title="Chat">
@@ -376,7 +453,7 @@
     const $ = (id) => document.getElementById(id);
     const scene = $("scene");
     const canvas = $("view");
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const ctx = canvas.getContext("2d");
     const video = $("source");
     const captions = $("captions");
     const startPanel = $("startPanel");
@@ -405,6 +482,8 @@
     const visionBox = $("visionBox"), visionDot = $("visionDot"), visionStat = $("visionStat");
     const visionSummary = $("visionSummary"), visionBadge = $("visionBadge"), visionBadgeText = $("visionBadgeText");
     const visionForm = $("visionForm"), apiKey = $("apiKey"), apiSave = $("apiSave"), apiClear = $("apiClear");
+    const tapAudio = $("tapAudio");
+    const TOUCH = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 900;
 
     const bg = new Image();
     bg.src = "../background.jpg";
@@ -521,13 +600,15 @@
     if (getApiKey() && !getCheck()) checkKey(getApiKey()).then((r) => { setCheck(r); renderVisionSetting(); });
 
     // Badge in the live view: does the AI see you right now?
+    const SHORT_LABELS = window.matchMedia("(max-width: 640px), (max-height: 500px)").matches;
     function renderVisionBadge() {
       if (!room) { visionBadge.hidden = true; return; }
       visionBadge.hidden = false;
       let cls = "warn", text;
-      if (!visionOn) text = "AI cannot see you (no API key: embed mode)";
+      if (!visionOn) text = SHORT_LABELS ? "AI can't see you (no key)" : "AI cannot see you (no API key: embed mode)";
       else if (screenTrack) { cls = "good"; text = "AI sees your screen"; }
       else if (camTrack) { cls = "good"; text = "AI sees your camera"; }
+      else if (SHORT_LABELS) { cls = "idle"; text = "Camera off: AI is blind"; }
       else { cls = "idle"; text = "Vision on: switch the camera on so the AI can see you"; }
       visionBadge.className = "vbadge " + cls;
       visionBadgeText.textContent = text;
@@ -603,16 +684,85 @@
     const keyCtx = keyCanvas.getContext("2d", { willReadFrequently: true });
     const KEY_FROM = 106;   // greenness (0-255) at or below which a pixel is fully removed
     const KEY_RANGE = 25;   // soft edge width
-    const KEY_MAX_W = window.innerWidth < 900 ? 854 : 1280;
+    // Phones: ~1/3 of the desktop pixels per frame (the chroma-key loop is the main CPU cost)
+    let keyMaxW = TOUCH ? 480 : 1280;
+    // Key at most once per new decoded video frame (not 60x/s)
+    let videoFrames = 0, keyedFrame = 0;
+    if (typeof video.requestVideoFrameCallback === "function") {
+      const onVid = () => { videoFrames++; video.requestVideoFrameCallback(onVid); };
+      video.requestVideoFrameCallback(onVid);
+    }
+    const HAS_RVFC = typeof video.requestVideoFrameCallback === "function";
+    // Background is pre-scaled once per size into bgCanvas, then copied with one drawImage per frame
+    const bgCanvas = document.createElement("canvas");
+    const bgCtx = bgCanvas.getContext("2d");
+
+    // Display canvas: sized to the visible scene (device px, capped so phones don't overdraw)
+    function fitCanvas() {
+      const r = scene.getBoundingClientRect();
+      const cw = Math.max(2, Math.round(r.width)), ch = Math.max(2, Math.round(r.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cap = TOUCH ? 1024 : 1920;           // longest side, device px
+      const sc = Math.min(dpr, cap / Math.max(cw, ch));
+      const w = Math.round(cw * sc), h = Math.round(ch * sc);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w; canvas.height = h;
+        bgCanvas.width = w; bgCanvas.height = h;
+        paintBg();
+        needsDraw = true;
+      }
+      ctx.imageSmoothingQuality = TOUCH ? "low" : "high";
+    }
+    function paintBg() {
+      const w = bgCanvas.width, h = bgCanvas.height;
+      if (!w || !bg.complete || !bg.naturalWidth) return;
+      const s = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+      const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
+      bgCtx.drawImage(bg, (w - bw) / 2, (h - bh) / 2, bw, bh);
+    }
+    // How the 16:9 frame maps into the canvas. Box narrower than 16:9 (portrait phone):
+    // fill the height and crop the sides, so the avatar is large; otherwise letterbox as before.
+    function frameScale() {
+      const cw = canvas.width, ch = canvas.height;
+      if (!keyCanvas.width) return { dx: 0, dy: 0, dw: cw, dh: ch };
+      const s = cw / ch < 16 / 9
+        ? Math.max(cw / keyCanvas.width, ch / keyCanvas.height)
+        : Math.min(cw / keyCanvas.width, ch / keyCanvas.height);
+      const dw = keyCanvas.width * s, dh = keyCanvas.height * s;
+      const cover = cw / ch < 16 / 9;
+      // Portrait cover: keep the full height, crop the sides, and nudge the frame down ~3 %
+      // so the avatar's head is not hidden behind the status pill at the top.
+      const dy = cover ? (ch - dh) / 2 + ch * 0.03 : (ch - dh) / 2;
+      return { dx: (cw - dw) / 2, dy, dw, dh };
+    }
+    let needsDraw = true; // composite is redrawn only when a new avatar frame or a resize arrives
+    function drawComposite() {
+      const cw = canvas.width, ch = canvas.height;
+      ctx.fillStyle = "#6b6f76";
+      ctx.fillRect(0, 0, cw, ch);
+      if (bgCanvas.width === cw && bgCanvas.height === ch) ctx.drawImage(bgCanvas, 0, 0);
+      if (keyCanvas.width > 1) {
+        const f = frameScale();
+        ctx.drawImage(keyCanvas, f.dx, f.dy, f.dw, f.dh);
+      }
+    }
+    bg.addEventListener("load", () => { fitCanvas(); paintBg(); });
+    fitCanvas();
+    let fitTimer = null;
+    const refit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitCanvas, 120); };
+    window.addEventListener("resize", refit);
+    window.addEventListener("orientationchange", refit);
 
     function keyFrame() {
       let w = video.videoWidth, h = video.videoHeight;
       // Only key frames while the stream is actually delivering pictures
-      if (w && h && video.readyState >= 2) {
-        if (w > KEY_MAX_W) { h = Math.round(h * KEY_MAX_W / w); w = KEY_MAX_W; }
-        if (keyCanvas.width !== w) {
+      const newFrame = !HAS_RVFC || videoFrames !== keyedFrame;
+      if (newFrame && w && h && video.readyState >= 2) {
+        keyedFrame = videoFrames;
+        needsDraw = true;
+        if (w > keyMaxW) { h = Math.round(h * keyMaxW / w); w = keyMaxW; }
+        if (keyCanvas.width !== w || keyCanvas.height !== h) {
           keyCanvas.width = w; keyCanvas.height = h;
-          canvas.width = w; canvas.height = h;
         }
         keyCtx.drawImage(video, 0, 0, w, h);
         const frame = keyCtx.getImageData(0, 0, w, h);
@@ -635,14 +785,7 @@
         keyCtx.putImageData(frame, 0, 0);
       }
 
-      ctx.fillStyle = "#6b6f76";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      if (bg.complete && bg.naturalWidth) {
-        const s = Math.max(canvas.width / bg.naturalWidth, canvas.height / bg.naturalHeight);
-        const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
-        ctx.drawImage(bg, (canvas.width - bw) / 2, (canvas.height - bh) / 2, bw, bh);
-      }
-      if (keyCanvas.width > 1) ctx.drawImage(keyCanvas, 0, 0, canvas.width, canvas.height);
+      if (needsDraw) { needsDraw = false; drawComposite(); }
 
       requestAnimationFrame(keyFrame);
     }
@@ -763,12 +906,13 @@
       try {
         if (screenTrack) await screenOff();
         const track = await createLocalVideoTrack({
-          resolution: { width: 1280, height: 720, frameRate: CAMERA_FPS },
+          resolution: TOUCH ? { width: 640, height: 480, frameRate: CAMERA_FPS }
+                            : { width: 1280, height: 720, frameRate: CAMERA_FPS },
           facingMode: "user",
         });
         const pub = await room.localParticipant.publishTrack(track, {
           source: Track.Source.Camera,
-          videoEncoding: { maxBitrate: 1_000_000, maxFramerate: CAMERA_FPS },
+          videoEncoding: { maxBitrate: TOUCH ? 600_000 : 1_000_000, maxFramerate: CAMERA_FPS },
           degradationPreference: "maintain-resolution",
           simulcast: false,
         });
@@ -895,7 +1039,12 @@
             track.attach(video);
             video.play().catch(() => {});
           } else if (track.kind === Track.Kind.Audio) {
-            audioSink.appendChild(track.attach());
+            // iOS Safari: play() must be allowed; if it is blocked, a "Tap to hear" button appears
+            const el = track.attach();
+            el.setAttribute("playsinline", "");
+            el.autoplay = true;
+            audioSink.appendChild(el);
+            el.play().catch(() => {});
           }
         });
         room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach());
@@ -907,10 +1056,16 @@
         room.on(RoomEvent.Connected, () => setLiveStatus("Live", true));
         room.on(RoomEvent.Reconnecting, () => setLiveStatus("Reconnecting\u2026", false));
         room.on(RoomEvent.Reconnected, () => setLiveStatus("Live", true));
+        room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+          if (room && !room.canPlaybackAudio) tapAudio.hidden = false;
+        });
 
         statusPill.hidden = false;
         setLiveStatus("Connecting\u2026", false);
         await room.connect(startJson.data.livekit_url, startJson.data.livekit_client_token);
+        // Unlock remote audio while still inside the user's tap (iOS/Safari)
+        room.startAudio().catch(() => {});
+        tapAudio.hidden = true;
 
         micTrack = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
         await room.localParticipant.publishTrack(micTrack);
@@ -925,15 +1080,18 @@
         camBtn.title = visionOn ? "Camera (the avatar can see it)" : "Camera";
         shareBtn.title = visionOn ? "Share screen (the avatar can see it)" : "Share screen";
         visionBox.hidden = true;
-        if (!navigator.mediaDevices?.getDisplayMedia) shareBtn.hidden = true;
+        // Screen share is confusing on phones (Android Chrome would capture the page itself)
+        if (!navigator.mediaDevices?.getDisplayMedia || TOUCH) shareBtn.hidden = true;
         startPanel.hidden = true;
         liveBar.hidden = false;
         modeSwitch.hidden = false;
         setMode("voice");
         showCaption("Connecting\u2026");
         renderVisionBadge();
-        if (visionOn) toast("Vision is on. Switch the camera on, then ask by voice: \"What do you see?\"", 5000);
-        else toast("Vision is off (embed mode): the AI cannot see your camera. Add your LiveAvatar API key to enable it.", 8000);
+        const TIP = TOUCH ? " Tip: use headphones or AirPods on a phone to avoid echo." : "";
+        if (visionOn) toast("Vision is on. Switch the camera on, then ask by voice: \"What do you see?\"" + TIP, TOUCH ? 8000 : 5000);
+        else toast("Vision is off (embed mode): the AI cannot see your camera. Add your LiveAvatar API key to enable it." + TIP, 8000);
+        requestWakeLock();
       } catch (err) {
         console.error(err);
         await endSession();
@@ -965,13 +1123,15 @@
       if (micTrack) { micTrack.stop(); micTrack = null; }
       if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
       // Drop the last avatar frame so the office shows again
-      if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
+      if (keyCanvas.width > 1) { keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height); needsDraw = true; }
       setMode("voice");
       chatBadge.hidden = true;
       liveBar.hidden = true;
       modeSwitch.hidden = true;
       statusPill.hidden = true;
       visionBadge.hidden = true;
+      tapAudio.hidden = true;
+      releaseWakeLock();
       startPanel.hidden = false;
       visionBox.hidden = false;
       renderVisionSetting();
@@ -989,6 +1149,36 @@
       clearKey() { localStorage.removeItem(KEY_STORAGE); setCheck(null); renderVisionSetting(); },
       renderVisionSetting,
     };
+
+    // ================= Phone helpers =================
+    tapAudio.addEventListener("click", async () => {
+      if (room) await room.startAudio().catch(() => {});
+      tapAudio.hidden = true;
+    });
+
+    // Keep the screen awake during the call (phones lock after ~30 s otherwise)
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator && document.visibilityState === "visible") {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; });
+        }
+      } catch { /* not supported or denied */ }
+    }
+    function releaseWakeLock() {
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    }
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && room && !wakeLock) requestWakeLock(); });
+
+    // On-screen keyboard: keep the chat sheet above it (iOS Safari does not shrink fixed layouts)
+    const vv = window.visualViewport;
+    function onViewport() {
+      const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      document.documentElement.style.setProperty("--kb", kb + "px");
+    }
+    if (vv) { vv.addEventListener("resize", onViewport); vv.addEventListener("scroll", onViewport); }
+    chatInput.addEventListener("blur", () => document.documentElement.style.setProperty("--kb", "0px"));
 
     // ================= Controls =================
     startBtn.addEventListener("click", start);

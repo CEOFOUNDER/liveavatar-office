@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI Avatar</title>
   <meta name="description" content="Talk to a live AI avatar in a virtual office.">
+  <link rel="icon" href="data:,">
   <style>
     html, body {
       margin: 0;
@@ -243,7 +244,8 @@
 
     function keyFrame() {
       let w = video.videoWidth, h = video.videoHeight;
-      if (w && h) {
+      // Only key frames while the stream is actually delivering pictures
+      if (w && h && video.readyState >= 2) {
         if (w > KEY_MAX_W) { h = Math.round(h * KEY_MAX_W / w); w = KEY_MAX_W; }
         if (keyCanvas.width !== w) {
           keyCanvas.width = w; keyCanvas.height = h;
@@ -411,6 +413,8 @@
       if (notifyServer !== false) endSession();
       if (micTrack) { micTrack.stop(); micTrack = null; }
       if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
+      // Drop the last avatar frame so the office shows again
+      if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
       livePanel.hidden = true;
       startPanel.hidden = false;
       setStatus("Conversation ended. Start again any time.");

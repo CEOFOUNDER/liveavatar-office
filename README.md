@@ -18,7 +18,7 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 | File | Purpose |
 | --- | --- |
 | `index.html` | Version 1 page: layout, styles and session/chroma-key logic |
-| `v2/index.html` | Version 2 page: v1 plus mic / camera / screen share / End, self-view, chat switch, avatar vision and live web search. Generated from the skill template `templates/v2.html` (`scripts/new_page.py … --v2`, then `scripts/patch_research.py`) |
+| `v2/index.html` | Version 2 page: v1 plus mic / camera / screen share / End, self-view, chat switch, avatar vision and live web search. Generated from the skill template `templates/v2.html` (`scripts/new_page.py … --v2`, then `scripts/patch_research.py` and `scripts/patch_research_v2.py`) |
 | `background.jpg` | Office backdrop (16:9, fills the video frame; shared by both versions) |
 
 The Worker source, the page templates and all tests live in the skill `liveavatar-office-deploy`, not in this repository.
@@ -82,8 +82,12 @@ Why the research runs in the page and not inside LiveAvatar: the managed agent c
 What the visitor sees and when:
 
 - Voice and typed questions both go through the search. The request carries the last eight chat turns, so follow-ups ("et demain ?") keep the topic.
+- While the search runs (more than 0.6 s), the Sources card shows **Recherche sur le web…**. It is replaced by the sources of the answer, or hides if there is no web answer, the search fails or the visitor moves on.
+- The avatar says the web answer word for word (`avatar.speak_text`, about 1–2 s after the question). If it has not started speaking 2.5 s after `avatar.speak_text`, the page sends the facts with `avatar.speak_response`, so the visitor is never left in silence.
+- Each step writes one `[research] …` line to the browser console (DevTools → Console), useful when someone reports "it doesn't work".
+- The microphone also hears the avatar. When the agent transcribes its own words as user speech (laptop or phone speakers), the page recognises them as its own (same or contained text within 20 s) and ignores them: no new search, no duplicate chat line.
 - Not searched (left to the avatar's own answer): greetings and short chat, camera questions ("qu'est-ce que tu vois ?"), and sentences under 6 characters.
-- If the backend is down, slow (>6 s) or finds nothing, nothing happens: the avatar answers by itself as before. If the visitor starts talking before the answer arrives, the pending answer is dropped. The same transcription sent twice is searched once (10 s window).
+- If the backend is down, slow (>6 s) or finds nothing, nothing happens: the avatar answers by itself as before. A pending answer is only dropped when the visitor's next question has been transcribed. It is not dropped by a noise on the microphone, including the avatar's own voice coming back from the speakers (that used to drop every answer for visitors on speakers). The same transcription sent twice is searched once (10 s window).
 - On an embed session (vision Worker down), `speak_text` is refused (`avatar.speak_text_rejected`); the page then sends the facts with `avatar.speak_response` so the avatar still repeats them.
 - The Sources card sits top left under the status pill; while the chat box is open it is docked above the message field instead.
 
@@ -140,9 +144,10 @@ All tests live in the skill `liveavatar-office-deploy` and must pass before publ
 | `scripts/e2e_v2_test.py <url> <prefix>` | v2 on a laptop: camera, mute, chat switch, screen share, End |
 | `scripts/vision_logic_test.py <url>` | vision session handling (server proxy, proxy error, personal key mode, 401), 13 checks |
 | `scripts/sound_test.py <url> <desktop\|android\|iphone> [--camera]` | **Sound, end to end.** A fake microphone plays a spoken sentence; the AI must transcribe it word for word (mic path). The browser's audio output is recorded through a PulseAudio null sink; the avatar's voice must be recorded during the welcome and the answer (speaker path). Also checks the audio element, camera self-view, End and page errors. Run under `xvfb-run -a` |
-| `scripts/websearch_test.py <url> <desktop\|android\|iphone> [port]` | **Live web search, end to end.** Needs `FIXTURE=1 node scripts/local_research_server.mjs 8771` and a page built with `RESEARCH_URL=http://localhost:8771/research`. A fake mic asks for the weather in Nice: the page must ask the server (with history), the avatar must say the sourced answer (chat log + recorded voice), the Sources card must show the link; a typed "Qui est Emmanuel Macron ?" must go the same way; "Bonjour" must not be researched. Run under `xvfb-run -a`. With `LIVE=1` and no port it tests a published page against the real Worker instead (no fixture server; expects the spoken weather answer with "°C") |
+| `scripts/research_logic_test.py <url>` | Research logic without a session (test hook `?researchtest`): interrupt + `speak_text`, Sources card, "Recherche sur le web…" while waiting, answer kept after mic echo, 2.5 s watchdog → `speak_response`, `speak_text_rejected` → `speak_response`, greeting and errors do nothing, mic echo of the avatar and of its researched answer ignored, 16 checks |
+| `scripts/websearch_test.py <url> <desktop\|android\|iphone> [port]` | **Live web search, end to end.** Needs `FIXTURE=1 node scripts/local_research_server.mjs 8771` and a page built with `RESEARCH_URL=http://localhost:8771/research`, served on `localhost:8765` (the vision Worker allows that origin; another port gives a blind embed session without `speak_text`). A fake mic asks for the weather in Nice: the page must ask the server (with history), the avatar must say the sourced answer (chat log + recorded voice), the Sources card must show the link; a typed "Qui est Emmanuel Macron ?" must go the same way; "Bonjour" must not be researched. Run under `xvfb-run -a`. With `LIVE=1` and no port it tests a published page against the real Worker instead (no fixture server; expects the spoken weather answer with "°C") |
 
-Last full run (20 Dec 2026, published v2 with live web search): on the live URL, live web search against the real `liveavatar-search` Worker passes on laptop, Android and iPhone (voice weather question answered with the Open-Meteo source, typed "Qui est Emmanuel Macron ?" with the Wikipedia link, greeting not searched, End clears the card); sound with mic, speaker and camera passes on all three profiles; the 13 vision checks pass. Before publishing, the fixture-backend web search, desktop controls (`e2e_v2_test.py`), sound and vision checks passed on all profiles.
+Last full run (20 Dec 2026, evening, published v2 commit `499df20`): on the live URL, research logic 16/16; live web search against the real Worker 15/15 on laptop, Android and iPhone (voice weather question answered with the Open-Meteo source, typed "Qui est Emmanuel Macron ?" with the Wikipedia link, greeting not searched, End clears the card, mic echo of the avatar ignored); sound with mic, speaker and camera 9/9 (laptop), 10/10 (Android), 10/10 (iPhone); vision 13/13. Before publishing: fixture web search 17/17 on all three profiles, desktop controls, research logic and sound on the local copy.
 
 ## Maintenance: the Manus skill
 
@@ -158,6 +163,7 @@ The page is generated and maintained with the Manus skill **`liveavatar-office-d
 | `templates/README.md` | Generic version of this README, used for new deployments |
 | `scripts/new_page.py` | Builds a site folder from an embed ID (`--v2` for version 2) |
 | `scripts/patch_research.py` | Adds live web search to a v2 page (`RESEARCH_URL`, Sources card, `avatar.speak_text` path) |
+| `scripts/patch_research_v2.py` | Hardening pass on the web search of an existing page: "Recherche sur le web…" state, no drop on mic echo, 2.5 s `speak_response` watchdog, `[research]` console traces, `?researchtest` hook (the mic-echo-of-avatar guard is in `scripts/patch_echo_guard.py`) |
 | `scripts/local_research_server.mjs` | Runs the search Worker locally (`FIXTURE=1` for deterministic answers) |
 | `scripts/*_test.py` | The tests above |
 | `references/implementation-notes.md` | API flow, chroma-key maths, deploy notes |
@@ -196,6 +202,9 @@ Served directly by GitHub Pages from the `main` branch. Open a version's URL and
 | `23ca1a4` | README rewritten: phones and laptops, testing, maintenance and this skill's resources, deployment record |
 | `b203767` | v2: header comment pointing to the skill (no behaviour change) |
 | `3224575` | v2: live web search through the `liveavatar-search` Worker, avatar reads the sourced answer (`avatar.speak_text`), Sources card |
+| `c0c3a84` | v2: web search fix: pending answer no longer dropped by mic echo (`user.speak_started`), "Recherche sur le web…" state, 2.5 s `speak_response` watchdog, `[research]` console traces |
+| `28d8a37` | v2: the agent's transcription of the avatar's own voice is ignored (no duplicate search, no duplicate chat line) |
+| `499df20` | v2: the researched answer and the avatar's live captions are also recognised as the avatar's own voice (mic echo while it is still speaking) |
 
 ## Updating this repository
 

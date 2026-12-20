@@ -17,15 +17,23 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The whole page: layout, styles and session/chroma-key logic |
-| `background.jpg` | Office backdrop (16:9, fills the video frame) |
+| `index.html` | Version 1 page: layout, styles and session/chroma-key logic |
+| `v2/index.html` | Version 2 page: adds camera on/off, screen share and a chat dialogue switch |
+| `background.jpg` | Office backdrop (16:9, fills the video frame; shared by both versions) |
+
+## Versions
+
+| Version | URL | Features |
+| --- | --- | --- |
+| v1 | https://ceofounder.github.io/liveavatar-office/ | Voice chat, typed chat, captions, mute, End |
+| v2 | https://ceofounder.github.io/liveavatar-office/v2/ | v1 plus microphone on/off, camera on/off with self-view, screen share on/off, and a chat / voice switch that opens or closes the chat dialogue box |
 
 ## Customising
 
-- **Embed ID / language:** edit `EMBED_ID` and `LANGUAGE` at the top of the script in `index.html`.
+- **Embed ID / language:** edit `EMBED_ID` and `LANGUAGE` at the top of the script in `index.html` (and `v2/index.html`).
 - **Background:** replace `background.jpg` with any 16:9 image (around 1920×1080).
 - **Key strength:** tweak `KEY_FROM` (lower = stricter, removes more) and `KEY_RANGE` (softness) in the script.
 
 ## Hosting
 
-Served directly by GitHub Pages from the `main` branch. Open the Pages URL and press **Start talking**.
+Served directly by GitHub Pages from the `main` branch. Open a version's URL and press **Start talking**.

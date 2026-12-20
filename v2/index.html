@@ -1001,12 +1001,20 @@
     // ================= Session events =================
     // Typed messages are also heard and transcribed by the agent as "voice"; don't show them twice
     const typedRecent = [];
+    const avatarRecent = []; // the agent's own words: the mic hears the avatar and the agent transcribes it as user speech
     const norm = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     function isEchoOfTyped(text) {
       const t = norm(text);
       const now = Date.now();
       while (typedRecent.length && now - typedRecent[0].at > 20000) typedRecent.shift();
       return typedRecent.some((e) => e.text === t || (t.length > 8 && (e.text.includes(t) || t.includes(e.text))));
+    }
+    function isEchoOfAvatar(text) { // microphone picked up the avatar speaking (speakers, phone speaker)
+      const t = norm(text);
+      if (t.length < 6) return false;
+      const now = Date.now();
+      while (avatarRecent.length && now - avatarRecent[0].at > 20000) avatarRecent.shift();
+      return avatarRecent.some((e) => e.text.includes(t) || (t.length > 12 && t.includes(e.text)));
     }
 
     function handleEvent(ev) {
@@ -1015,6 +1023,7 @@
         case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim()); break;
         case "avatar.transcription": avatarBuf = ""; showCaption(ev.text);
           if (ev.text && ev.text.trim().length > 3) addMessage("avatar", ev.text); // skip one-word fragments cut by an interrupt
+          if (ev.text && ev.text.trim().length > 3) { avatarRecent.push({ text: norm(ev.text), at: Date.now() }); if (avatarRecent.length > 6) avatarRecent.shift(); }
           pushConv("avatar", ev.text); break;
         case "avatar.speak_ended": avatarBuf = ""; break;
         // (a pending web answer is only dropped when the visitor's next question is transcribed: mic echo of
@@ -1025,7 +1034,10 @@
         case "user.transcription.chunk": userBuf += ev.text; showCaption(userBuf.trim()); break;
         case "user.transcription":
           userBuf = ""; showCaption(ev.text);
-          if (ev.text && !isEchoOfTyped(ev.text)) { addMessage("you", ev.text, "voice"); pushConv("user", ev.text); researchAsk(ev.text); }
+          if (ev.text && !isEchoOfTyped(ev.text)) {
+            if (isEchoOfAvatar(ev.text)) { console.info("[research] ignoring mic echo of the avatar"); break; }
+            addMessage("you", ev.text, "voice"); pushConv("user", ev.text); researchAsk(ev.text);
+          }
           break;
         case "session.stopped": stopSession(false); break;
       }

@@ -974,6 +974,7 @@
         if (!res || !res.speak) { console.info("[research] no web answer", res && res.intent); hideSources(); return; }
         console.info("[research] answer", res.intent, res.provider, (res.sources || []).length + " sources");
         const research = { speak: res.speak, at: Date.now(), timer: 0 };
+        avatarRecent.push({ text: norm(res.speak), at: Date.now() }); // the mic will hear this answer
         lastResearch = research;
         sendCmd("avatar.interrupt");
         research.timer = setTimeout(() => sendCmd("avatar.speak_text", { text: res.speak }), 150);
@@ -1020,7 +1021,9 @@
     function handleEvent(ev) {
       switch (ev.event_type) {
         case "avatar.speak_started": avatarBuf = ""; lastResearch = null; break; // our speak_text (or the agent's own answer) started
-        case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim()); break;
+        case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim());
+          { const nt = norm(avatarBuf); if (nt.length >= 12) { avatarRecent.push({ text: nt, at: Date.now() }); if (avatarRecent.length > 12) avatarRecent.shift(); } }
+          break;
         case "avatar.transcription": avatarBuf = ""; showCaption(ev.text);
           if (ev.text && ev.text.trim().length > 3) addMessage("avatar", ev.text); // skip one-word fragments cut by an interrupt
           if (ev.text && ev.text.trim().length > 3) { avatarRecent.push({ text: norm(ev.text), at: Date.now() }); if (avatarRecent.length > 6) avatarRecent.shift(); }

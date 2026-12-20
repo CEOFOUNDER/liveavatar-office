@@ -20,6 +20,8 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 | `index.html` | Version 1 page: layout, styles and session/chroma-key logic |
 | `v2/index.html` | Version 2 page: adds camera on/off, screen share, a chat dialogue switch and avatar vision |
 | `background.jpg` | Office backdrop (16:9, fills the video frame; shared by both versions) |
+| `worker/` | Cloudflare Worker that holds the LiveAvatar API key for vision sessions (see below) |
+| `test/` | Playwright tests: `e2e_v2.py` (controls), `vision_logic.py` (proxy, fallback, key paths) |
 
 ## Versions
 
@@ -30,19 +32,39 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 
 ## Camera vision in v2
 
-The avatar can only see your camera or screen share when the session is created with `vision: true`. The public embed (`/v1/sessions/embed/token`) does **not** allow that: it silently ignores any camera track, which is why the avatar used to say "I can't access your camera".
+The avatar can only see your camera or screen share when the session is created with `vision: true` by a LiveAvatar **API key**. The public embed (`/v1/sessions/embed/token`) does **not** allow that: it silently ignores any camera track, which is why the avatar used to say "I can't access your camera".
 
-v2 therefore offers a **Camera vision** section on the start screen (open by default and highlighted while no key is set):
+Visitors do **not** need a key. The page asks a small Cloudflare Worker (`worker/`, live at `https://liveavatar-vision.gilles-bonelli.workers.dev`) for the session; the Worker holds the LiveAvatar API key as an encrypted secret and calls `POST /v1/sessions/token` with `X-API-KEY`, `vision: true`, the same avatar (`ac68b98f-…`) and voice agent (`2b244910-…`) as the embed. Each time the avatar answers it receives the newest camera or screen frame; if the camera and a screen share are both on, it looks at the screen share.
 
-1. Paste your LiveAvatar API key (app.liveavatar.com → Developers) and press **Save key**. The page checks the key immediately with LiveAvatar and shows **Vision ready** or the exact reason it was rejected. The key is stored only in this browser (`localStorage`), never on the page or in GitHub, and is sent only to `api.liveavatar.com`.
-2. With a key present, v2 creates its own FULL session with `vision: true` (`POST /v1/sessions/token` with `X-API-KEY`), using the same avatar (`ac68b98f-…`) and stored voice agent (`2b244910-…`) as the embed. Each time the avatar answers, it receives the newest camera or screen frame with your message. If the camera and a screen share are both on, it looks at the screen share.
-3. Without a key (or if the key is rejected) v2 falls back to the normal embed session and tells you that the avatar cannot see your camera.
+The start screen shows "Camera vision on: the AI can see your camera" and no key form. While talking, a badge under the status pill says whether the AI can see you: "AI sees your camera", "AI sees your screen", "Vision on: switch the camera on…" or red "AI cannot see you".
 
-While you are talking, a badge under the status pill says whether the AI can see you: "AI sees your camera", "AI sees your screen", "Vision on: switch the camera on…", or red "AI cannot see you (no API key: embed mode)".
+If the Worker fails, the page says so (toast and a red "Vision server failed" box) and falls back to the embed session, so a blind session is never silent. A personal key can still be pasted in the **Camera vision** box as an override; it is used only when the Worker fails, stays in that browser's `localStorage` and is sent only to `api.liveavatar.com`.
 
-**Gotcha:** `POST /v1/sessions/token` answers with `code: 100` on success (the embed endpoint uses `1000`). An early version checked for `1000`, treated valid keys as failures and silently fell back to the embed session, so the avatar could not see the camera even with a key saved. The page now trusts `data.session_token` and never checks the code.
+## Vision proxy (Cloudflare Worker)
 
-To remove the key from a browser, open the section again and press **Remove key**.
+| Item | Value |
+| --- | --- |
+| Code | `worker/worker.js`, `worker/wrangler.toml` (no secrets in the repository) |
+| URL | `https://liveavatar-vision.gilles-bonelli.workers.dev` (set as `VISION_PROXY` in `v2/index.html`) |
+| Endpoints | `POST /session` `{"language":"en"}` → LiveAvatar status/body passed through; `GET /health` → `{ok, key_configured, avatar_id}` |
+| Allowed origins | `https://ceofounder.github.io`, `https://www.ceofounder.github.io`, plus `EXTRA_ORIGINS` (currently `http://localhost:8765` for tests); other origins get 403 |
+| Settings | `LIVEAVATAR_API_KEY` (secret), `AVATAR_ID`, `VOICE_AGENT_ID`, `MAX_SESSION_S` (1200, the plan maximum), `EXTRA_ORIGINS` |
+| Protection | 10 session requests per IP per 10 minutes (429 beyond that); sessions capped at 1200 s; `keep_vars = true` so deploys never drop dashboard variables |
+
+Setup or recovery (about 5 minutes):
+
+1. Cloudflare dashboard → Workers & Pages → `liveavatar-vision` → Settings → Variables and secrets → Add → **Secret** `LIVEAVATAR_API_KEY` = your LiveAvatar API key → Encrypt/Save → Deploy. (`wrangler secret put LIVEAVATAR_API_KEY` does the same.)
+2. `cd worker && npx wrangler deploy` (needs a Cloudflare API token with *Workers Scripts: Edit*).
+3. Check `curl https://liveavatar-vision.gilles-bonelli.workers.dev/health` shows `"key_configured":true`.
+
+**Troubleshooting rules (each one was a real failure):**
+
+- **Never judge success by `code`.** `/v1/sessions/token` has returned both `100` and `1000` for success. Trust `res.ok && data.session_token`. Checking for `1000` alone made every valid key look rejected and the avatar blind (v2 bug fixed in commit `8ffc683`).
+- **`max_session_duration` above the plan limit is a hard error**: 1800 s returns HTTP 400 `code 4000`. The Worker caps at 1200 s.
+- **After every `wrangler deploy`, check `/health`.** A deploy replaces dashboard variables; a key added as plain text is silently removed (`keep_vars = true` now prevents this). Secrets must be added as type **Secret**.
+- **Read tokens from the dashboard HTML/text, not screenshots**: `O` and `0`, `I` and `l` look alike; a misread Cloudflare token gives `9109 Invalid access token`.
+- **CORS:** the Worker allows `Content-Type` only, so the page must not send `X-API-KEY` (or any custom header) to the Worker. `localhost` origins need `EXTRA_ORIGINS`; changes take about a minute to propagate.
+- **Cost:** the Worker itself is on the free plan (100,000 requests/day). Each visitor session spends LiveAvatar credits like a normal FULL session; the 1200 s cap and the per-IP throttle bound this.
 
 ## Customising
 

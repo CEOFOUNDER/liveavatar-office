@@ -149,6 +149,8 @@ Served directly by GitHub Pages from the `main` branch. Open a version's URL and
 | `d1a80e5` | v2: avatar vision via Cloudflare Worker proxy, no visitor key |
 | `c9dc993` | v2: mobile support (full-screen portrait scene, safe areas, iOS audio unlock, keyboard-aware chat, lighter chroma key) |
 | `23da880` | v2: upright self-view and phone camera on portrait phones; no start-up or camera-on messages on phones |
+| `23ca1a4` | README rewritten: phones and laptops, testing, maintenance and this skill's resources, deployment record |
+| `b203767` | v2: header comment pointing to the skill (no behaviour change) |
 
 ## Updating this repository
 

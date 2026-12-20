@@ -915,7 +915,7 @@
       conv.push({ role, text: t });
       if (conv.length > 8) conv.shift();
     }
-    let sourcesHideTimer = 0, sourcesShownAt = 0;
+    let sourcesHideTimer = 0, sourcesShownAt = 0, pendingSeq = 0; // the research request that put "Recherche sur le web" on the card
     function keepSources() { // the Sources card stays while the avatar speaks; hidden 25 s after its last words
       if (sourcesEl.hidden) return; clearTimeout(sourcesTimer); sourcesTimer = setTimeout(() => hideSources(true), 25000); }
     function hideSources(immediate) { // fade out (no blink); a card shown for less than 1.2 s stays that long
@@ -1007,6 +1007,7 @@
       clearTimeout(researchPending);
       researchPending = setTimeout(() => { // visible feedback if the search takes more than 0.6 s
         if (seq !== researchSeq || !searchable) return;
+        pendingSeq = seq;
         sourcesTitle.textContent = "Recherche sur le web";
         sourcesList.innerHTML = "";
         sourcesEl.classList.add("pending");
@@ -1027,14 +1028,14 @@
         clearTimeout(researchPending);
         sourcesEl.classList.remove("pending");
         if (!r.ok) {
-          hideSources();
+          if (pendingSeq === seq) hideSources(); // only a card this request showed is hidden: mic echo or a side question keeps the current sources
           stopHold(seq); // the agent's own answer continues
           return;
         }
         const res = await r.json();
         if (!res || !res.speak) {
           console.info("[research] no web answer", res && res.intent);
-          hideSources();
+          if (pendingSeq === seq) hideSources(); // (same: don't wipe the sources of the answer being spoken)
           stopHold(seq); // unmute: the agent answers from its own knowledge
           return;
         }
@@ -1056,7 +1057,7 @@
         showSources(res);
       } catch (e) { // optional feature: any failure keeps the avatar's own answer
         clearTimeout(to);
-        if (seq === researchSeq) { clearTimeout(researchPending); hideSources(); stopHold(seq); }
+        if (seq === researchSeq) { clearTimeout(researchPending); if (pendingSeq === seq) hideSources(); stopHold(seq); }
         console.info("[research] failed", String(e && e.name || e));
       }
     }
@@ -1080,26 +1081,36 @@
       while (typedRecent.length && now - typedRecent[0].at > 20000) typedRecent.shift();
       return typedRecent.some((e) => e.text === t || (t.length > 8 && (e.text.includes(t) || t.includes(e.text))));
     }
+    let avatarSpeaking = false, avatarSpokeAt = 0;
+    const R_ECHO_STOP = new Set("a au aux avec ce ces cet cette dans de des du elle en est et eux fait il ils je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que qui sa se ses son sur ta te tes toi ton tu un une vos votre vous y aujourd hui entre degres degre c aussi tres".split(" "));
+    function echoWords(t) { return t.split(" ").filter((w) => w.length >= 3 && !/^\d+$/.test(w) && !R_ECHO_STOP.has(w)); }
     function isEchoOfAvatar(text) { // microphone picked up the avatar speaking (speakers, phone speaker)
       const t = norm(text);
       if (t.length < 6) return false;
       const now = Date.now();
       while (avatarRecent.length && now - avatarRecent[0].at > 20000) avatarRecent.shift();
-      return avatarRecent.some((e) => e.text.includes(t) || (t.length > 12 && t.includes(e.text)));
+      if (avatarRecent.some((e) => e.text.includes(t) || (t.length > 12 && t.includes(e.text)))) return true;
+      // A short fragment of what the avatar is saying right now (the mic hears "aujourd'hui entre 7 et 14 degrés
+      // brouillard" or "c" instead of "°C"): every content word is one of the avatar's recent words, so it is echo,
+      // not a new question (which used to start a search and hide the Sources card while the answer was spoken).
+      if (!avatarSpeaking && now - avatarSpokeAt > 6000) return false;
+      const cw = echoWords(t);
+      const said = " " + avatarRecent.map((e) => e.text).join(" ") + " ";
+      return t.split(" ").length <= 10 && cw.length > 0 && cw.every((w) => said.includes(w));
     }
 
     function handleEvent(ev) {
       switch (ev.event_type) {
-        case "avatar.speak_started": avatarBuf = ""; lastResearch = null; keepSources(); break; // our speak_text (or the agent's own answer) started
+        case "avatar.speak_started": avatarBuf = ""; lastResearch = null; avatarSpeaking = true; avatarSpokeAt = Date.now(); keepSources(); break; // our speak_text (or the agent's own answer) started
         case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim());
           { const nt = norm(avatarBuf); if (nt.length >= 12) { avatarRecent.push({ text: nt, at: Date.now() }); if (avatarRecent.length > 12) avatarRecent.shift(); } }
           break;
-        case "avatar.transcription": avatarBuf = ""; showCaption(ev.text); if (!holdMuted) keepSources();
+        case "avatar.transcription": avatarBuf = ""; avatarSpokeAt = Date.now(); showCaption(ev.text); if (!holdMuted) keepSources();
           if (holdMuted) { console.info("[research] dropped the agent's muted words"); break; } // spoken while the web answer was on its way
           if (ev.text && ev.text.trim().length > 3) addMessage("avatar", ev.text); // skip one-word fragments cut by an interrupt
           if (ev.text && ev.text.trim().length > 3) { avatarRecent.push({ text: norm(ev.text), at: Date.now() }); if (avatarRecent.length > 6) avatarRecent.shift(); }
           pushConv("avatar", ev.text); break;
-        case "avatar.speak_ended": avatarBuf = ""; break;
+        case "avatar.speak_ended": avatarBuf = ""; avatarSpeaking = false; avatarSpokeAt = Date.now(); break;
         // (a pending web answer is only dropped when the visitor's next question is transcribed: mic echo of
         //  the avatar's voice fires user.speak_started and used to drop every answer on speakers)
         case "avatar.speak_text_rejected": // e.g. embed session: ask the agent to repeat the facts instead

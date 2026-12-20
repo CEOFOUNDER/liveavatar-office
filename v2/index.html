@@ -363,6 +363,7 @@
     const AVATAR_ID = "ac68b98f-a2e8-45e2-b5a5-0867256b9695"; // avatar used by the embed (from its embed config)
     const VOICE_AGENT_ID = "2b244910-7a18-4a51-8603-738210ec2875"; // stored agent (voice + context) used by the embed
     const API = "https://api.liveavatar.com";
+    const VISION_PROXY = "https://liveavatar-vision.gilles-bonelli.workers.dev/session"; // Cloudflare Worker that holds the API key ("" = disabled)
     const AVATAR_IDENTITY = "heygen";                         // participant that sends the avatar tracks
     const CMD_TOPIC = "agent-control";
     const KEEP_ALIVE_MS = 60000;
@@ -428,7 +429,30 @@
     }
     function renderVisionSetting(state) {
       // state: undefined = use stored check; "checking"; "ok"; {bad: "message"}
+      const proxy = !!VISION_PROXY.trim();
       const has = !!getApiKey();
+      if (proxy && !has && (state === undefined || state === "checking" || state === "ok" || (state && state.ok))) {
+        // Server-held key: nobody needs to paste anything
+        const lc = (state === undefined) ? getCheck() : state;
+        const lcBad = lc && !lc.ok && lc.bad;
+        if (lcBad) {
+          visionDot.className = "vdot bad";
+          visionStat.className = "vstat bad";
+          visionStat.innerHTML = "<b>Vision server failed:</b> " + escapeHtml(String(lc.bad).replace(/^Vision server: /, "")) + ". The AI could not see your camera. A site owner must check the Cloudflare Worker (see README).";
+          visionBox.classList.add("warn"); visionBox.open = true;
+          visionSummary.textContent = "Camera vision: server failed (click for details)";
+        } else {
+          visionDot.className = "vdot on";
+          visionStat.className = "vstat";
+          visionStat.innerHTML = "<b>Vision on.</b> The page uses a server key (Cloudflare Worker), so the AI can see your camera and screen. No key is needed.";
+          visionBox.classList.remove("warn");
+          visionSummary.textContent = "Camera vision on: the AI can see your camera";
+        }
+        apiClear.hidden = true;
+        visionForm.hidden = true;
+        return;
+      }
+      visionForm.hidden = false;
       const c = state || getCheck();
       let dot = "busy", text = "", bad = false;
       if (!has) {
@@ -514,6 +538,31 @@
     async function createSession() {
       const key = getApiKey();
       visionOn = false;
+      const proxy = VISION_PROXY.trim();
+      if (proxy) {
+        try {
+          const r = await fetch(proxy, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ language: LANGUAGE }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j.data && j.data.session_token) {
+            visionOn = true;
+            console.info("vision session via server proxy, api code", j.code);
+            setCheck({ ok: true, at: Date.now(), via: "server", code: j.code });
+            return j.data.session_token;
+          }
+          const why = j.message || ("HTTP " + r.status);
+          console.warn("Vision server failed:", r.status, j);
+          setCheck({ ok: false, at: Date.now(), bad: "Vision server: " + why });
+          toast("Vision server: " + why + ". The AI cannot see your camera in this session.", 8000);
+        } catch (e) {
+          console.warn(e);
+          setCheck({ ok: false, at: Date.now(), bad: "Vision server could not be reached" });
+          toast("The vision server could not be reached. The AI cannot see your camera in this session.", 8000);
+        }
+      }
       if (key) {
         const res = await fetch(`${API}/v1/sessions/token`, {
           method: "POST",
@@ -825,6 +874,7 @@
 
         setStatus("Starting session\u2026");
         sessionToken = await createSession();
+        renderVisionSetting(); // reflects a server failure in the "Camera vision" box and summary
 
         const startRes = await fetch(`${API}/v1/sessions/start`, {
           method: "POST",

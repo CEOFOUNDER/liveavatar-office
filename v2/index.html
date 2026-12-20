@@ -105,6 +105,32 @@
     .primary:hover { filter: brightness(0.95); }
     .primary:disabled { opacity: 0.5; cursor: default; }
 
+    /* ---------- avatar vision (optional API key) ---------- */
+    .vision { width: 100%; max-width: 420px; text-align: left; font-size: 13px; }
+    .vision summary {
+      cursor: pointer; color: #5b6472; list-style: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .vision summary::-webkit-details-marker { display: none; }
+    .vision summary::before { content: "\25B8"; display: inline-block; transition: transform 0.15s; }
+    .vision[open] summary::before { transform: rotate(90deg); }
+    .vision .vstat { display: flex; align-items: center; justify-content: center; gap: 6px; color: #5b6472; margin: 8px 0 0; }
+    .vision .vstat b { color: #14161a; font-weight: 600; }
+    .vision .vdot { width: 8px; height: 8px; border-radius: 50%; background: #c0c6cf; }
+    .vision .vdot.on { background: #1db954; }
+    .vision .vform { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .vision input {
+      height: 38px; border: 1px solid #d6dae0; border-radius: 10px;
+      padding: 0 10px; font: inherit; font-size: 13px; outline: none;
+    }
+    .vision input:focus { border-color: #00c3ff; }
+    .vision .vrow { display: flex; gap: 8px; }
+    .vision .vrow button {
+      flex: 1; height: 36px; border-radius: 10px; background: #f1f3f5; color: #14161a; font-weight: 600;
+    }
+    .vision .vrow button.save { background: #14161a; color: #fff; }
+    .vision .hint { margin: 0; color: #8a93a0; font-size: 12px; line-height: 1.35; }
+
     /* ---------- bottom control bar (left) ---------- */
     .bar {
       position: absolute; left: 16px; bottom: 16px;
@@ -222,6 +248,18 @@
         <strong>AI Assistant</strong>
         <button class="primary" id="startBtn">Start talking</button>
         <p class="status" id="status">Talk by voice or type. You can also switch on your camera or share your screen. Microphone access is required.</p>
+        <details class="vision" id="visionBox">
+          <summary>Avatar vision (camera &amp; screen)</summary>
+          <p class="vstat"><span class="vdot" id="visionDot"></span><span id="visionStat"></span></p>
+          <div class="vform" id="visionForm">
+            <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="LiveAvatar API key" aria-label="LiveAvatar API key">
+            <div class="vrow">
+              <button class="save" id="apiSave" type="button">Save key</button>
+              <button id="apiClear" type="button">Remove key</button>
+            </div>
+            <p class="hint">The avatar can only see your camera and screen when the session is created with <b>vision</b> on. The public embed does not allow that, so this page starts the session with your own LiveAvatar API key (app.liveavatar.com &rarr; Developers). The key is stored only in this browser (localStorage) and is sent only to api.liveavatar.com. It is never put on the web page or in GitHub.</p>
+          </div>
+        </details>
       </div>
 
       <!-- Chat dialogue box (toggled by the chat / voice switch) -->
@@ -302,12 +340,15 @@
     // ---- Settings ----
     const EMBED_ID = "a4917c30-12ff-435c-bd8f-8c9b9c110efe"; // your LiveAvatar embed ID
     const LANGUAGE = "multi";                                 // "multi" or e.g. "en", "es"
+    const AVATAR_ID = "ac68b98f-a2e8-45e2-b5a5-0867256b9695"; // avatar used by the embed (from its embed config)
+    const VOICE_AGENT_ID = "2b244910-7a18-4a51-8603-738210ec2875"; // stored agent (voice + context) used by the embed
     const API = "https://api.liveavatar.com";
     const AVATAR_IDENTITY = "heygen";                         // participant that sends the avatar tracks
     const CMD_TOPIC = "agent-control";
     const KEEP_ALIVE_MS = 60000;
     const CAMERA_FPS = 15;                                    // avatar sees ~2 fps; 15 keeps the self-view smooth
     const SCREEN_FPS = 5;
+    const KEY_STORAGE = "liveavatar_api_key";                 // browser-only storage; never commit a key to the page
 
     // ---- Elements ----
     const $ = (id) => document.getElementById(id);
@@ -339,6 +380,8 @@
     const chatForm = $("chatForm");
     const chatInput = $("chatInput");
     const audioSink = $("audioSink");
+    const visionBox = $("visionBox"), visionDot = $("visionDot"), visionStat = $("visionStat");
+    const visionForm = $("visionForm"), apiKey = $("apiKey"), apiSave = $("apiSave"), apiClear = $("apiClear");
 
     const bg = new Image();
     bg.src = "../background.jpg";
@@ -349,6 +392,69 @@
     let keepAliveTimer = null;
     let starting = false;
     let mode = "voice";
+    let visionOn = false;          // true when this session was created with vision: true
+
+    // ================= Avatar vision setting (API key kept in this browser only) =================
+    function getApiKey() {
+      try { return (localStorage.getItem(KEY_STORAGE) || "").trim(); } catch { return ""; }
+    }
+    function renderVisionSetting() {
+      const has = !!getApiKey();
+      visionDot.classList.toggle("on", has);
+      visionStat.innerHTML = has
+        ? "<b>Vision ready.</b> New sessions let the avatar see your camera or screen."
+        : "<b>Vision off.</b> The avatar cannot see your camera in embed mode.";
+      apiClear.hidden = !has;
+      apiKey.placeholder = has ? "Key saved in this browser" : "LiveAvatar API key";
+    }
+    apiSave.addEventListener("click", () => {
+      const k = apiKey.value.trim();
+      if (!k) { apiKey.focus(); return; }
+      try { localStorage.setItem(KEY_STORAGE, k); } catch { toast("This browser blocked local storage."); return; }
+      apiKey.value = "";
+      renderVisionSetting();
+      toast("API key saved in this browser. Start a new conversation to use vision.");
+    });
+    apiClear.addEventListener("click", () => {
+      try { localStorage.removeItem(KEY_STORAGE); } catch { /* ignore */ }
+      renderVisionSetting();
+      toast("API key removed from this browser.");
+    });
+    renderVisionSetting();
+
+    // Create the session. With an API key: own FULL session with vision on (so the avatar can see the user).
+    // Without one: the public embed session, which ignores the camera video.
+    async function createSession() {
+      const key = getApiKey();
+      visionOn = false;
+      if (key) {
+        const res = await fetch(`${API}/v1/sessions/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-API-KEY": key },
+          body: JSON.stringify({
+            mode: "FULL",
+            avatar_id: AVATAR_ID,
+            voice_agent: LANGUAGE && LANGUAGE !== "multi" ? { id: VOICE_AGENT_ID, language: LANGUAGE } : { id: VOICE_AGENT_ID },
+            vision: true,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.code === 1000 && json.data && json.data.session_token) {
+          visionOn = true;
+          return json.data.session_token;
+        }
+        console.warn("Vision session failed, falling back to the embed session:", json);
+        toast("Vision could not start with the saved API key. Using embed mode (no vision).");
+      }
+      const res = await fetch(`${API}/v1/sessions/embed/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ embed_id: EMBED_ID, language: LANGUAGE }),
+      });
+      const json = await res.json();
+      if (!res.ok || json.code !== 1000) throw new Error(json.message || "Could not create a session.");
+      return json.data.session_token;
+    }
 
     // ================= Green-screen key + office background =================
     const keyCanvas = document.createElement("canvas");
@@ -619,14 +725,7 @@
         }
 
         setStatus("Starting session\u2026");
-        const tokenRes = await fetch(`${API}/v1/sessions/embed/token`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ embed_id: EMBED_ID, language: LANGUAGE }),
-        });
-        const tokenJson = await tokenRes.json();
-        if (!tokenRes.ok || tokenJson.code !== 1000) throw new Error(tokenJson.message || "Could not create a session.");
-        sessionToken = tokenJson.data.session_token;
+        sessionToken = await createSession();
 
         const startRes = await fetch(`${API}/v1/sessions/start`, {
           method: "POST",
@@ -639,7 +738,10 @@
         room = new Room();
 
         room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
-          if (participant.identity !== AVATAR_IDENTITY) return;
+          // Embed sessions use "heygen"; API-key (vision) sessions may use another identity,
+          // so accept any remote participant and only log unexpected ones.
+          if (participant === room.localParticipant) return;
+          if (participant.identity !== AVATAR_IDENTITY) console.info("avatar participant:", participant.identity);
           if (track.kind === Track.Kind.Video) {
             track.attach(video);
             video.play().catch(() => {});
@@ -671,12 +773,17 @@
         setToggle(micBtn, micOn, micOff, true, MIC_LABELS);
         setToggle(camBtn, camOn, camOff, false, CAM_LABELS);
         setToggle(shareBtn, shareOn, shareOff, false, SHARE_LABELS);
+        camBtn.title = visionOn ? "Camera (the avatar can see it)" : "Camera";
+        shareBtn.title = visionOn ? "Share screen (the avatar can see it)" : "Share screen";
+        visionBox.hidden = true;
         if (!navigator.mediaDevices?.getDisplayMedia) shareBtn.hidden = true;
         startPanel.hidden = true;
         liveBar.hidden = false;
         modeSwitch.hidden = false;
         setMode("voice");
         showCaption("Connecting\u2026");
+        if (visionOn) toast("Vision is on: turn on your camera or share your screen, then ask the avatar what it sees.");
+        else toast("Vision is off (embed mode): the avatar cannot see your camera. Add your LiveAvatar API key to enable it.");
       } catch (err) {
         console.error(err);
         await endSession();
@@ -715,6 +822,8 @@
       modeSwitch.hidden = true;
       statusPill.hidden = true;
       startPanel.hidden = false;
+      visionBox.hidden = false;
+      renderVisionSetting();
       setStatus("Conversation ended. Start again any time.");
       captions.classList.remove("show");
       captions.textContent = "";

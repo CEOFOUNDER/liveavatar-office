@@ -118,6 +118,25 @@
     .vision .vstat b { color: #14161a; font-weight: 600; }
     .vision .vdot { width: 8px; height: 8px; border-radius: 50%; background: #c0c6cf; }
     .vision .vdot.on { background: #1db954; }
+    .vision .vdot.bad { background: #e5484d; }
+    .vision .vdot.busy { background: #f5a623; }
+    .vision .vstat.bad { color: #b42318; }
+    .vision .vstat.bad b { color: #b42318; }
+    .vision .hint a { color: #0a7bbf; }
+    .vision.warn { border: 1px solid #f3c38a; background: #fff7ec; border-radius: 12px; padding: 10px 12px; }
+    /* vision badge in the live view (under the status pill) */
+    .vbadge {
+      position: absolute; top: 52px; left: 14px; max-width: 70%;
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      font-size: 12px; font-weight: 500;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    }
+    .vbadge .dot { width: 8px; height: 8px; }
+    .vbadge.good .dot { background: #1db954; }
+    .vbadge.warn .dot { background: #e5484d; }
+    .vbadge.idle .dot { background: #f5a623; }
     .vision .vform { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .vision input {
       height: 38px; border: 1px solid #d6dae0; border-radius: 10px;
@@ -233,6 +252,7 @@
       <canvas id="view" width="640" height="360" aria-label="AI avatar"></canvas>
 
       <div class="status-pill" id="statusPill" hidden><span class="dot" id="statusDot"></span><span id="liveStatus">Connecting&hellip;</span></div>
+      <div class="vbadge" id="visionBadge" hidden><span class="dot"></span><span id="visionBadgeText"></span></div>
 
       <!-- What the avatar sees of you (camera or shared screen) -->
       <div class="pip" id="pip" hidden>
@@ -249,7 +269,7 @@
         <button class="primary" id="startBtn">Start talking</button>
         <p class="status" id="status">Talk by voice or type. You can also switch on your camera or share your screen. Microphone access is required.</p>
         <details class="vision" id="visionBox">
-          <summary>Avatar vision (camera &amp; screen)</summary>
+          <summary id="visionSummary">Camera vision (lets the AI see you)</summary>
           <p class="vstat"><span class="vdot" id="visionDot"></span><span id="visionStat"></span></p>
           <div class="vform" id="visionForm">
             <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="LiveAvatar API key" aria-label="LiveAvatar API key">
@@ -257,7 +277,7 @@
               <button class="save" id="apiSave" type="button">Save key</button>
               <button id="apiClear" type="button">Remove key</button>
             </div>
-            <p class="hint">The avatar can only see your camera and screen when the session is created with <b>vision</b> on. The public embed does not allow that, so this page starts the session with your own LiveAvatar API key (app.liveavatar.com &rarr; Developers). The key is stored only in this browser (localStorage) and is sent only to api.liveavatar.com. It is never put on the web page or in GitHub.</p>
+            <p class="hint"><b>Why a key is needed:</b> HeyGen's public embed always starts sessions with vision off, so the AI cannot see your camera. With a LiveAvatar API key this page starts the session with <b>vision on</b> instead. Get the key at <a href="https://app.liveavatar.com" target="_blank" rel="noopener">app.liveavatar.com</a> &rarr; Developers &rarr; API keys. The key is kept only in this browser (localStorage), is sent only to api.liveavatar.com, and is never put on the web page or in GitHub. Then press <b>Start talking</b>, switch the camera on, and ask <i>by voice</i>: "What do you see?"</p>
           </div>
         </details>
       </div>
@@ -349,6 +369,7 @@
     const CAMERA_FPS = 15;                                    // avatar sees ~2 fps; 15 keeps the self-view smooth
     const SCREEN_FPS = 5;
     const KEY_STORAGE = "liveavatar_api_key";                 // browser-only storage; never commit a key to the page
+    const CHECK_STORAGE = "liveavatar_api_key_check";         // last server answer for that key (ok / message)
 
     // ---- Elements ----
     const $ = (id) => document.getElementById(id);
@@ -381,6 +402,7 @@
     const chatInput = $("chatInput");
     const audioSink = $("audioSink");
     const visionBox = $("visionBox"), visionDot = $("visionDot"), visionStat = $("visionStat");
+    const visionSummary = $("visionSummary"), visionBadge = $("visionBadge"), visionBadgeText = $("visionBadgeText");
     const visionForm = $("visionForm"), apiKey = $("apiKey"), apiSave = $("apiSave"), apiClear = $("apiClear");
 
     const bg = new Image();
@@ -398,29 +420,94 @@
     function getApiKey() {
       try { return (localStorage.getItem(KEY_STORAGE) || "").trim(); } catch { return ""; }
     }
-    function renderVisionSetting() {
-      const has = !!getApiKey();
-      visionDot.classList.toggle("on", has);
-      visionStat.innerHTML = has
-        ? "<b>Vision ready.</b> New sessions let the avatar see your camera or screen."
-        : "<b>Vision off.</b> The avatar cannot see your camera in embed mode.";
-      apiClear.hidden = !has;
-      apiKey.placeholder = has ? "Key saved in this browser" : "LiveAvatar API key";
+    function getCheck() {
+      try { return JSON.parse(localStorage.getItem(CHECK_STORAGE) || "null"); } catch { return null; }
     }
-    apiSave.addEventListener("click", () => {
+    function setCheck(c) {
+      try { c ? localStorage.setItem(CHECK_STORAGE, JSON.stringify(c)) : localStorage.removeItem(CHECK_STORAGE); } catch { /* ignore */ }
+    }
+    function renderVisionSetting(state) {
+      // state: undefined = use stored check; "checking"; "ok"; {bad: "message"}
+      const has = !!getApiKey();
+      const c = state || getCheck();
+      let dot = "busy", text = "", bad = false;
+      if (!has) {
+        dot = ""; text = "<b>Vision off.</b> Without a key the AI cannot see your camera (embed mode).";
+      } else if (c === "checking") {
+        dot = "busy"; text = "<b>Checking key with LiveAvatar&hellip;</b>";
+      } else if (c === "ok" || (c && c.ok)) {
+        dot = "on"; text = "<b>Vision ready.</b> The key was accepted" + (c.at ? " (" + new Date(c.at).toLocaleString() + ")" : "") + "; new sessions let the AI see your camera or screen.";
+      } else if (c && c.bad) {
+        dot = "bad"; bad = true; text = "<b>Key rejected:</b> " + escapeHtml(c.bad) + ". The AI cannot see your camera until this is fixed.";
+      } else {
+        dot = "busy"; text = "<b>Key saved, not checked yet.</b> It is checked when you press Start talking.";
+      }
+      visionDot.className = "vdot" + (dot ? " " + dot : "");
+      visionStat.className = "vstat" + (bad ? " bad" : "");
+      visionStat.innerHTML = text;
+      visionBox.classList.toggle("warn", !has || bad);
+      if (!has) visionBox.open = true;
+      visionSummary.textContent = !has ? "Camera vision off: the AI cannot see you (click to turn on)"
+        : bad ? "Camera vision: key rejected (click for details)"
+        : "Camera vision on: the AI can see your camera";
+      apiClear.hidden = !has;
+      apiKey.placeholder = has ? "Key saved in this browser" : "Paste your LiveAvatar API key";
+    }
+    function escapeHtml(t) { return String(t).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+
+    // Ask LiveAvatar whether the key can start a vision session. A session token is cheap: it only
+    // reserves a session that expires unused, so no avatar minutes are spent.
+    async function checkKey(key) {
+      try {
+        const res = await fetch(`${API}/v1/sessions/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-API-KEY": key },
+          body: JSON.stringify({ mode: "FULL", avatar_id: AVATAR_ID, voice_agent: { id: VOICE_AGENT_ID }, vision: true, max_session_duration: 60 }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.data && json.data.session_token) return { ok: true, at: Date.now(), code: json.code };
+        const msg = json.message || (json.detail && JSON.stringify(json.detail)) || ("HTTP " + res.status);
+        return { ok: false, at: Date.now(), code: json.code, bad: res.status === 401 ? "Invalid API key" : msg };
+      } catch (e) {
+        return { ok: false, at: Date.now(), bad: "LiveAvatar could not be reached (" + e.message + ")" };
+      }
+    }
+    let checking = null;
+    apiSave.addEventListener("click", async () => {
       const k = apiKey.value.trim();
       if (!k) { apiKey.focus(); return; }
       try { localStorage.setItem(KEY_STORAGE, k); } catch { toast("This browser blocked local storage."); return; }
       apiKey.value = "";
+      apiSave.disabled = true;
+      renderVisionSetting("checking");
+      const r = await checkKey(k);
+      setCheck(r);
       renderVisionSetting();
-      toast("API key saved in this browser. Start a new conversation to use vision.");
+      apiSave.disabled = false;
+      toast(r.ok ? "Key accepted. The AI will be able to see your camera. Press Start talking, turn the camera on and ask by voice." : "The key was rejected: " + r.bad, r.ok ? 3500 : 8000);
     });
     apiClear.addEventListener("click", () => {
       try { localStorage.removeItem(KEY_STORAGE); } catch { /* ignore */ }
+      setCheck(null);
       renderVisionSetting();
       toast("API key removed from this browser.");
     });
     renderVisionSetting();
+    // Keys saved before this check existed: verify once in the background.
+    if (getApiKey() && !getCheck()) checkKey(getApiKey()).then((r) => { setCheck(r); renderVisionSetting(); });
+
+    // Badge in the live view: does the AI see you right now?
+    function renderVisionBadge() {
+      if (!room) { visionBadge.hidden = true; return; }
+      visionBadge.hidden = false;
+      let cls = "warn", text;
+      if (!visionOn) text = "AI cannot see you (no API key: embed mode)";
+      else if (screenTrack) { cls = "good"; text = "AI sees your screen"; }
+      else if (camTrack) { cls = "good"; text = "AI sees your camera"; }
+      else { cls = "idle"; text = "Vision on: switch the camera on so the AI can see you"; }
+      visionBadge.className = "vbadge " + cls;
+      visionBadgeText.textContent = text;
+    }
 
     // Create the session. With an API key: own FULL session with vision on (so the avatar can see the user).
     // Without one: the public embed session, which ignores the camera video.
@@ -439,12 +526,18 @@
           }),
         });
         const json = await res.json().catch(() => ({}));
-        if (res.ok && json.code === 1000 && json.data && json.data.session_token) {
+        // /v1/sessions/token answers code 100 on success (code 1000 belongs to the embed endpoint);
+        // trust the token itself, not the code.
+        if (res.ok && json.data && json.data.session_token) {
           visionOn = true;
+          console.info("vision session created, api code", json.code);
+          setCheck({ ok: true, at: Date.now(), code: json.code });
           return json.data.session_token;
         }
-        console.warn("Vision session failed, falling back to the embed session:", json);
-        toast("Vision could not start with the saved API key. Using embed mode (no vision).");
+        const why = res.status === 401 ? "Invalid API key" : (json.message || ("HTTP " + res.status));
+        console.warn("Vision session failed, falling back to the embed session:", res.status, json);
+        setCheck({ ok: false, at: Date.now(), code: json.code, bad: why });
+        toast("Vision could not start: " + why + ". The AI cannot see your camera in this session.", 8000);
       }
       const res = await fetch(`${API}/v1/sessions/embed/token`, {
         method: "POST",
@@ -508,11 +601,11 @@
 
     // ================= Small UI helpers =================
     let toastTimer = null;
-    function toast(text) {
+    function toast(text, ms) {
       toastEl.textContent = text;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3500);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms || 3500);
     }
 
     function setToggle(btn, onSvg, offSvg, on, labels) {
@@ -634,6 +727,8 @@
         track.mediaStreamTrack.addEventListener("ended", () => cameraOff(true));
         setToggle(camBtn, camOn, camOff, true, CAM_LABELS);
         setPip(track, "You", true);
+        renderVisionBadge();
+        toast(visionOn ? "Camera on. The AI can see it. Ask by voice: \"What do you see?\"" : "Camera on. The AI cannot see it in embed mode (no API key).", 5000);
       } catch (err) {
         console.warn(err);
         toast("Camera could not be started. Allow camera access and try again.");
@@ -650,6 +745,7 @@
       track.stop();
       setToggle(camBtn, camOn, camOff, false, CAM_LABELS);
       if (!screenTrack) setPip(null);
+      renderVisionBadge();
     }
 
     // ================= Screen share =================
@@ -678,6 +774,8 @@
         media.addEventListener("ended", () => screenOff(true));
         setToggle(shareBtn, shareOn, shareOff, true, SHARE_LABELS);
         setPip(track, "Your screen", false);
+        renderVisionBadge();
+        toast(visionOn ? "Screen shared. The AI can see it. Ask by voice what it shows." : "Screen shared. The AI cannot see it in embed mode (no API key).", 5000);
       } catch (err) {
         console.warn(err);
         if (err && err.name !== "NotAllowedError") toast("Screen sharing could not be started.");
@@ -694,6 +792,7 @@
       track.stop();
       setToggle(shareBtn, shareOn, shareOff, false, SHARE_LABELS);
       if (!camTrack) setPip(null);
+      renderVisionBadge();
     }
 
     function setPip(track, label, mirror) {
@@ -782,8 +881,9 @@
         modeSwitch.hidden = false;
         setMode("voice");
         showCaption("Connecting\u2026");
-        if (visionOn) toast("Vision is on: turn on your camera or share your screen, then ask the avatar what it sees.");
-        else toast("Vision is off (embed mode): the avatar cannot see your camera. Add your LiveAvatar API key to enable it.");
+        renderVisionBadge();
+        if (visionOn) toast("Vision is on. Switch the camera on, then ask by voice: \"What do you see?\"", 5000);
+        else toast("Vision is off (embed mode): the AI cannot see your camera. Add your LiveAvatar API key to enable it.", 8000);
       } catch (err) {
         console.error(err);
         await endSession();
@@ -821,6 +921,7 @@
       liveBar.hidden = true;
       modeSwitch.hidden = true;
       statusPill.hidden = true;
+      visionBadge.hidden = true;
       startPanel.hidden = false;
       visionBox.hidden = false;
       renderVisionSetting();
@@ -828,6 +929,16 @@
       captions.classList.remove("show");
       captions.textContent = "";
     }
+
+    // Test hook (read-only state + the same functions the buttons use); used by test/vision_logic.py
+    window.__laTest = {
+      createSession,
+      checkKey,
+      get state() { return { visionOn, check: getCheck(), hasKey: !!getApiKey() }; },
+      setKey(k) { localStorage.setItem(KEY_STORAGE, k); },
+      clearKey() { localStorage.removeItem(KEY_STORAGE); setCheck(null); renderVisionSetting(); },
+      renderVisionSetting,
+    };
 
     // ================= Controls =================
     startBtn.addEventListener("click", start);

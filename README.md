@@ -32,7 +32,7 @@ The Worker source, the page templates and all tests live in the skill `liveavata
 
 ## Specification
 
-Full specification of the current build: **v2 page commit `499df20`**, README commit `37e5dce` (20 Dec 2026). Everything in this section is taken from the published `v2/index.html` and the two Workers; if a change is published, this section changes with it.
+Full specification of the current build: **v2 page commit `499df20`**, README commit `09b0cb0` (20 Dec 2026). Everything in this section is taken from the published `v2/index.html` and the two Workers; if a change is published, this section changes with it.
 
 ### 1. Purpose and scope
 
@@ -315,6 +315,8 @@ Served directly by GitHub Pages from the `main` branch. Open a version's URL and
 | `c0c3a84` | v2: web search fix: pending answer no longer dropped by mic echo (`user.speak_started`), "Recherche sur le web…" state, 2.5 s `speak_response` watchdog, `[research]` console traces |
 | `28d8a37` | v2: the agent's transcription of the avatar's own voice is ignored (no duplicate search, no duplicate chat line) |
 | `499df20` | v2: the researched answer and the avatar's live captions are also recognised as the avatar's own voice (mic echo while it is still speaking) |
+| `37e5dce` | README: web search fixes, mic echo guard, live test results |
+| `09b0cb0` | README: full specification (components, session lifecycle, UI, configuration, research contract, privacy, devices, limits) |
 
 ## Updating this repository
 

@@ -18,7 +18,7 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 | File | Purpose |
 | --- | --- |
 | `index.html` | Version 1 page: layout, styles and session/chroma-key logic |
-| `v2/index.html` | Version 2 page: adds camera on/off, screen share and a chat dialogue switch |
+| `v2/index.html` | Version 2 page: adds camera on/off, screen share, a chat dialogue switch and avatar vision |
 | `background.jpg` | Office backdrop (16:9, fills the video frame; shared by both versions) |
 
 ## Versions
@@ -26,14 +26,31 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 | Version | URL | Features |
 | --- | --- | --- |
 | v1 | https://ceofounder.github.io/liveavatar-office/ | Voice chat, typed chat, captions, mute, End |
-| v2 | https://ceofounder.github.io/liveavatar-office/v2/ | v1 plus microphone on/off, camera on/off with self-view, screen share on/off, and a chat / voice switch that opens or closes the chat dialogue box |
+| v2 | https://ceofounder.github.io/liveavatar-office/v2/ | v1 plus microphone on/off, camera on/off with self-view, screen share on/off, a chat / voice switch that opens or closes the chat dialogue box, and avatar vision (the avatar can see your camera or screen) |
+
+## Camera vision in v2
+
+The avatar can only see your camera or screen share when the session is created with `vision: true`. The public embed (`/v1/sessions/embed/token`) does **not** allow that: it silently ignores any camera track, which is why the avatar used to say "I can't access your camera".
+
+v2 therefore offers an optional **Avatar vision (camera & screen)** section on the start screen:
+
+1. Paste your LiveAvatar API key (app.liveavatar.com → Developers) and press **Save key**. The key is stored only in this browser (`localStorage`), never on the page or in GitHub, and is sent only to `api.liveavatar.com`.
+2. With a key present, v2 creates its own FULL session with `vision: true` (`POST /v1/sessions/token` with `X-API-KEY`), using the same avatar (`ac68b98f-…`) and stored voice agent (`2b244910-…`) as the embed. Each time the avatar answers, it receives the newest camera or screen frame with your message. If the camera and a screen share are both on, it looks at the screen share.
+3. Without a key (or if the key is rejected) v2 falls back to the normal embed session and tells you that the avatar cannot see your camera.
+
+To remove the key from a browser, open the section again and press **Remove key**.
 
 ## Customising
 
 - **Embed ID / language:** edit `EMBED_ID` and `LANGUAGE` at the top of the script in `index.html` (and `v2/index.html`).
+- **Avatar / voice agent used for vision sessions:** `AVATAR_ID` and `VOICE_AGENT_ID` in `v2/index.html` (both taken from the embed configuration).
 - **Background:** replace `background.jpg` with any 16:9 image (around 1920×1080).
 - **Key strength:** tweak `KEY_FROM` (lower = stricter, removes more) and `KEY_RANGE` (softness) in the script.
 
 ## Hosting
 
 Served directly by GitHub Pages from the `main` branch. Open a version's URL and press **Start talking**.
+
+## Updating this repository
+
+Push with `gh` (write-enabled GitHub connector or a fine-grained token with *Contents: Read and write* on this repository). Do not drive a personal Chrome via remote debugging to upload files: Chrome then shows the infobar "Manus AI Operator started debugging this browser".

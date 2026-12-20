@@ -1,14 +1,14 @@
 # AI Avatar – Office Edition
 
-A single static page (GitHub Pages, no build step) that shows a LiveAvatar voice agent in a virtual office instead of on its green-screen studio backdrop.
+A single static page (GitHub Pages, no build step) that shows a LiveAvatar voice agent in a virtual office instead of on its green-screen studio backdrop. It is built and maintained with the Manus skill **`liveavatar-office-deploy`**; see [Maintenance](#maintenance-the-manus-skill).
 
 ## How it works
 
 The plain LiveAvatar `<iframe>` embed is cross-origin, so the browser can't reach its video frames to remove the green screen. This page therefore:
 
-1. Asks LiveAvatar for a session using the public embed ID (`/v1/sessions/embed/token`, then `/v1/sessions/start`).
-2. Joins the session's LiveKit room with the official `livekit-client` and plays the raw avatar video.
-3. Chroma-keys every frame on a `<canvas>` (green pixels become transparent) and draws the office photo `background.jpg` behind it.
+1. Asks a Cloudflare Worker (v2, vision on) or LiveAvatar directly (v1, public embed) for a session token, then calls `/v1/sessions/start`.
+2. Joins the session's LiveKit room with the official `livekit-client` and plays the raw avatar video (hidden but rendered, which iOS requires).
+3. Chroma-keys each new video frame on a `<canvas>` (green pixels become transparent) and draws the office photo `background.jpg` behind it.
 4. Publishes the microphone so you can talk to the avatar, shows captions from the session's transcript events, and supports typed messages.
 
 A keep-alive ping runs every 60 seconds while connected, and the session is stopped when you press **End** or leave the page.
@@ -18,17 +18,17 @@ A keep-alive ping runs every 60 seconds while connected, and the session is stop
 | File | Purpose |
 | --- | --- |
 | `index.html` | Version 1 page: layout, styles and session/chroma-key logic |
-| `v2/index.html` | Version 2 page: adds camera on/off, screen share, a chat dialogue switch and avatar vision |
+| `v2/index.html` | Version 2 page: v1 plus mic / camera / screen share / End, self-view, chat switch and avatar vision. Generated from the skill template `templates/v2.html` (`scripts/new_page.py … --v2`) |
 | `background.jpg` | Office backdrop (16:9, fills the video frame; shared by both versions) |
-| (skill) `templates/worker/` | Cloudflare Worker source that holds the LiveAvatar API key for vision sessions (see below) |
-| `test/` | Playwright tests: `e2e_v2.py` (controls), `vision_logic.py` (proxy, fallback, key paths) |
+
+The Worker source, the page templates and all tests live in the skill `liveavatar-office-deploy`, not in this repository.
 
 ## Versions
 
 | Version | URL | Features |
 | --- | --- | --- |
 | v1 | https://ceofounder.github.io/liveavatar-office/ | Voice chat, typed chat, captions, mute, End |
-| v2 | https://ceofounder.github.io/liveavatar-office/v2/ | v1 plus microphone on/off, camera on/off with self-view, screen share on/off, a chat / voice switch that opens or closes the chat dialogue box, and avatar vision (the avatar can see your camera or screen) |
+| v2 | https://ceofounder.github.io/liveavatar-office/v2/ | v1 plus microphone on/off, camera on/off with self-view, screen share on/off (laptop), a chat / voice switch that opens or closes the chat dialogue box, avatar vision (the avatar can see your camera or screen), and a mobile-first layout for phones |
 
 ## Camera vision in v2
 
@@ -36,7 +36,7 @@ The avatar can only see your camera or screen share when the session is created 
 
 Visitors do **not** need a key. The page asks a small Cloudflare Worker (source in the skill, live at `https://liveavatar-vision.gilles-bonelli.workers.dev`) for the session; the Worker holds the LiveAvatar API key as an encrypted secret and calls `POST /v1/sessions/token` with `X-API-KEY`, `vision: true`, the same avatar (`ac68b98f-…`) and voice agent (`2b244910-…`) as the embed. Each time the avatar answers it receives the newest camera or screen frame; if the camera and a screen share are both on, it looks at the screen share.
 
-The start screen shows "Camera vision on: the AI can see your camera" and no key form. While talking, a badge under the status pill says whether the AI can see you: "AI sees your camera", "AI sees your screen", "Vision on: switch the camera on…" or red "AI cannot see you".
+The start screen shows "Camera vision on: the AI can see your camera" and no key form. While talking, a badge under the status pill says whether the AI can see you: "AI sees your camera", "AI sees your screen", "Vision on: switch the camera on…" or red "AI cannot see you". On phones the badge uses short labels ("Camera off: AI is blind").
 
 If the Worker fails, the page says so (toast and a red "Vision server failed" box) and falls back to the embed session, so a blind session is never silent. A personal key can still be pasted in the **Camera vision** box as an override; it is used only when the Worker fails, stays in that browser's `localStorage` and is sent only to `api.liveavatar.com`.
 
@@ -44,9 +44,9 @@ If the Worker fails, the page says so (toast and a red "Vision server failed" bo
 
 | Item | Value |
 | --- | --- |
-| Code | Bundled in the Manus skill `liveavatar-office-deploy` (`templates/worker/`) and in section 17.8 of the Word specification; no secrets in the code |
+| Code | Manus skill `liveavatar-office-deploy` (`templates/worker/`); no secrets in the code |
 | URL | `https://liveavatar-vision.gilles-bonelli.workers.dev` (set as `VISION_PROXY` in `v2/index.html`) |
-| Endpoints | `POST /session` `{"language":"en"}` → LiveAvatar status/body passed through; `GET /health` → `{ok, key_configured, avatar_id}` |
+| Endpoints | `POST /session` `{"language":"multi"}` → LiveAvatar status/body passed through; `GET /health` → `{ok, key_configured, avatar_id}` |
 | Allowed origins | `https://ceofounder.github.io`, `https://www.ceofounder.github.io`, plus `EXTRA_ORIGINS` (currently `http://localhost:8765` for tests); other origins get 403 |
 | Settings | `LIVEAVATAR_API_KEY` (secret), `AVATAR_ID`, `VOICE_AGENT_ID`, `MAX_SESSION_S` (1200, the plan maximum), `EXTRA_ORIGINS` |
 | Protection | 10 session requests per IP per 10 minutes (429 beyond that); sessions capped at 1200 s; `keep_vars = true` so deploys never drop dashboard variables |
@@ -54,7 +54,7 @@ If the Worker fails, the page says so (toast and a red "Vision server failed" bo
 Setup or recovery (about 5 minutes):
 
 1. Cloudflare dashboard → Workers & Pages → `liveavatar-vision` → Settings → Variables and secrets → Add → **Secret** `LIVEAVATAR_API_KEY` = your LiveAvatar API key → Encrypt/Save → Deploy. (`wrangler secret put LIVEAVATAR_API_KEY` does the same.)
-2. Copy `worker.js` and `wrangler.toml` into a folder and run `npx wrangler deploy` (needs a Cloudflare API token with *Workers Scripts: Edit*).
+2. Copy `worker.js` and `wrangler.toml` from the skill into a folder and run `npx wrangler deploy` (needs a Cloudflare API token with *Workers Scripts: Edit*).
 3. Check `curl https://liveavatar-vision.gilles-bonelli.workers.dev/health` shows `"key_configured":true`.
 
 **Troubleshooting rules (each one was a real failure):**
@@ -66,17 +66,95 @@ Setup or recovery (about 5 minutes):
 - **CORS:** the Worker allows `Content-Type` only, so the page must not send `X-API-KEY` (or any custom header) to the Worker. `localhost` origins need `EXTRA_ORIGINS`; changes take about a minute to propagate.
 - **Cost:** the Worker itself is on the free plan (100,000 requests/day). Each visitor session spends LiveAvatar credits like a normal FULL session; the 1200 s cap and the per-IP throttle bound this.
 
+## Phones and laptops
+
+v2 is mobile-first since 20 Dec 2026. The goal is the same good experience whether a visitor joins from a laptop or a phone.
+
+| | Laptop | Phone (portrait) | Phone (landscape) |
+| --- | --- | --- | --- |
+| Scene | 16:9 letterbox (office fully visible) | Full screen, 16:9 frame cropped at the sides, avatar large like a video call | 16:9 letterbox |
+| Self-view | 16:9 window, top right | 3:4 upright window, top right | 16:9 window, top right |
+| Camera sent | 1280×720, 1 Mbit/s | 480×640 (upright), 600 kbit/s | 640×480, 600 kbit/s |
+| Controls | Mic, camera, screen share, End, chat switch | Mic, camera, End, chat switch (no screen share) | Mic, camera, End, chat switch |
+| Chat | Dialogue box, bottom right | Full-height sheet above the keyboard | Dialogue box |
+
+How the phone experience is implemented:
+
+- **Portrait layout:** the scene fills `100dvw × 100dvh` and the canvas cover-crops the 16:9 frame (the top of the frame is nudged down 3 % so the avatar's head clears the status pill). Landscape phones and laptops keep the 16:9 view.
+- **Safe areas:** `viewport-fit=cover` plus `env(safe-area-inset-*)` on the status pill, self-view, control bar, chat sheet and start panel, so nothing sits under the notch or home bar.
+- **Start screen:** a bottom sheet; the **Start talking** button is always visible (the old 16:9 scene clipped it on portrait phones).
+- **No start-up messages on phones:** the visitor has already pressed Start, so the "Vision is on…" toast and the camera-on toast are not shown; the "AI sees your camera" badge is the confirmation. Error messages (vision server failure) are still shown.
+- **Chat:** full-height sheet; stays above the on-screen keyboard (`visualViewport` → CSS `--kb`); 16 px inputs so iOS does not zoom on focus.
+- **iOS Safari:** the raw avatar `<video>` is kept rendered (2 px, opacity 0, never `display: none`) or iOS stops decoding frames and only the office shows. Remote audio is unlocked with `room.startAudio()` inside the tap, with a "Tap to hear the avatar" button if autoplay is still blocked.
+- **Screen wake lock** keeps the phone awake during the call (re-acquired when the tab becomes visible again).
+- **Touch targets** 44 px or more; 42 px buttons on iPhone SE-width screens so the bar and the chat switch never touch.
+- **Performance on phones:** the chroma key runs at 480 px wide (instead of 854–1280), once per decoded video frame (`requestVideoFrameCallback`), the visible canvas is GPU-backed, and the background is pre-scaled and composited only when a new frame arrives (key loop 29 ms → 9 ms per frame at 4× CPU throttle). The camera runs at 15 fps.
+- **Camera and vision on phones:** the camera track is published exactly like on the laptop, so the avatar can see the phone camera ("AI sees your camera") and describe the picture when asked by voice.
+
+## Testing
+
+All tests live in the skill `liveavatar-office-deploy` and must pass before publishing:
+
+| Test | What it proves |
+| --- | --- |
+| `scripts/e2e_test.py <url> <prefix>` | v1: start, caption, typed chat, End |
+| `scripts/e2e_v2_test.py <url> <prefix>` | v2 on a laptop: camera, mute, chat switch, screen share, End |
+| `scripts/vision_logic_test.py <url>` | vision session handling (Worker key, personal key, code 100, 401), 13 checks |
+| `scripts/sound_test.py <url> <desktop\|android\|iphone> [--camera]` | **Sound, end to end.** A fake microphone plays a spoken sentence; the AI must transcribe it word for word (mic path). The browser's audio output is recorded through a PulseAudio null sink; the avatar's voice must be recorded during the welcome and the answer (speaker path). Also checks the audio element, camera self-view, End and page errors. Run under `xvfb-run -a` |
+
+Last full run (20 Dec 2026, commit `23da880`): laptop, Android and iPhone profiles all pass locally and on the live URL; desktop controls and the 13 vision checks pass.
+
+## Maintenance: the Manus skill
+
+The page is generated and maintained with the Manus skill **`liveavatar-office-deploy`** (Manus skills folder `/home/ubuntu/skills/liveavatar-office-deploy/`). It is the source of truth for the code and the process.
+
+| Skill resource | Purpose |
+| --- | --- |
+| `SKILL.md` | Workflow, rules and the pre-publish checklist |
+| `templates/v2.html` | Master copy of `v2/index.html` (same code, `VISION_PROXY` empty for new sites) |
+| `templates/index.html` | Master copy of `v1/index.html` |
+| `templates/worker/` | Cloudflare Worker source (`worker.js`, `wrangler.toml`) |
+| `templates/README.md` | Generic version of this README, used for new deployments |
+| `scripts/new_page.py` | Builds a site folder from an embed ID (`--v2` for version 2) |
+| `scripts/*_test.py` | The tests above |
+| `references/implementation-notes.md` | API flow, chroma-key maths, deploy notes |
+| `references/troubleshooting.md` | Every bug met and its fix, including the phones table (M1–M12) |
+
+**Rules (keep these in sync):**
+
+1. **Change the page in the skill first.** Edit `templates/v2.html`, build with `new_page.py`, test, publish, then copy the published file back into the skill if anything was changed in place.
+2. **Keep this README in sync with every visible change** (layout, controls, messages, phone behaviour) and with the Versions and Deployment record tables. Mirror the same change in the skill's `templates/README.md`.
+3. **Record every bug and fix** in `references/troubleshooting.md` (status *Fixed* / *Avoided*) and add the rule to `SKILL.md` if it can prevent the next one.
+4. **Never put keys in the page, the Worker code or this repository.** The Worker holds the LiveAvatar key as an encrypted secret.
+5. **Run all tests** (Testing section) before publishing, then verify the live file hash after publishing.
+
 ## Customising
 
-- **Embed ID / language:** edit `EMBED_ID` and `LANGUAGE` at the top of the script in `index.html` (and `v2/index.html`).
+- **Embed ID / language:** edit `EMBED_ID` and `LANGUAGE` at the top of the script in `index.html` (and `v2/index.html`), or pass them to `new_page.py`.
 - **Avatar / voice agent used for vision sessions:** `AVATAR_ID` and `VOICE_AGENT_ID` in `v2/index.html` (both taken from the embed configuration).
 - **Background:** replace `background.jpg` with any 16:9 image (around 1920×1080).
 - **Key strength:** tweak `KEY_FROM` (lower = stricter, removes more) and `KEY_RANGE` (softness) in the script.
+- **Phone tuning:** touch-device key width and fps cap `CAMERA_FPS` in the script; phone layout in the `@media (max-width: 900px) and (orientation: portrait)` CSS block; portrait self-view in `.pip`.
 
 ## Hosting
 
 Served directly by GitHub Pages from the `main` branch. Open a version's URL and press **Start talking**.
 
+## Deployment record
+
+| Commit | Change |
+| --- | --- |
+| `c9723a5` | v2 with avatar vision |
+| `8ffc683` | v2 vision fix (code 100), key check, vision badge |
+| `d1a80e5` | v2: avatar vision via Cloudflare Worker proxy, no visitor key |
+| `c9dc993` | v2: mobile support (full-screen portrait scene, safe areas, iOS audio unlock, keyboard-aware chat, lighter chroma key) |
+| `23da880` | v2: upright self-view and phone camera on portrait phones; no start-up or camera-on messages on phones |
+
 ## Updating this repository
 
-Push with `gh` (write-enabled GitHub connector or a fine-grained token with *Contents: Read and write* on this repository). Do not drive a personal Chrome via remote debugging to upload files: Chrome then shows the infobar "Manus AI Operator started debugging this browser".
+The Manus GitHub connection is **read-only** for this repository (`git push` returns 403 "Resource not accessible by integration" even when the API reports push permission). Publish in one of these ways:
+
+1. **GitHub upload form** (what was used): `https://github.com/CEOFOUNDER/liveavatar-office/upload/main` for `README.md`, `…/upload/main/v2` for `v2/index.html`; keep "Commit directly to the main branch".
+2. **Fine-grained personal access token** with *Contents: Read and write* on this repository (use it for `git push`, never commit it, delete it afterwards).
+
+After publishing, check `gh api repos/CEOFOUNDER/liveavatar-office/pages/builds/latest --jq .status` is `built` and that the live file matches (`curl …/v2/?cb=N | sha1sum`). Do not drive a personal Chrome via remote debugging beyond GitHub's own upload form: Chrome then shows the infobar "Manus AI Operator started debugging this browser".

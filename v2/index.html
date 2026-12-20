@@ -276,7 +276,7 @@
       .scene { width: 100vw; height: 100dvh; aspect-ratio: auto; }
       .status-pill { top: calc(var(--sat) + 10px); left: calc(var(--sal) + 12px); }
       .vbadge { top: calc(var(--sat) + 56px); left: calc(var(--sal) + 12px); max-width: calc(100% - 170px); }
-      .pip { top: calc(var(--sat) + 10px); right: calc(var(--sar) + 10px); width: 30%; max-width: 130px; }
+      .pip { top: calc(var(--sat) + 10px); right: calc(var(--sar) + 10px); width: 26%; max-width: 120px; aspect-ratio: 3 / 4; }
       .toast { top: calc(var(--sat) + 104px); max-width: calc(100% - 32px); }
       .captions {
         left: 12px; right: 12px; transform: none; max-width: none;
@@ -906,8 +906,11 @@
       try {
         if (screenTrack) await screenOff();
         const track = await createLocalVideoTrack({
-          resolution: TOUCH ? { width: 640, height: 480, frameRate: CAMERA_FPS }
-                            : { width: 1280, height: 720, frameRate: CAMERA_FPS },
+          resolution: TOUCH
+            ? (window.matchMedia("(orientation: portrait)").matches
+                ? { width: 480, height: 640, frameRate: CAMERA_FPS }
+                : { width: 640, height: 480, frameRate: CAMERA_FPS })
+            : { width: 1280, height: 720, frameRate: CAMERA_FPS },
           facingMode: "user",
         });
         const pub = await room.localParticipant.publishTrack(track, {
@@ -921,7 +924,8 @@
         setToggle(camBtn, camOn, camOff, true, CAM_LABELS);
         setPip(track, "You", true);
         renderVisionBadge();
-        toast(visionOn ? "Camera on. The AI can see it. Ask by voice: \"What do you see?\"" : "Camera on. The AI cannot see it in embed mode (no API key).", 5000);
+        // Phones: the "AI sees your camera" badge is the confirmation; a toast would cover the face
+        if (!TOUCH) toast(visionOn ? "Camera on. The AI can see it. Ask by voice: \"What do you see?\"" : "Camera on. The AI cannot see it in embed mode (no API key).", 5000);
       } catch (err) {
         console.warn(err);
         toast("Camera could not be started. Allow camera access and try again.");
@@ -1088,9 +1092,7 @@
         setMode("voice");
         showCaption("Connecting\u2026");
         renderVisionBadge();
-        const TIP = TOUCH ? " Tip: use headphones or AirPods on a phone to avoid echo." : "";
-        if (visionOn) toast("Vision is on. Switch the camera on, then ask by voice: \"What do you see?\"" + TIP, TOUCH ? 8000 : 5000);
-        else toast("Vision is off (embed mode): the AI cannot see your camera. Add your LiveAvatar API key to enable it." + TIP, 8000);
+        // No start toast: the visitor has already pressed Start; a message here covered the avatar.
         requestWakeLock();
       } catch (err) {
         console.error(err);

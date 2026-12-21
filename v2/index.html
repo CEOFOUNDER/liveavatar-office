@@ -940,7 +940,7 @@
     // search are NOT used: a burst of avatar.interrupt left the stored agent mute for the next question.
     const R_GREET = /^(bonjour|salut|coucou|hello|hi|hey|bonsoir|merci|thanks|thank you|ok|okay|oui|non|d accord|parfait|super|genial|au revoir|bye|a bientot)\b/;
     const R_CAMERA = /\b(camera|webcam|cam[eé]ra|tu me vois|vois tu|ecran|ecr[aà]n|dans l image|ma pi[eè]ce|autour de moi)\b/;
-    const R_QUESTION = /(\?|\b(quel|quelle|quels|quelles|quand|ou|pourquoi|combien|qui|quoi|est ce|qu est ce|c est quoi|c est qui|quelles sont|donne moi|donnez moi|dis moi|j aimerais savoir|je veux savoir|tu sais|connais tu|parle moi|explique|expliquez|definis|definition de|parle de))\b/;
+    const R_QUESTION = /(\?|\b(quel|quelle|quels|quelles|quand|ou|pourquoi|combien|qui|quoi|est ce|qu est ce|c est quoi|c est qui|quelles sont|donne moi|donnez moi|dis moi|j aimerais savoir|je veux savoir|tu sais|connais tu|tu connais|parle moi|explique|expliquez|definis|definition de|parle de|what|when|where|who|which|whose))\b/;
     const R_FRESH = /\b(actualit|actus|news|derni[eè]r|aujourd hui|ce matin|ce soir|hier|cette semaine|ce mois|en ce moment|maintenant|tout de suite|demain|apres demain|week end|tendance|previsions|pronostic|prix|tarif|cout|coute|combien|meteo|temps qu|temperature|score|resultat|match|annonc|nouveaute|nouvelle|sortie|sorti|classement|cours|bourse|bitcoin|crypto|taux|inflation|immobilier|loyer|emploi|offre d|ouverture|ouvert|ferme|disponible|stock|restock|rappel|guerre|election|president|gouvernement|incendie|greve|manifestation|record|blesse|morts?|vaccin|avion|retard|trafic|neige|canicule|alerte|tremblement|attaque|accident|corruption|immigration|budget|loi|reforme|sondage|victoire|defaite|qualification|cinema|serie|film|album|concert|iphone|samsung|windows|android|ios|gpt|chatgpt|openai|apple|google|tesla|intelligence artificielle|ia)\b/;
     const R_WEATHER = /\b(meteo|weather|quel temps|temps qu il|temperature|temp[eé]rature|pleut|pluie|pleuvoir|chaud|froid|neige|soleil|orage|vent)\b/;
     const R_FACT = /\b(qui est|qui etait|c est quoi|qu est ce que|qu est ce qu|definition|capitale|habitants|ou se trouve|histoire de|qui a|quand a|quel age|quels sont les resultats|quelle heure)\b/;
@@ -956,7 +956,11 @@
     function likelySearchable(text) {
       const t = norm(text);
       if (t.length < 6 || R_GREET.test(t) || R_CAMERA.test(t)) return false;
-      return R_QUESTION.test(t) || R_FRESH.test(t);
+      if (!(R_QUESTION.test(t) || R_FRESH.test(t))) return false;
+      // v6: a question with no topic left once its own verbs are removed is about the conversation or the
+      // avatar ("Où est-ce que tu m'emmènes ?", "Qu'est-ce que tu en penses ?", "Tu habites où ?"): Wikipedia
+      // answers these with films and songs, so the agent answers them itself
+      return topicWords(t).length > 0 || /\d/.test(t);
     }
     function likelyAnswered(text) { // hold only when a web answer is likely (a general question without keys stays with the agent)
       const t = norm(text);
@@ -970,7 +974,7 @@
       const t = norm(text);
       return (R_FACT.test(t) || R_FACTQ.test(t)) && !R_FRESH.test(t) && !R_WEATHER.test(t);
     }
-    const TOPIC_STOP = new Set(("les des une est que qui quoi dans pour avec sur aux son ses leur plus tout tous toute the and de du la le un et en au ce cette ces il elle ils elles nous vous moi toi mon ma mes peut peuvent dire dis explique expliquez expliquer parle parler definition definir savoir faut comment pourquoi quand quel quelle quels quelles sont ete etait donner donne peux sais veux aimerais deja").split(" "));
+    const TOPIC_STOP = new Set(("les des une est que qui quoi dans pour avec sur aux son ses leur plus tout tous toute the and de du la le un et en au ce cette ces il elle ils elles nous vous moi toi mon ma mes peut peuvent dire dis explique expliquez expliquer parle parler definition definir savoir faut comment pourquoi quand quel quelle quels quelles sont ete etait donner donne peux sais veux aimerais deja pense penses penser pensee pensees pensent avis opinion habite habites habiter emmene emmenes emmener appelle appelles appel nom prenom nomme fais fait faire faites te je me dit connais connaitre aime aimes aimer ressens sens sentir comprendre comprend comprends entend entends entendre suivre aller vas vont reste rester content contente accord oui non merci salut coucou alors ok okay super genial parfait bon bien ca cela ceci ici bas ton soir temps pas trouve situe situee localise where are you taking what think your name live doing can help we our us my is it do does please tell about yourself love sorry yes really sure why how this that there here who whom combien").split(" ")); // + v6 (patch_research_v6.py)
     function topicWords(text) { // content words of the question topic, accent-folded
       return [...new Set(norm(wikiQuery(text)).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !TOPIC_STOP.has(w)))];
     }
@@ -980,8 +984,10 @@
       return words.filter((w) => t.includes(" " + w + " ") || (w.length > 4 && t.includes(" " + w.slice(0, -1) + " "))).length / words.length;
     }
     async function wikiFallback(text) { // asked in parallel with the Worker; used only when the Worker finds nothing
-      const q = wikiQuery(text);
-      if (!q || q.length < 3) return null;
+      const words = topicWords(text), min = isFactQuestion(text) ? 0.5 : 0.6; // only a page about the topic itself
+      if (!words.length) return null; // v6: no topic ("Tu habites où ?"): not a web question
+      const q = words.join(" "); // v6: search the topic only ("où est-ce que la tour eiffel se trouve" -> "tour eiffel")
+      if (q.length < 3) return null;
       const url = "https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&redirects=1&gsrsearch=" +
         encodeURIComponent(q) + "&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exsentences=2&exlimit=3";
       const ctrl = new AbortController();
@@ -990,11 +996,10 @@
         const j = await (await fetch(url, { signal: ctrl.signal })).json();
         clearTimeout(to);
         const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-        const words = topicWords(text), min = isFactQuestion(text) ? 0.5 : 0.6; // only a page about the topic itself
         for (const p of pages) {
           const ex = (p.extract || "").replace(/\s+/g, " ").trim();
           if (ex.length < 40 || /homonymie|peut (se r[ée]f[ée]rer|[eê]tre|d[ée]signer)/i.test(ex.slice(0, 140))) continue;
-          if (words.length && titleMatch(words, p.title || "") < min) continue;
+          if (titleMatch(words, p.title || "") < min) continue;
           let t = ex.length > 330 ? ex.slice(0, 330).replace(/\s+[^\s]*$/, "") + "…" : ex;
           if (!/[.!?…]$/.test(t)) t += ".";
           return { ok: true, speak: "D'après fr.wikipedia.org : " + t, intent: "fact", provider: "wikipedia",
@@ -1016,7 +1021,7 @@
       const ctrl = new AbortController();
       const to = setTimeout(() => ctrl.abort(), 3500);
       try {
-        const j = await (await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&kl=fr-fr&q=" + encodeURIComponent(wikiQuery(text)), { signal: ctrl.signal })).json();
+        const j = await (await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&kl=fr-fr&q=" + encodeURIComponent(words.join(" ")), { signal: ctrl.signal })).json();
         clearTimeout(to);
         const ab = String(j.AbstractText || "").replace(/\s+/g, " ").trim();
         if (ab.length < 40 || titleMatch(words, String(j.Heading || "")) < 0.6) return null; // not an answer to this question
@@ -1024,7 +1029,7 @@
         const src = String(j.AbstractURL || (Array.isArray(j.Results) && j.Results[0] && j.Results[0].FirstURL) || "");
         const wiki = /^https?:\/\/([^/]+\.)?wikipedia\.org\//i.test(src);
         return { ok: true, speak: "D'après " + (wiki ? "Wikipédia" : "DuckDuckGo") + " : " + (/[.!?…]$/.test(t) ? t : t + "."), intent: "fact", provider: "ddg-instant",
-          sources: [{ title: String(j.Heading || "DuckDuckGo"), url: /^https?:\/\//.test(src) ? src : "https://duckduckgo.com/?q=" + encodeURIComponent(wikiQuery(text)),
+          sources: [{ title: String(j.Heading || "DuckDuckGo"), url: /^https?:\/\//.test(src) ? src : "https://duckduckgo.com/?q=" + encodeURIComponent(words.join(" ")),
             domain: wiki ? "fr.wikipedia.org" : "duckduckgo.com", date: "" }] };
       } catch (e) { clearTimeout(to); }
       return null;
@@ -1159,6 +1164,7 @@
       lastAsk = { t: nt, at: Date.now() };
       const seq = ++researchSeq;
       const searchable = likelySearchable(text);
+      if (!searchable) return; // v6: chat, greetings, camera and questions about the avatar/conversation stay with the agent
       endFacts(factsNow); // a newer question supersedes the delivery of the previous sourced answer
       if (lastResearch && lastResearch !== factsNow) lastResearch = null;
       stopHold(); // a newer question supersedes a held one (and unmutes)
@@ -1229,7 +1235,7 @@
 
     // Test hook (only with ?researchtest in the URL): drives researchAsk/handleEvent without LiveAvatar
     if (location.search.includes("researchtest")) {
-      window.__researchTest = { ask: researchAsk, event: handleEvent, cmds: [], set askMs(v) { R_ASK_TIMEOUT_MS = +v || 10000; },
+      window.__researchTest = { ask: researchAsk, event: handleEvent, cmds: [], searchable: likelySearchable, set askMs(v) { R_ASK_TIMEOUT_MS = +v || 10000; },
         setRoom(r) { room = r || { localParticipant: { publishData: (d) => window.__researchTest.cmds.push(JSON.parse(new TextDecoder().decode(d))) } }; } };
         window.__researchTest.stop = () => { stopHold(); researchSeq++; hideSources(true); };
         window.__researchTest.facts = () => (factsNow ? { started: factsNow.started, tries: factsNow.tries, cuts: factsNow.cuts, cmd: factsNow.cmd, cmds: factsNow.cmds.slice() } : null);

@@ -1139,6 +1139,19 @@
     // Ask the backend whether this question needs fresh information; if it answers, the avatar
     // says that answer word for word. Any failure leaves the avatar's own reply untouched.
     let R_ASK_TIMEOUT_MS = 10000; // the Worker 1.0.0 answers in 2.5–5.6 s: a 6 s abort threw real answers away on slow links
+    async function workerAsk(text) { // one POST to the Worker, aborted after R_ASK_TIMEOUT_MS; throws on timeout, network or HTTP error
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), R_ASK_TIMEOUT_MS);
+      try {
+        const r = await fetch(RESEARCH_URL, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: text.slice(0, 500), history: conv.slice(-8) }), signal: ctrl.signal,
+        });
+        console.info("[research]", r.status, text.slice(0, 80));
+        if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { http: true });
+        return await r.json();
+      } finally { clearTimeout(to); }
+    }
     async function researchAsk(text) {
       if (!RESEARCH_URL || !room || !room.localParticipant || !text || text.trim().length < 6) return;
       const nt = text.trim().toLowerCase();
@@ -1163,24 +1176,18 @@
         sourcesEl.classList.add("pending");
         showCard();
         clearTimeout(sourcesTimer);
-        sourcesTimer = setTimeout(() => hideSources(true), 15000);
+        sourcesTimer = setTimeout(() => hideSources(true), 22000); // two Worker timeouts (v5b) before the notice
       }, 600);
-      const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), R_ASK_TIMEOUT_MS);
       try {
         let res = null, why = "";
         try {
-        const r = await fetch(RESEARCH_URL, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: text.slice(0, 500), history: conv.slice(-8) }), signal: ctrl.signal,
-        });
-          clearTimeout(to);
-          console.info("[research]", r.status, text.slice(0, 80));
-          if (r.ok) res = await r.json(); else why = "HTTP " + r.status;
-        } catch (e) { // timeout, network or CORS error: the fallback can still answer
-          clearTimeout(to);
-          why = String((e && e.name) || e);
+          res = await workerAsk(text);
+        } catch (e) { // timeout, network, CORS, 5xx or unreadable: one more try (a cold Worker can exceed 10 s)
+          why = e && e.http ? e.message : String((e && e.name) || e);
           console.info("[research] failed", why);
+          if (seq === researchSeq && !(e && e.http && /^HTTP 4/.test(e.message))) {
+            try { res = await workerAsk(text); } catch (e2) { why = e2 && e2.http ? e2.message : String((e2 && e2.name) || e2); console.info("[research] failed again", why); }
+          }
         }
         if (seq !== researchSeq || !room || !room.localParticipant) return; // the visitor moved on
         clearTimeout(researchPending);

@@ -940,7 +940,7 @@
     // search are NOT used: a burst of avatar.interrupt left the stored agent mute for the next question.
     const R_GREET = /^(bonjour|salut|coucou|hello|hi|hey|bonsoir|merci|thanks|thank you|ok|okay|oui|non|d accord|parfait|super|genial|au revoir|bye|a bientot)\b/;
     const R_CAMERA = /\b(camera|webcam|cam[eé]ra|tu me vois|vois tu|ecran|ecr[aà]n|dans l image|ma pi[eè]ce|autour de moi)\b/;
-    const R_QUESTION = /(\?|\b(quel|quelle|quels|quelles|quand|ou|pourquoi|combien|qui|quoi|est ce|qu est ce|c est quoi|c est qui|quelles sont|donne moi|donnez moi|dis moi|j aimerais savoir|je veux savoir|tu sais|connais tu|parle moi))\b/;
+    const R_QUESTION = /(\?|\b(quel|quelle|quels|quelles|quand|ou|pourquoi|combien|qui|quoi|est ce|qu est ce|c est quoi|c est qui|quelles sont|donne moi|donnez moi|dis moi|j aimerais savoir|je veux savoir|tu sais|connais tu|parle moi|explique|expliquez|definis|definition de|parle de))\b/;
     const R_FRESH = /\b(actualit|actus|news|derni[eè]r|aujourd hui|ce matin|ce soir|hier|cette semaine|ce mois|en ce moment|maintenant|tout de suite|demain|apres demain|week end|tendance|previsions|pronostic|prix|tarif|cout|coute|combien|meteo|temps qu|temperature|score|resultat|match|annonc|nouveaute|nouvelle|sortie|sorti|classement|cours|bourse|bitcoin|crypto|taux|inflation|immobilier|loyer|emploi|offre d|ouverture|ouvert|ferme|disponible|stock|restock|rappel|guerre|election|president|gouvernement|incendie|greve|manifestation|record|blesse|morts?|vaccin|avion|retard|trafic|neige|canicule|alerte|tremblement|attaque|accident|corruption|immigration|budget|loi|reforme|sondage|victoire|defaite|qualification|cinema|serie|film|album|concert|iphone|samsung|windows|android|ios|gpt|chatgpt|openai|apple|google|tesla|intelligence artificielle|ia)\b/;
     const R_WEATHER = /\b(meteo|weather|quel temps|temps qu il|temperature|temp[eé]rature|pleut|pluie|pleuvoir|chaud|froid|neige|soleil|orage|vent)\b/;
     const R_FACT = /\b(qui est|qui etait|c est quoi|qu est ce que|qu est ce qu|definition|capitale|habitants|ou se trouve|histoire de|qui a|quand a|quel age|quels sont les resultats|quelle heure)\b/;
@@ -970,6 +970,15 @@
       const t = norm(text);
       return (R_FACT.test(t) || R_FACTQ.test(t)) && !R_FRESH.test(t) && !R_WEATHER.test(t);
     }
+    const TOPIC_STOP = new Set(("les des une est que qui quoi dans pour avec sur aux son ses leur plus tout tous toute the and de du la le un et en au ce cette ces il elle ils elles nous vous moi toi mon ma mes peut peuvent dire dis explique expliquez expliquer parle parler definition definir savoir faut comment pourquoi quand quel quelle quels quelles sont ete etait donner donne peux sais veux aimerais deja").split(" "));
+    function topicWords(text) { // content words of the question topic, accent-folded
+      return [...new Set(norm(wikiQuery(text)).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !TOPIC_STOP.has(w)))];
+    }
+    function titleMatch(words, title) { // share of the topic words in a page title (simple plurals folded)
+      if (!words.length) return 1;
+      const t = " " + norm(title) + " ";
+      return words.filter((w) => t.includes(" " + w + " ") || (w.length > 4 && t.includes(" " + w.slice(0, -1) + " "))).length / words.length;
+    }
     async function wikiFallback(text) { // asked in parallel with the Worker; used only when the Worker finds nothing
       const q = wikiQuery(text);
       if (!q || q.length < 3) return null;
@@ -981,9 +990,11 @@
         const j = await (await fetch(url, { signal: ctrl.signal })).json();
         clearTimeout(to);
         const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+        const words = topicWords(text), min = isFactQuestion(text) ? 0.5 : 0.6; // only a page about the topic itself
         for (const p of pages) {
           const ex = (p.extract || "").replace(/\s+/g, " ").trim();
           if (ex.length < 40 || /homonymie|peut (se r[ée]f[ée]rer|[eê]tre|d[ée]signer)/i.test(ex.slice(0, 140))) continue;
+          if (words.length && titleMatch(words, p.title || "") < min) continue;
           let t = ex.length > 330 ? ex.slice(0, 330).replace(/\s+[^\s]*$/, "") + "…" : ex;
           if (!/[.!?…]$/.test(t)) t += ".";
           return { ok: true, speak: "D'après fr.wikipedia.org : " + t, intent: "fact", provider: "wikipedia",
@@ -999,6 +1010,29 @@
       t = t.replace(/^(l['’]|le |la |les |un |une |des )/i, "");
       return t.replace(/[?!.]+$/, "").trim();
     }
+    async function ddgFallback(text) { // DuckDuckGo Instant Answer (CORS *): encyclopedic French abstracts, keyless
+      const words = topicWords(text);
+      if (!words.length) return null;
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 3500);
+      try {
+        const j = await (await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&kl=fr-fr&q=" + encodeURIComponent(wikiQuery(text)), { signal: ctrl.signal })).json();
+        clearTimeout(to);
+        const ab = String(j.AbstractText || "").replace(/\s+/g, " ").trim();
+        if (ab.length < 40 || titleMatch(words, String(j.Heading || "")) < 0.6) return null; // not an answer to this question
+        const t = ab.length > 330 ? ab.slice(0, 330).replace(/\s+[^\s]*$/, "") + "…" : ab;
+        const src = String(j.AbstractURL || (Array.isArray(j.Results) && j.Results[0] && j.Results[0].FirstURL) || "");
+        const wiki = /^https?:\/\/([^/]+\.)?wikipedia\.org\//i.test(src);
+        return { ok: true, speak: "D'après " + (wiki ? "Wikipédia" : "DuckDuckGo") + " : " + (/[.!?…]$/.test(t) ? t : t + "."), intent: "fact", provider: "ddg-instant",
+          sources: [{ title: String(j.Heading || "DuckDuckGo"), url: /^https?:\/\//.test(src) ? src : "https://duckduckgo.com/?q=" + encodeURIComponent(wikiQuery(text)),
+            domain: wiki ? "fr.wikipedia.org" : "duckduckgo.com", date: "" }] };
+      } catch (e) { clearTimeout(to); }
+      return null;
+    }
+    async function fallbackAnswer(text) { // Wikipedia first, then DuckDuckGo: only used when the Worker has no answer or fails
+      const [w, d] = await Promise.all([wikiFallback(text).catch(() => null), ddgFallback(text).catch(() => null)]);
+      return w || d || null;
+    }
     function setAvatarVolume(v) { document.querySelectorAll("#audioSink audio").forEach((a) => { try { a.volume = v; } catch { /* ignore */ } }); }
     let holdSeq = 0, holdMuted = false;
     function startHold(seq) { stopHold(); setAvatarVolume(0); holdMuted = true; holdSeq = seq; console.info("[research] holding the agent's own answer (audio muted)"); }
@@ -1013,6 +1047,7 @@
     function showSources(res) {
       const list = (res && res.sources) || [];
       if (!list.length) return;
+      console.info("[research] sources shown", res.provider || "");
       sourcesTitle.textContent = "Sources" + (res.provider ? " \u00b7 " + res.provider : "");
       sourcesList.innerHTML = "";
       for (const src of list.slice(0, 3)) {
@@ -1103,6 +1138,7 @@
 
     // Ask the backend whether this question needs fresh information; if it answers, the avatar
     // says that answer word for word. Any failure leaves the avatar's own reply untouched.
+    let R_ASK_TIMEOUT_MS = 10000; // the Worker 1.0.0 answers in 2.5–5.6 s: a 6 s abort threw real answers away on slow links
     async function researchAsk(text) {
       if (!RESEARCH_URL || !room || !room.localParticipant || !text || text.trim().length < 6) return;
       const nt = text.trim().toLowerCase();
@@ -1113,7 +1149,9 @@
       endFacts(factsNow); // a newer question supersedes the delivery of the previous sourced answer
       if (lastResearch && lastResearch !== factsNow) lastResearch = null;
       stopHold(); // a newer question supersedes a held one (and unmutes)
-      const wikiP = searchable && isFactQuestion(text) ? wikiFallback(text).catch(() => null) : Promise.resolve(null);
+      const ntN = norm(text);
+      const fbP = searchable && ((R_FACT.test(ntN) || R_FACTQ.test(ntN)) || !R_FRESH.test(ntN)) // fr.wikipedia.org + DuckDuckGo:
+        ? fallbackAnswer(text).catch(() => null) : Promise.resolve(null); // never for fresh/price questions (definitions excepted)
       if (searchable && likelyAnswered(text)) startHold(seq);
       if (!searchKeys) fetchKeys();
       clearTimeout(researchPending);
@@ -1128,32 +1166,35 @@
         sourcesTimer = setTimeout(() => hideSources(true), 15000);
       }, 600);
       const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 6000);
+      const to = setTimeout(() => ctrl.abort(), R_ASK_TIMEOUT_MS);
       try {
+        let res = null, why = "";
+        try {
         const r = await fetch(RESEARCH_URL, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: text.slice(0, 500), history: conv.slice(-8) }), signal: ctrl.signal,
         });
-        clearTimeout(to);
-        console.info("[research]", r.status, text.slice(0, 80));
+          clearTimeout(to);
+          console.info("[research]", r.status, text.slice(0, 80));
+          if (r.ok) res = await r.json(); else why = "HTTP " + r.status;
+        } catch (e) { // timeout, network or CORS error: the fallback can still answer
+          clearTimeout(to);
+          why = String((e && e.name) || e);
+          console.info("[research] failed", why);
+        }
         if (seq !== researchSeq || !room || !room.localParticipant) return; // the visitor moved on
         clearTimeout(researchPending);
         sourcesEl.classList.remove("pending");
-        if (!r.ok) {
-          if (pendingSeq === seq) hideSources(); // only a card this request showed is hidden: mic echo or a side question keeps the current sources
-          stopHold(seq); // the agent's own answer continues
-          return;
-        }
-        let res = await r.json();
         if (!res || !res.speak) {
-          const w = await wikiP; // Wikipedia in parallel: only used when the Worker found nothing
+          const w = await fbP; // fr.wikipedia.org / DuckDuckGo in parallel: only used when the Worker has no answer
           if (seq !== researchSeq || !room || !room.localParticipant) return;
-          if (w) { console.info("[research] wikipedia fallback"); res = w; }
+          if (w) { console.info("[research] fallback answer", w.provider); res = w; }
           else {
-            console.info("[research] no web answer", res && res.intent);
+            console.info("[research] no web answer", why || (res && res.intent));
             const showing = !sourcesEl.hidden && !!sourcesList.querySelector("a"); // the sources of the answer being spoken
             if (searchable && (pendingSeq === seq || !showing)) // replace "Recherche sur le web" with an honest notice (no silent flash, no wipe of the current sources)
-              showNotice("Pas de réponse web", "Aucune source fiable pour cette question : l'assistant répond avec ses connaissances.");
+              showNotice(why ? "Recherche web indisponible" : "Pas de réponse web", why ? "La recherche a échoué : l'assistant répond avec ses connaissances."
+                : "Aucune source fiable pour cette question : l'assistant répond avec ses connaissances.");
             stopHold(seq); // unmute: the agent answers from its own knowledge
             return;
           }
@@ -1181,7 +1222,7 @@
 
     // Test hook (only with ?researchtest in the URL): drives researchAsk/handleEvent without LiveAvatar
     if (location.search.includes("researchtest")) {
-      window.__researchTest = { ask: researchAsk, event: handleEvent, cmds: [],
+      window.__researchTest = { ask: researchAsk, event: handleEvent, cmds: [], set askMs(v) { R_ASK_TIMEOUT_MS = +v || 10000; },
         setRoom(r) { room = r || { localParticipant: { publishData: (d) => window.__researchTest.cmds.push(JSON.parse(new TextDecoder().decode(d))) } }; } };
         window.__researchTest.stop = () => { stopHold(); researchSeq++; hideSources(true); };
         window.__researchTest.facts = () => (factsNow ? { started: factsNow.started, tries: factsNow.tries, cuts: factsNow.cuts, cmd: factsNow.cmd, cmds: factsNow.cmds.slice() } : null);

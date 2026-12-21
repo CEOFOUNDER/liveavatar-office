@@ -119,27 +119,6 @@
     }
     .start-panel strong { font-size: 17px; }
     .status { margin: 0; color: #5b6472; font-size: 13px; }
-    .sources {
-      position: absolute; z-index: 30; top: calc(88px + var(--sat)); left: calc(10px + var(--sal));
-      width: min(340px, 60%); background: rgba(255, 255, 255, 0.96); color: #14161a; border-radius: 12px;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); padding: 10px 12px; font-size: 13px; line-height: 1.35;
-    }
-    .sources[hidden] { display: none; }
-    .sources { transition: opacity .25s ease, transform .25s ease; }
-    .sources.out { opacity: 0; transform: translateY(-4px); pointer-events: none; }
-    .sources li.note { color: #cbd5e1; font-size: 13px; line-height: 1.35; }
-    .sources-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-    .sources-head strong { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #5b6472; }
-    .sources-head button { border: 0; background: #eef1f4; color: #14161a; width: 26px; height: 26px; border-radius: 50%; font-size: 16px; line-height: 1; cursor: pointer; }
-    .sources ul { margin: 0; padding: 0 0 0 16px; }
-    .sources li { margin: 0 0 6px; overflow-wrap: anywhere; }
-    .sources li:last-child { margin-bottom: 0; }
-    .sources a { color: #0b57d0; text-decoration: none; }
-    .sources a:hover { text-decoration: underline; }
-    .sources.pending strong { color: #0b57d0; }
-    .sources.pending strong::after { content: " \2026"; animation: srcpulse 1s ease-in-out infinite; }
-    @keyframes srcpulse { 50% { opacity: 0.3; } }
-    .sources li span { color: #6b7280; font-size: 12px; }
     .primary {
       background: #00c3ff; color: #fff; font-weight: 600; font-size: 15px;
       height: 46px; padding: 0 22px; border-radius: 12px; transition: filter 0.15s;
@@ -269,8 +248,6 @@
     .msg .who { display: block; font-size: 11px; opacity: 0.65; margin-bottom: 2px; }
     .chat-empty { color: #8a93a0; font-size: 13px; text-align: center; margin-top: 14px; }
     .chat form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #eceff2; }
-    .chat .sources { position: static; width: auto; max-width: none; max-height: 30%; overflow-y: auto; border-radius: 0;
-      box-shadow: none; border-top: 1px solid #eceff2; flex: none; }
     .chat input {
       flex: 1; min-width: 0; height: 42px;
       border: 1px solid #d6dae0; border-radius: 11px;
@@ -302,7 +279,6 @@
       .status-pill { top: calc(var(--sat) + 10px); left: calc(var(--sal) + 12px); }
       .vbadge { top: calc(var(--sat) + 56px); left: calc(var(--sal) + 12px); max-width: calc(100% - 170px); }
       .pip { top: calc(var(--sat) + 10px); right: calc(var(--sar) + 10px); width: 26%; max-width: 120px; aspect-ratio: 3 / 4; }
-      .sources { width: auto; right: calc(10px + var(--sar)); font-size: 12.5px; }
       .toast { top: calc(var(--sat) + 104px); max-width: calc(100% - 32px); }
       .captions {
         left: 12px; right: 12px; transform: none; max-width: none;
@@ -341,7 +317,6 @@
       .status-pill { top: calc(10px + var(--sat)); left: calc(10px + var(--sal)); }
       .vbadge { top: calc(48px + var(--sat)); left: calc(10px + var(--sal)); }
       .pip { top: calc(10px + var(--sat)); right: calc(10px + var(--sar)); max-width: 180px; }
-      .sources { max-height: 30vh; overflow-y: auto; }
       .captions { bottom: calc(76px + var(--sab)); font-size: 14px; max-width: min(560px, 64%); }
     }
   </style>
@@ -355,10 +330,6 @@
 
       <div class="status-pill" id="statusPill" hidden><span class="dot" id="statusDot"></span><span id="liveStatus">Connecting&hellip;</span></div>
       <div class="vbadge" id="visionBadge" hidden><span class="dot"></span><span id="visionBadgeText"></span></div>
-      <aside class="sources" id="sources" hidden aria-label="Web sources">
-        <div class="sources-head"><strong id="sourcesTitle">Sources</strong><button type="button" id="sourcesClose" aria-label="Hide sources">&times;</button></div>
-        <ul id="sourcesList"></ul>
-      </aside>
 
       <!-- What the avatar sees of you (camera or shared screen) -->
       <div class="pip" id="pip" hidden>
@@ -472,7 +443,6 @@
     const VOICE_AGENT_ID = "2b244910-7a18-4a51-8603-738210ec2875"; // stored agent (voice + context) used by the embed
     const API = "https://api.liveavatar.com";
     const VISION_PROXY = "https://liveavatar-vision.gilles-bonelli.workers.dev/session"; // Cloudflare Worker that holds the API key ("" = disabled)
-    const RESEARCH_URL = "https://liveavatar-search.gilles-bonelli.workers.dev/research"; // live web-search backend ("" = disabled)
     const AVATAR_IDENTITY = "heygen";                         // participant that sends the avatar tracks
     const CMD_TOPIC = "agent-control";
     const KEEP_ALIVE_MS = 60000;
@@ -515,7 +485,6 @@
     const visionSummary = $("visionSummary"), visionBadge = $("visionBadge"), visionBadgeText = $("visionBadgeText");
     const visionForm = $("visionForm"), apiKey = $("apiKey"), apiSave = $("apiSave"), apiClear = $("apiClear");
     const tapAudio = $("tapAudio");
-    const sourcesEl = $("sources"), sourcesList = $("sourcesList"), sourcesTitle = $("sourcesTitle"), sourcesClose = $("sourcesClose");
     const TOUCH = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 900;
 
     const bg = new Image();
@@ -528,12 +497,6 @@
     let starting = false;
     let mode = "voice";
     let visionOn = false;          // true when this session was created with vision: true
-    const conv = [];               // last turns, sent with each web-search request (follow-ups)
-    let researchSeq = 0;           // a newer question drops a pending answer
-    let sourcesTimer = 0;
-    let lastResearch = null;       // fallback when word-for-word speech is refused
-    let lastAsk = { t: '', at: 0 }; // the agent can re-send the last transcription: research it once
-    let researchPending = 0;       // timer that shows "Recherche sur le web..." if the search is not instant
 
     // ================= Avatar vision setting (API key kept in this browser only) =================
     function getApiKey() {
@@ -889,7 +852,6 @@
       mode = next;
       const chatOpen = mode === "chat";
       chatPanel.hidden = !chatOpen;
-      placeSources(chatOpen);
       scene.classList.toggle("chat-open", chatOpen);
       modeChatBtn.classList.toggle("on", chatOpen);
       modeVoiceBtn.classList.toggle("on", !chatOpen);
@@ -902,414 +864,27 @@
       }
     }
 
-    // ================= Live web search (RESEARCH_URL) =================
-    function sendCmd(event_type, extra) { // returns the command's event_id (LiveAvatar echoes it back)
-      if (!room || !room.localParticipant) return null;
-      const event_id = crypto.randomUUID();
-      const data = new TextEncoder().encode(JSON.stringify({ event_id, event_type, ...(extra || {}) }));
-      room.localParticipant.publishData(data, { reliable: true, topic: CMD_TOPIC });
-      return event_id;
-    }
-    function pushConv(role, text) {
-      if (!text) return;
-      const t = String(text).slice(0, 300);
-      const last = conv[conv.length - 1];
-      if (last && last.role === role && last.text === t) return;
-      conv.push({ role, text: t });
-      if (conv.length > 8) conv.shift();
-    }
-    let sourcesHideTimer = 0, sourcesShownAt = 0, pendingSeq = 0; // the research request that put "Recherche sur le web" on the card
-    function keepSources() { // the Sources card stays while the avatar speaks; hidden 25 s after its last words
-      if (sourcesEl.hidden) return; clearTimeout(sourcesTimer); sourcesTimer = setTimeout(() => hideSources(true), 25000); }
-    function hideSources(immediate) { // fade out (no blink); a card shown for less than 1.2 s stays that long
-      clearTimeout(sourcesTimer);
-      const wait = immediate ? 0 : Math.max(0, 1200 - (Date.now() - sourcesShownAt));
-      clearTimeout(sourcesHideTimer);
-      sourcesHideTimer = setTimeout(() => {
-        sourcesEl.classList.add("out");
-        setTimeout(() => {
-          if (sourcesEl.classList.contains("out")) { sourcesEl.hidden = true; sourcesEl.classList.remove("out"); sourcesEl.classList.remove("pending"); }
-        }, 260);
-      }, wait);
-    }
-    function showCard() { clearTimeout(sourcesHideTimer); sourcesEl.classList.remove("out"); if (sourcesEl.hidden) { sourcesEl.hidden = false; sourcesShownAt = Date.now(); } }
-
-    // ===== Hold: keep the agent from answering "Je n'ai pas accès à Internet..." before the web answer =====
-    // The agent hears the question too and starts its own answer 2.5-10 s later. Muting its audio during the
-    // search (then one interrupt when the facts arrive) gives one clean sourced answer. Interrupts during the
-    // search are NOT used: a burst of avatar.interrupt left the stored agent mute for the next question.
-    const R_GREET = /^(bonjour|salut|coucou|hello|hi|hey|bonsoir|merci|thanks|thank you|ok|okay|oui|non|d accord|parfait|super|genial|au revoir|bye|a bientot)\b/;
-    const R_CAMERA = /\b(camera|webcam|cam[eé]ra|tu me vois|vois tu|ecran|ecr[aà]n|dans l image|ma pi[eè]ce|autour de moi)\b/;
-    const R_QUESTION = /(\?|\b(quel|quelle|quels|quelles|quand|ou|pourquoi|combien|qui|quoi|est ce|qu est ce|c est quoi|c est qui|quelles sont|donne moi|donnez moi|dis moi|j aimerais savoir|je veux savoir|tu sais|connais tu|tu connais|parle moi|explique|expliquez|definis|definition de|parle de|what|when|where|who|which|whose))\b/;
-    const R_FRESH = /\b(actualit|actus|news|derni[eè]r|aujourd hui|ce matin|ce soir|hier|cette semaine|ce mois|en ce moment|maintenant|tout de suite|demain|apres demain|week end|tendance|previsions|pronostic|prix|tarif|cout|coute|combien|meteo|temps qu|temperature|score|resultat|match|annonc|nouveaute|nouvelle|sortie|sorti|classement|cours|bourse|bitcoin|crypto|taux|inflation|immobilier|loyer|emploi|offre d|ouverture|ouvert|ferme|disponible|stock|restock|rappel|guerre|election|president|gouvernement|incendie|greve|manifestation|record|blesse|morts?|vaccin|avion|retard|trafic|neige|canicule|alerte|tremblement|attaque|accident|corruption|immigration|budget|loi|reforme|sondage|victoire|defaite|qualification|cinema|serie|film|album|concert|iphone|samsung|windows|android|ios|gpt|chatgpt|openai|apple|google|tesla|intelligence artificielle|ia)\b/;
-    const R_WEATHER = /\b(meteo|weather|quel temps|temps qu il|temperature|temp[eé]rature|pleut|pluie|pleuvoir|chaud|froid|neige|soleil|orage|vent)\b/;
-    const R_FACT = /\b(qui est|qui etait|c est quoi|qu est ce que|qu est ce qu|definition|capitale|habitants|ou se trouve|histoire de|qui a|quand a|quel age|quels sont les resultats|quelle heure)\b/;
-    const R_NEWS = /\b(actualit|actus|news|derni[eè]r|aujourd|hier|ce matin|ce soir|cette semaine|annonc|match|score|resultat|election|president|gouvernement|guerre|greve|incendie|trafic|alerte|bitcoin|bourse|crypto|taux|inflation)\b/;
-    let searchKeys = null; // from the Worker's /health: {tavily, brave}; with keys most questions get a web answer
-    function fetchKeys() {
-      if (!RESEARCH_URL || searchKeys) return;
-      fetch(RESEARCH_URL.replace(/\/research.*$/, "/health")).then((r) => (r.ok ? r.json() : null))
-        .then((j) => { searchKeys = { tavily: !!(j && j.tavily), brave: !!(j && j.brave) }; })
-        .catch(() => { searchKeys = { tavily: false, brave: false }; });
-    }
-    fetchKeys(); // prefetch so the first question already knows whether the Worker can search
-    function likelySearchable(text) {
-      const t = norm(text);
-      if (t.length < 6 || R_GREET.test(t) || R_CAMERA.test(t)) return false;
-      if (!(R_QUESTION.test(t) || R_FRESH.test(t))) return false;
-      // v6: a question with no topic left once its own verbs are removed is about the conversation or the
-      // avatar ("Où est-ce que tu m'emmènes ?", "Qu'est-ce que tu en penses ?", "Tu habites où ?"): Wikipedia
-      // answers these with films and songs, so the agent answers them itself
-      return topicWords(t).length > 0 || /\d/.test(t);
-    }
-    function likelyAnswered(text) { // hold only when a web answer is likely (a general question without keys stays with the agent)
-      const t = norm(text);
-      if (R_WEATHER.test(t) || R_FACT.test(t)) return true;
-      if (searchKeys && (searchKeys.tavily || searchKeys.brave)) return true;
-      return R_NEWS.test(t);
-    }
-    const R_FACTS_ECHO = /^lis a voix haute mot pour mot/; // the agent transcribing our speak_response (see below)
-    const R_FACTQ = /^(qui |qui$|qu est ce|c est quoi|quelle est|quel est|quelles sont|quels sont|definis|definition|parle moi de|explique moi|explique)/;
-    function isFactQuestion(text) { // definitional ("Qui est X", "Qu'est-ce que Y"): Wikipedia can answer
-      const t = norm(text);
-      return (R_FACT.test(t) || R_FACTQ.test(t)) && !R_FRESH.test(t) && !R_WEATHER.test(t);
-    }
-    const TOPIC_STOP = new Set(("les des une est que qui quoi dans pour avec sur aux son ses leur plus tout tous toute the and de du la le un et en au ce cette ces il elle ils elles nous vous moi toi mon ma mes peut peuvent dire dis explique expliquez expliquer parle parler definition definir savoir faut comment pourquoi quand quel quelle quels quelles sont ete etait donner donne peux sais veux aimerais deja pense penses penser pensee pensees pensent avis opinion habite habites habiter emmene emmenes emmener appelle appelles appel nom prenom nomme fais fait faire faites te je me dit connais connaitre aime aimes aimer ressens sens sentir comprendre comprend comprends entend entends entendre suivre aller vas vont reste rester content contente accord oui non merci salut coucou alors ok okay super genial parfait bon bien ca cela ceci ici bas ton soir temps pas trouve situe situee localise where are you taking what think your name live doing can help we our us my is it do does please tell about yourself love sorry yes really sure why how this that there here who whom combien").split(" ")); // + v6 (patch_research_v6.py)
-    function topicWords(text) { // content words of the question topic, accent-folded
-      return [...new Set(norm(wikiQuery(text)).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !TOPIC_STOP.has(w)))];
-    }
-    function titleMatch(words, title) { // share of the topic words in a page title (simple plurals folded)
-      if (!words.length) return 1;
-      const t = " " + norm(title) + " ";
-      return words.filter((w) => t.includes(" " + w + " ") || (w.length > 4 && t.includes(" " + w.slice(0, -1) + " "))).length / words.length;
-    }
-    async function wikiFallback(text) { // asked in parallel with the Worker; used only when the Worker finds nothing
-      const words = topicWords(text), min = isFactQuestion(text) ? 0.5 : 0.6; // only a page about the topic itself
-      if (!words.length) return null; // v6: no topic ("Tu habites où ?"): not a web question
-      const q = words.join(" "); // v6: search the topic only ("où est-ce que la tour eiffel se trouve" -> "tour eiffel")
-      if (q.length < 3) return null;
-      const url = "https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&redirects=1&gsrsearch=" +
-        encodeURIComponent(q) + "&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exsentences=2&exlimit=3";
-      const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 3500);
-      try {
-        const j = await (await fetch(url, { signal: ctrl.signal })).json();
-        clearTimeout(to);
-        const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-        for (const p of pages) {
-          const ex = (p.extract || "").replace(/\s+/g, " ").trim();
-          if (ex.length < 40 || /homonymie|peut (se r[ée]f[ée]rer|[eê]tre|d[ée]signer)/i.test(ex.slice(0, 140))) continue;
-          if (titleMatch(words, p.title || "") < min) continue;
-          let t = ex.length > 330 ? ex.slice(0, 330).replace(/\s+[^\s]*$/, "") + "…" : ex;
-          if (!/[.!?…]$/.test(t)) t += ".";
-          return { ok: true, speak: "D'après fr.wikipedia.org : " + t, intent: "fact", provider: "wikipedia",
-            sources: [{ title: p.title, url: "https://fr.wikipedia.org/wiki/" + encodeURIComponent(p.title.replace(/ /g, "_")), domain: "fr.wikipedia.org", date: "" }] };
-        }
-      } catch (e) { clearTimeout(to); }
-      return null;
-    }
-    function wikiQuery(text) { // the topic of a definitional question, without the question words
-      let t = text.trim();
-      t = t.replace(/^(dis[- ]moi|peux[- ]tu me dire|sais[- ]tu|tu sais|je veux savoir|j'aimerais savoir)\s+(quel(le)?(s)? est|c'est quoi|qu'est[- ]ce (que|c'est)?)\s+/i, "");
-      t = t.replace(/^(qui (était|etait|est|sont|étaient|etaient)|qu'est[- ]ce (que|qu')|qu'est[- ]ce|c'est quoi|quelle est|quel est|quelles sont|quels sont|définis|définition de|parle[- ]moi de|explique[- ]moi)\s+/i, "");
-      t = t.replace(/^(l['’]|le |la |les |un |une |des )/i, "");
-      return t.replace(/[?!.]+$/, "").trim();
-    }
-    async function ddgFallback(text) { // DuckDuckGo Instant Answer (CORS *): encyclopedic French abstracts, keyless
-      const words = topicWords(text);
-      if (!words.length) return null;
-      const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 3500);
-      try {
-        const j = await (await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&kl=fr-fr&q=" + encodeURIComponent(words.join(" ")), { signal: ctrl.signal })).json();
-        clearTimeout(to);
-        const ab = String(j.AbstractText || "").replace(/\s+/g, " ").trim();
-        if (ab.length < 40 || titleMatch(words, String(j.Heading || "")) < 0.6) return null; // not an answer to this question
-        const t = ab.length > 330 ? ab.slice(0, 330).replace(/\s+[^\s]*$/, "") + "…" : ab;
-        const src = String(j.AbstractURL || (Array.isArray(j.Results) && j.Results[0] && j.Results[0].FirstURL) || "");
-        const wiki = /^https?:\/\/([^/]+\.)?wikipedia\.org\//i.test(src);
-        return { ok: true, speak: "D'après " + (wiki ? "Wikipédia" : "DuckDuckGo") + " : " + (/[.!?…]$/.test(t) ? t : t + "."), intent: "fact", provider: "ddg-instant",
-          sources: [{ title: String(j.Heading || "DuckDuckGo"), url: /^https?:\/\//.test(src) ? src : "https://duckduckgo.com/?q=" + encodeURIComponent(words.join(" ")),
-            domain: wiki ? "fr.wikipedia.org" : "duckduckgo.com", date: "" }] };
-      } catch (e) { clearTimeout(to); }
-      return null;
-    }
-    async function fallbackAnswer(text) { // Wikipedia first, then DuckDuckGo: only used when the Worker has no answer or fails
-      const [w, d] = await Promise.all([wikiFallback(text).catch(() => null), ddgFallback(text).catch(() => null)]);
-      return w || d || null;
-    }
-    function setAvatarVolume(v) { document.querySelectorAll("#audioSink audio").forEach((a) => { try { a.volume = v; } catch { /* ignore */ } }); }
-    let holdSeq = 0, holdMuted = false;
-    function startHold(seq) { stopHold(); setAvatarVolume(0); holdMuted = true; holdSeq = seq; console.info("[research] holding the agent's own answer (audio muted)"); }
-    function stopHold(seq) { if (seq && seq !== holdSeq) return; if (holdMuted) setAvatarVolume(1); holdMuted = false; holdSeq = 0; }
-    function sayFacts(text) { return "Lis à voix haute, mot pour mot : « " + text + " »"; }
-    const sourcesHome = sourcesEl.parentNode, sourcesNext = sourcesEl.nextSibling;
-    function placeSources(chatOpen) { // dock the card above the composer while the chat is open
-      if (chatOpen) chatPanel.insertBefore(sourcesEl, chatForm);
-      else if (sourcesEl.parentNode !== sourcesHome) sourcesHome.insertBefore(sourcesEl, sourcesNext);
-    }
-    sourcesClose.addEventListener("click", hideSources);
-    function showSources(res) {
-      const list = (res && res.sources) || [];
-      if (!list.length) return;
-      console.info("[research] sources shown", res.provider || "");
-      sourcesTitle.textContent = "Sources" + (res.provider ? " \u00b7 " + res.provider : "");
-      sourcesList.innerHTML = "";
-      for (const src of list.slice(0, 3)) {
-        const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = src.url || "#"; a.target = "_blank"; a.rel = "noopener noreferrer";
-        a.textContent = src.title || src.domain || "Source";
-        const meta = document.createElement("span");
-        meta.textContent = " " + (src.domain || "") + (src.date ? " \u00b7 " + src.date : "");
-        li.appendChild(a); li.appendChild(meta);
-        sourcesList.appendChild(li);
-      }
-      sourcesEl.classList.remove("pending");
-      showCard();
-      clearTimeout(sourcesTimer);
-      sourcesTimer = setTimeout(() => hideSources(true), 25000);
-    }
-    function showNotice(title, text, ms) { // honest feedback instead of a card that flashes and vanishes
-      sourcesTitle.textContent = title;
-      sourcesList.innerHTML = "";
-      if (text) { const li = document.createElement("li"); li.className = "note"; li.textContent = text; sourcesList.appendChild(li); }
-      sourcesEl.classList.remove("pending");
-      showCard();
-      clearTimeout(sourcesTimer);
-      sourcesTimer = setTimeout(() => hideSources(true), ms || 7000);
-    }
-
-    // ===== Delivering the sourced answer =====
-    // LiveAvatar FULL mode (measured 20 Dec 2026): avatar.interrupt stops the agent's speech within ~0.3 s but
-    // not its LLM turn; avatar.speak_response is echoed as user.transcription, and the sourced answer's
-    // avatar.speak_started carries source_event_id = the speak_response command's id. A speak_response queued
-    // behind the agent's own answer is never reached (an interrupt "disrupts the entire sequence of queued
-    // calls"), which is why the visitor heard the agent's own cut-off answer instead of the facts. So: cut the
-    // agent's own answer (again if it restarts), ask for the facts while it is quiet, retry after 3.8 s, then
-    // speak_text. The agent's own answer stays silent and out of the chat until the sourced one starts.
-    const R_FACTS_RETRY_MS = 3800, R_FACTS_MAX_TRIES = 3, R_FACTS_MAX_CUTS = 5, R_FACTS_WINDOW_MS = 15000;
-    let factsNow = null; // the research request whose sourced answer is being delivered
-    function endFacts(r) { // delivery over (started, gave up, or the visitor moved on): back to normal
-      if (factsNow === r) factsNow = null;
-      if (r) { clearTimeout(r.timer); clearTimeout(r.askTimer); clearTimeout(r.muteTimer); clearTimeout(r.endTimer); if (r === lastResearch) lastResearch = null; }
-      stopHold(); // unmute whatever is still held
-      setAvatarVolume(1);
-    }
-    function askFacts(r) {
-      if (factsNow !== r || r.started) return;
-      clearTimeout(r.timer);
-      if (r.tries >= R_FACTS_MAX_TRIES) {
-        if (r.textTried) { // give up on the spoken answer: the chat shows the sourced one
-          console.info("[research] giving up on the spoken answer");
-          showAnswer(r, "Réponse du web (non lue par l'assistant)");
-          endFacts(r);
-          return;
-        }
-        r.textTried = true; // embed sessions reject speak_text (avatar.speak_text_rejected): 3 more asks then
-        console.info("[research] no sourced speech, try speak_text");
-        sendCmd("avatar.speak_text", { text: r.speak });
-        r.timer = setTimeout(() => { if (factsNow === r && !r.started) { r.tries = 0; askFacts(r); } }, 4000);
-        return;
-      }
-      r.tries++;
-      const id = sendCmd("avatar.speak_response", { text: sayFacts(r.speak) });
-      if (id) { r.cmd = id; r.cmds.push(id); }
-      r.timer = setTimeout(() => {
-        if (factsNow !== r || r.started) return;
-        console.info("[research] no sourced speech after", r.tries, "ask(s)");
-        if (avatarSpeaking && r.cuts < R_FACTS_MAX_CUTS) cutOwnAnswer(r); // cut, then ask again when it stops
-        else askFacts(r);
-      }, R_FACTS_RETRY_MS);
-    }
-    function cutOwnAnswer(r) { // the agent is (or starts) speaking its own answer: stop it, ask again when it is quiet
-      r.cuts++;
-      r.needAsk = true;
-      sendCmd("avatar.interrupt");
-      clearTimeout(r.askTimer);
-      r.askTimer = setTimeout(() => { if (factsNow === r && r.needAsk) { r.needAsk = false; askFacts(r); } }, 1000);
-    }
-    function isFactsText(r, text) { // the transcript of the sourced answer (ours) vs the agent's own words
-      if (!r || !text) return false;
-      const t = norm(text), s = norm(r.speak);
-      if (t.length < 6 || s.length < 6) return false;
-      return s.includes(t) || (t.length > 20 && t.includes(s.slice(0, Math.min(40, s.length))));
-    }
-    function showAnswer(r, why) { // the sourced answer in the chat as text (when it is not read aloud)
-      addMessage("avatar", (why ? why + " : " : "") + r.speak);
-      avatarRecent.push({ text: norm(r.speak), at: Date.now() });
-      pushConv("avatar", r.speak);
-    }
-
-    // Ask the backend whether this question needs fresh information; if it answers, the avatar
-    // says that answer word for word. Any failure leaves the avatar's own reply untouched.
-    let R_ASK_TIMEOUT_MS = 10000; // the Worker 1.0.0 answers in 2.5–5.6 s: a 6 s abort threw real answers away on slow links
-    async function workerAsk(text) { // one POST to the Worker, aborted after R_ASK_TIMEOUT_MS; throws on timeout, network or HTTP error
-      const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), R_ASK_TIMEOUT_MS);
-      try {
-        const r = await fetch(RESEARCH_URL, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: text.slice(0, 500), history: conv.slice(-8) }), signal: ctrl.signal,
-        });
-        console.info("[research]", r.status, text.slice(0, 80));
-        if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { http: true });
-        return await r.json();
-      } finally { clearTimeout(to); }
-    }
-    async function researchAsk(text) {
-      if (!RESEARCH_URL || !room || !room.localParticipant || !text || text.trim().length < 6) return;
-      const nt = text.trim().toLowerCase();
-      if (nt === lastAsk.t && Date.now() - lastAsk.at < 10000) return;
-      lastAsk = { t: nt, at: Date.now() };
-      const seq = ++researchSeq;
-      const searchable = likelySearchable(text);
-      if (!searchable) return; // v6: chat, greetings, camera and questions about the avatar/conversation stay with the agent
-      endFacts(factsNow); // a newer question supersedes the delivery of the previous sourced answer
-      if (lastResearch && lastResearch !== factsNow) lastResearch = null;
-      stopHold(); // a newer question supersedes a held one (and unmutes)
-      const ntN = norm(text);
-      const fbP = searchable && ((R_FACT.test(ntN) || R_FACTQ.test(ntN)) || !R_FRESH.test(ntN)) // fr.wikipedia.org + DuckDuckGo:
-        ? fallbackAnswer(text).catch(() => null) : Promise.resolve(null); // never for fresh/price questions (definitions excepted)
-      if (searchable && likelyAnswered(text)) startHold(seq);
-      if (!searchKeys) fetchKeys();
-      clearTimeout(researchPending);
-      researchPending = setTimeout(() => { // visible feedback if the search takes more than 0.6 s
-        if (seq !== researchSeq || !searchable) return;
-        pendingSeq = seq;
-        sourcesTitle.textContent = "Recherche sur le web";
-        sourcesList.innerHTML = "";
-        sourcesEl.classList.add("pending");
-        showCard();
-        clearTimeout(sourcesTimer);
-        sourcesTimer = setTimeout(() => hideSources(true), 22000); // two Worker timeouts (v5b) before the notice
-      }, 600);
-      try {
-        let res = null, why = "";
-        try {
-          res = await workerAsk(text);
-        } catch (e) { // timeout, network, CORS, 5xx or unreadable: one more try (a cold Worker can exceed 10 s)
-          why = e && e.http ? e.message : String((e && e.name) || e);
-          console.info("[research] failed", why);
-          if (seq === researchSeq && !(e && e.http && /^HTTP 4/.test(e.message))) {
-            try { res = await workerAsk(text); } catch (e2) { why = e2 && e2.http ? e2.message : String((e2 && e2.name) || e2); console.info("[research] failed again", why); }
-          }
-        }
-        if (seq !== researchSeq || !room || !room.localParticipant) return; // the visitor moved on
-        clearTimeout(researchPending);
-        sourcesEl.classList.remove("pending");
-        if (!res || !res.speak) {
-          const w = await fbP; // fr.wikipedia.org / DuckDuckGo in parallel: only used when the Worker has no answer
-          if (seq !== researchSeq || !room || !room.localParticipant) return;
-          if (w) { console.info("[research] fallback answer", w.provider); res = w; }
-          else {
-            console.info("[research] no web answer", why || (res && res.intent));
-            const showing = !sourcesEl.hidden && !!sourcesList.querySelector("a"); // the sources of the answer being spoken
-            if (searchable && (pendingSeq === seq || !showing)) // replace "Recherche sur le web" with an honest notice (no silent flash, no wipe of the current sources)
-              showNotice(why ? "Recherche web indisponible" : "Pas de réponse web", why ? "La recherche a échoué : l'assistant répond avec ses connaissances."
-                : "Aucune source fiable pour cette question : l'assistant répond avec ses connaissances.");
-            stopHold(seq); // unmute: the agent answers from its own knowledge
-            return;
-          }
-        }
-        console.info("[research] answer", res.intent, res.provider, (res.sources || []).length + " sources");
-        const research = { speak: res.speak, at: Date.now(), timer: 0, askTimer: 0, muteTimer: 0, endTimer: 0,
-          cmd: null, cmds: [], tries: 0, cuts: 0, started: false, needAsk: false, textTried: false };
-        factsNow = research;
-        lastResearch = research;
-        avatarRecent.push({ text: norm(res.speak), at: Date.now() }); // the mic will hear this answer
-        setAvatarVolume(0); // the agent's own (cut) answer is not heard while the sourced one is on its way
-        research.muteTimer = setTimeout(() => { if (factsNow === research) setAvatarVolume(1); }, R_FACTS_WINDOW_MS);
-        research.endTimer = setTimeout(() => endFacts(research), R_FACTS_WINDOW_MS + 6000);
-        // The stored agent ignores avatar.speak_text (embed session, measured 20 Dec 2026): ask the agent to
-        // read the facts (speak_response). If it is speaking its own answer, cut it and ask when it stops.
-        if (avatarSpeaking) cutOwnAnswer(research);
-        else { sendCmd("avatar.interrupt"); setTimeout(() => askFacts(research), 150); }
-        showSources(res);
-      } catch (e) { // optional feature: any failure keeps the avatar's own answer
-        clearTimeout(to);
-        if (seq === researchSeq) { clearTimeout(researchPending); if (pendingSeq === seq) hideSources(); stopHold(seq); }
-        console.info("[research] failed", String(e && e.name || e));
-      }
-    }
-
-    // Test hook (only with ?researchtest in the URL): drives researchAsk/handleEvent without LiveAvatar
-    if (location.search.includes("researchtest")) {
-      window.__researchTest = { ask: researchAsk, event: handleEvent, cmds: [], searchable: likelySearchable, set askMs(v) { R_ASK_TIMEOUT_MS = +v || 10000; },
-        setRoom(r) { room = r || { localParticipant: { publishData: (d) => window.__researchTest.cmds.push(JSON.parse(new TextDecoder().decode(d))) } }; } };
-        window.__researchTest.stop = () => { stopHold(); researchSeq++; hideSources(true); };
-        window.__researchTest.facts = () => (factsNow ? { started: factsNow.started, tries: factsNow.tries, cuts: factsNow.cuts, cmd: factsNow.cmd, cmds: factsNow.cmds.slice() } : null);
-        window.__researchTest.forgetKeys = () => { searchKeys = null; fetchKeys(); };
-    }
-
     // ================= Session events =================
     // Typed messages are also heard and transcribed by the agent as "voice"; don't show them twice
     const typedRecent = [];
-    const avatarRecent = []; // the agent's own words: the mic hears the avatar and the agent transcribes it as user speech
-    const norm = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); // accents folded: "météo" -> "meteo"
+    const norm = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     function isEchoOfTyped(text) {
       const t = norm(text);
       const now = Date.now();
       while (typedRecent.length && now - typedRecent[0].at > 20000) typedRecent.shift();
       return typedRecent.some((e) => e.text === t || (t.length > 8 && (e.text.includes(t) || t.includes(e.text))));
     }
-    let avatarSpeaking = false, avatarSpokeAt = 0;
-    const R_ECHO_STOP = new Set("a au aux avec ce ces cet cette dans de des du elle en est et eux fait il ils je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que qui sa se ses son sur ta te tes toi ton tu un une vos votre vous y aujourd hui entre degres degre c aussi tres".split(" "));
-    function echoWords(t) { return t.split(" ").filter((w) => w.length >= 3 && !/^\d+$/.test(w) && !R_ECHO_STOP.has(w)); }
-    function isEchoOfAvatar(text) { // microphone picked up the avatar speaking (speakers, phone speaker)
-      const t = norm(text);
-      if (t.length < 6) return false;
-      const now = Date.now();
-      while (avatarRecent.length && now - avatarRecent[0].at > 20000) avatarRecent.shift();
-      if (avatarRecent.some((e) => e.text.includes(t) || (t.length > 12 && t.includes(e.text)))) return true;
-      // A short fragment of what the avatar is saying right now (the mic hears "aujourd'hui entre 7 et 14 degrés
-      // brouillard" or "c" instead of "°C"): every content word is one of the avatar's recent words, so it is echo,
-      // not a new question (which used to start a search and hide the Sources card while the answer was spoken).
-      if (!avatarSpeaking && now - avatarSpokeAt > 6000) return false;
-      const cw = echoWords(t);
-      const said = " " + avatarRecent.map((e) => e.text).join(" ") + " ";
-      return t.split(" ").length <= 10 && cw.length > 0 && cw.every((w) => said.includes(w));
-    }
 
     function handleEvent(ev) {
       switch (ev.event_type) {
-        case "avatar.speak_started": avatarBuf = ""; avatarSpeaking = true; avatarSpokeAt = Date.now(); keepSources();
-          if (factsNow) {
-            if (ev.source_event_id && factsNow.cmds.includes(ev.source_event_id)) { // the sourced answer is being read
-              factsNow.started = true; console.info("[research] the avatar is reading the sourced answer");
-              endFacts(factsNow);
-            } else if (!factsNow.started && factsNow.cuts < R_FACTS_MAX_CUTS) { // its own answer: stop it, ask again
-              console.info("[research] cutting the agent's own answer");
-              cutOwnAnswer(factsNow);
-            }
-          }
-          break;
-        case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim());
-          { const nt = norm(avatarBuf); if (nt.length >= 12) { avatarRecent.push({ text: nt, at: Date.now() }); if (avatarRecent.length > 12) avatarRecent.shift(); } }
-          break;
-        case "avatar.transcription": avatarBuf = ""; avatarSpokeAt = Date.now(); if (!holdMuted && !factsNow) showCaption(ev.text); if (!holdMuted && !factsNow) keepSources();
-          if (holdMuted) { console.info("[research] dropped the agent's muted words"); break; } // spoken while the web answer was on its way
-          if (factsNow && !factsNow.started && !isFactsText(factsNow, ev.text)) { console.info("[research] dropped the agent's own (cut) answer"); break; }
-          if (ev.text && ev.text.trim().length > 3) addMessage("avatar", ev.text); // skip one-word fragments cut by an interrupt
-          if (ev.text && ev.text.trim().length > 3) { avatarRecent.push({ text: norm(ev.text), at: Date.now() }); if (avatarRecent.length > 6) avatarRecent.shift(); }
-          pushConv("avatar", ev.text); break;
-        case "avatar.speak_ended": avatarBuf = ""; avatarSpeaking = false; avatarSpokeAt = Date.now();
-          if (factsNow && factsNow.needAsk) { clearTimeout(factsNow.askTimer); factsNow.needAsk = false; setTimeout(() => askFacts(factsNow), 150); }
-          break;
-        // (a pending web answer is only dropped when the visitor's next question is transcribed: mic echo of
-        //  the avatar's voice fires user.speak_started and used to drop every answer on speakers)
-        case "avatar.speak_text_rejected": // e.g. embed session: ask the agent to repeat the facts instead
-          if (factsNow && !factsNow.started && factsNow.textTried) { factsNow.tries = 0; clearTimeout(factsNow.timer); askFacts(factsNow); }
-          else if (lastResearch && Date.now() - lastResearch.at < 6000) { sendCmd("avatar.speak_response", { text: sayFacts(lastResearch.speak) }); lastResearch = null; }
-          break;
+        case "avatar.speak_started": avatarBuf = ""; break;
+        case "avatar.transcription.chunk": avatarBuf += ev.text; showCaption(avatarBuf.trim()); break;
+        case "avatar.transcription": avatarBuf = ""; showCaption(ev.text); addMessage("avatar", ev.text); break;
+        case "avatar.speak_ended": avatarBuf = ""; break;
         case "user.transcription.chunk": userBuf += ev.text; showCaption(userBuf.trim()); break;
         case "user.transcription":
           userBuf = ""; showCaption(ev.text);
-          if (ev.text && !isEchoOfTyped(ev.text)) {
-            if (R_FACTS_ECHO.test(norm(ev.text))) { console.info("[research] ignoring the agent's echo of the facts request"); break; } // LiveAvatar echoes our speak_response as user speech ("Lis à voix haute, mot pour mot : « … »")
-            if (isEchoOfAvatar(ev.text)) { console.info("[research] ignoring mic echo of the avatar"); break; }
-            addMessage("you", ev.text, "voice"); pushConv("user", ev.text); researchAsk(ev.text);
-          }
+          if (ev.text && !isEchoOfTyped(ev.text)) addMessage("you", ev.text, "voice");
           break;
         case "session.stopped": stopSession(false); break;
       }
@@ -1560,9 +1135,6 @@
       statusPill.hidden = true;
       visionBadge.hidden = true;
       tapAudio.hidden = true;
-      hideSources(true); endFacts(factsNow); stopHold();
-      conv.length = 0;
-      researchSeq++;
       releaseWakeLock();
       startPanel.hidden = false;
       visionBox.hidden = false;
@@ -1634,8 +1206,6 @@
       room.localParticipant.publishData(data, { reliable: true, topic: CMD_TOPIC });
       typedRecent.push({ text: norm(text), at: Date.now() });
       addMessage("you", text);
-      pushConv("user", text);
-      researchAsk(text);
       chatInput.value = "";
     });
 

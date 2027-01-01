@@ -81,6 +81,8 @@
   .collect input { font-size:16px; padding:13px 14px; }
   .trust { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:13px; margin-top:12px; }
   .trust span::before { content:"✓ "; color:var(--acc); }
+  textarea { width:100%; box-sizing:border-box; resize:vertical; min-height:64px; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.22); background:rgba(10,16,28,.55); color:#fff; font:inherit; }
+  input[type=file] { padding:6px; font-size:13px; }
   .more { margin:14px 0; color:var(--muted); font-size:14px; }
   .more summary { cursor:pointer; margin-bottom:10px; }
   .formErr { color:#ff9b8f; font-size:14px; min-height:18px; margin-top:8px; }
@@ -167,11 +169,17 @@
         <select id="stage"><option value="cabinet_recrutement">Cabinet de recrutement</option><option value="rh">RH</option><option value="manager">Manager (N+1)</option><option value="direction" selected>Direction (DG / présidence)</option><option value="final">Final</option></select></label>
       <label style="grid-column:1/-1">Compétences à travailler<input id="skills" maxlength="600" placeholder="pilotage de la clôture; arbitrage d'investissements; comité de direction"></label>
       <label style="grid-column:1/-1">Axes à renforcer (facultatif)<input id="weak" maxlength="300" placeholder="résultats chiffrés"></label>
+      <label>Langue de l'entretien
+        <select id="lang"><option value="fr" selected>Français</option><option value="en">Anglais</option><option value="es">Espagnol</option><option value="de">Allemand</option><option value="it">Italien</option></select></label>
+      <label>Site de l'entreprise qui recrute<input id="companyUrl" type="url" maxlength="300" inputmode="url" placeholder="https://www.entreprise.fr"></label>
+      <label style="grid-column:1/-1">Fiche de poste : coller le texte ou choisir un fichier .txt
+        <textarea id="jdText" rows="3" maxlength="3000" placeholder="Missions, responsabilités, compétences attendues…"></textarea></label>
+      <label style="grid-column:1/-1">Fichier .txt de la fiche de poste<input id="jdFile" type="file" accept=".txt,.md,text/plain"></label>
     </div>
     </details>
     <div class="actions">
       <button class="primary" id="startBtn" type="submit">Valider et accéder à l'avatar</button>
-      <span class="status" id="status">Essai gratuit de 2 minutes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
+      <span class="status" id="status">Essai gratuit : 2 minutes offertes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
     </div>
     <span class="minNote" id="minNote" hidden></span>
     <p class="offer" id="offer" hidden>Aller plus loin : le <b>rapport détaillé</b> de votre entretien (notes par axe, réponses réécrites) est disponible sur demande auprès de <a href="https://www.linkedin.com/in/gilles-bonelli-fcca-7181b12/" target="_blank" rel="noopener">Gilles Bonelli</a>.</p>
@@ -421,11 +429,22 @@ async function closeLeg() {
 const minSummary = () => remainingSec == null ? "" : remainingSec / 60 < 1 ? " Votre solde de minutes est épuisé." : ` Solde de minutes : ${fmtMin(remainingSec / 60)}.`;
 $("email").addEventListener("blur", fetchAllowance);
 
+let jdFromFile = "";
+function jdText(){ const t = $("jdText").value.trim(); return (t || jdFromFile).slice(0, 3000); }
+$("jdFile").addEventListener("change", async (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  jdFromFile = "";
+  if (!f) return;
+  if (f.size > 200000) { alert("Fichier trop volumineux (200 Ko maximum)."); ev.target.value = ""; return; }
+  jdFromFile = (await f.text()).replace(/\s+/g, " ").trim().slice(0, 3000);
+  if (jdFromFile && !$("jdText").value.trim()) $("jdText").placeholder = jdFromFile.slice(0, 400) + (jdFromFile.length > 400 ? "…" : "");
+});
 function wizard() {
   return {
     first_name: $("firstName").value.trim(), role: $("role").value, seniority: $("seniority").value,
     company_type: $("company").value, interview_stage: $("stage").value, skills: $("skills").value.trim(),
     weak_areas: $("weak").value.trim(), consent_recording: false,
+    language: $("lang").value, company_url: $("companyUrl").value.trim(), job_description: jdText(),
     duration_minutes: remainingSec ? Math.min(30, Math.max(1, Math.round(remainingSec / 60))) : TRIAL_MIN,
   };
 }

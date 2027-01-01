@@ -1,7 +1,7 @@
 /**
  * AI Coach Entretien Cadre: backend for fr/index.html on GitHub Pages.
  * Deployed from https://github.com/CEOFOUNDER/liveavatar-office (backend/worker) to Cloudflare Workers.
- * Routes: /api/fr/allowance, /api/fr/session, /api/fr/session/close, /api/fr/report, /api/fr/admin[...], /api/fr/admin/email?id= (Resend status).
+ * Routes: /api/fr/allowance, /api/fr/session, /api/fr/session/close, /api/fr/report, /api/fr/admin[...].
  */
 import type { Env } from "./util";
 import { json } from "./util";

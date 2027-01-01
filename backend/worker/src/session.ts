@@ -6,7 +6,36 @@ import type { Env } from "./util";
 import { LV, DEFAULT_AGENT, DEFAULT_AVATAR, clean, cleanEmail, firstName, json, hmac, b64urlEncode, b64urlDecode, b64urlFromBytes, sameText, clientIp, body, toMin } from "./util";
 import { reserveMinutes, releaseReservation, attachSession } from "./minutes";
 
-export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes = 30) {
+const LANGS: Record<string, string> = { fr: "Français", en: "English", es: "Español", de: "Deutsch", it: "Italiano" };
+export function interviewLang(wizard: any = {}) {
+  const l = String(wizard.language || "fr").toLowerCase().slice(0, 2);
+  return Object.prototype.hasOwnProperty.call(LANGS, l) ? l : "fr";
+}
+
+/** Quick company research: title + meta description of the recruiting company's site (4 s timeout, no storage). */
+export async function companyInfo(raw: unknown): Promise<string> {
+  let u: URL;
+  try {
+    u = new URL(/^https?:\/\//i.test(String(raw || "")) ? String(raw) : "https://" + String(raw || ""));
+  } catch {
+    return "";
+  }
+  if (!/^https?:$/.test(u.protocol) || !/\./.test(u.hostname)) return "";
+  const host = u.hostname.replace(/^www\./, "");
+  try {
+    const r = await fetch(u.toString(), { signal: AbortSignal.timeout(4000), headers: { "user-agent": "Mozilla/5.0 (compatible; AI-Coach-Entretien/1.0)", accept: "text/html" } });
+    const h = (await r.text()).slice(0, 300000);
+    const pick = (re: RegExp) => (h.match(re) || [])[1] || "";
+    const title = pick(/<title[^>]*>([^<]{1,160})/i);
+    const desc = pick(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']{1,300})/i) || pick(/<meta[^>]+property=["']og:description["'][^>]*content=["']([^"']{1,300})/i);
+    const dec = (t: string) => t.replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, "&").replace(/&quot;|&#039;/g, "").replace(/\s+/g, " ").trim();
+    return clean(`${host} : ${dec(title)} ${dec(desc)}`, 300) || host;
+  } catch {
+    return clean(host, 80);
+  }
+}
+
+export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes = 30, info = "") {
   const cap = Math.max(1, Math.min(Number(capMinutes) || 30, 30));
   const dur = Math.max(1, Math.min(Number(wizard.duration_minutes) || cap, cap, 30));
   const seniority = ["manager", "head", "director", "c-level", "board"].includes(wizard.seniority) ? wizard.seniority : "director";
@@ -27,6 +56,10 @@ export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes =
     covered: clean(prior.covered, 300) || "rien pour l'instant",
     next: clean(prior.next, 300) || "l'accueil et l'agenda",
     support_email: clean(env.SUPPORT_EMAIL || "l'adresse de support de la plateforme", 80),
+    interview_language: LANGS[interviewLang(wizard)],
+    company_url: (() => { try { return clean(new URL(/^https?:\/\//i.test(wizard.company_url || "") ? wizard.company_url : "https://" + (wizard.company_url || "")).hostname.replace(/^www\./, ""), 80); } catch { return "non fournie"; } })(),
+    company_info: info || "non fournie",
+    job_description: clean(wizard.job_description, 3000) || "non fournie",
   };
 }
 
@@ -97,7 +130,7 @@ export async function handleSession(req: Request, env: Env): Promise<Response> {
   const payload: Record<string, unknown> = {
     mode: "FULL",
     avatar_id: env.AVATAR_ID || DEFAULT_AVATAR,
-    voice_agent: { id: agent, language: "fr", dynamic_variables: frVars(env, b.wizard || {}, prior, grantMin) },
+    voice_agent: { id: agent, language: interviewLang(b.wizard || {}), dynamic_variables: frVars(env, b.wizard || {}, prior, grantMin, await companyInfo(b.wizard?.company_url)) },
     max_session_duration: grant,
   };
   if (typeof prior.prev_session_id === "string" && /^[A-Za-z0-9-]{8,64}$/.test(prior.prev_session_id)) payload.memory = { prev_session_id: prior.prev_session_id };

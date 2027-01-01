@@ -93,7 +93,7 @@
   .li svg { width:18px; height:18px; fill:currentColor; }
   .li span { display:none; } @media (min-width:560px){ .li span { display:inline; } }
 </style>
-<style>.report{grid-column:1/-1;background:#fff;color:#1a1a1a;border-radius:14px;padding:18px 20px;margin-top:14px;text-align:left}.report h3{margin:0 0 8px}.report ul{margin:6px 0 10px 18px}.report .muted{color:#666;font-size:13px}</style>
+<style>.report{grid-column:1/-1;background:#fff;color:#1a1a1a;border-radius:14px;padding:18px 20px;margin-top:14px;text-align:left}.report,#reportBox p,#reportBox li,#reportBox h3{color:#1a1a1a}.report h3{margin:0 0 8px}.report ul{margin:6px 0 10px 18px}.report .muted{color:#666;font-size:13px}</style>
 </head>
 <body class="intro">
 <section class="intro" id="intro" aria-label="Introduction vidéo">
@@ -606,7 +606,7 @@ function showReport(md, masked) {
   const flush = () => { if (ul.length) { html += `<ul>${ul.map((x) => `<li>${fmt(x)}</li>`).join("")}</ul>`; ul = []; } };
   for (const l of lines) {
     const m = l.match(/^[*-]\s+(.*)/);
-    if (m) { if (!ul.length) html += "<p><b>Vos 5 points prioritaires à travailler</b></p>"; ul.push(m[1]); }
+    if (m) { if (!ul.length && !/points prioritaires/i.test(html.slice(-160))) html += "<p><b>Vos 5 points prioritaires à travailler</b></p>"; ul.push(m[1]); }
     else { flush(); html += `<p>${fmt(l)}</p>`; }
   }
   flush();

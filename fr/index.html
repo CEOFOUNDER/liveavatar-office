@@ -36,6 +36,15 @@
   .status { color:var(--muted); font-size:14px; }
   .bar { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:10px; background:#000c; padding:8px; border-radius:999px; z-index:5; }
   .bar button { border-radius:999px; padding:10px 14px; }
+  .wrap { max-width:820px; margin:0 auto; padding:24px 18px 40px; }
+  .wizard .panel { margin:0 auto 30px; }
+  .card { background:var(--card); border:1px solid #ffffff1f; border-radius:16px; padding:22px 24px; }
+  .steps { display:flex; gap:10px; margin:0 0 14px; font-size:13px; color:var(--muted); }
+  .steps b { color:var(--acc); }
+  body.stage .wizard { display:none; }
+  body.stage header { display:none; }
+  body.stage .scene { height:100vh; aspect-ratio:auto; width:100%; }
+  .stagebox { text-align:center; margin-top:14vh; }
   footer { text-align:center; color:var(--muted); font-size:12px; padding:10px 20px 30px; }
 </style>
 </head>
@@ -45,7 +54,7 @@
   <span>Entraînement d'entretien d'embauche pour des rôles de cadres, en français</span>
 </header>
 
-<div class="scene" id="scene">
+<div class="scene" id="scene" hidden>
   <video id="source" playsinline muted hidden></video>
   <canvas id="view" width="640" height="360" aria-label="Avatar IA"></canvas>
   <div class="pill" id="pill" hidden><span class="dot" id="dot"></span><span id="live">Connexion…</span></div>
@@ -53,7 +62,10 @@
   <div class="captions" id="captions" aria-live="polite"></div>
 </div>
 
-<section class="panel" id="panel">
+<div class="wizard">
+<div class="wrap">
+<section class="card panel" id="panel">
+  <div class="steps"><span id="step1"><b>Étape 1</b> · vos données</span><span>→</span><span id="step2">Étape 2 · entretien avec l'avatar</span></div>
   <h2>Préparez votre entretien de cadre</h2>
   <p>30 minutes, à voix haute, avec un recruteur simulé entraîné sur 30 ans d'expérience en finance et direction. Vouvoiement, réalisme, bienveillance. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
   <p><strong>Vos données :</strong> nous ne conservons rien. À la fin, votre entretien est noté sur cinq axes et le bilan part par mail (adresse facultative), puis il est effacé. Sans adresse, aucun bilan n'est produit et rien n'est gardé.</p>
@@ -77,7 +89,7 @@
       <label style="grid-column:1/-1">Recevoir mon bilan par mail (facultatif)<input id="email" type="email" maxlength="120" autocomplete="email" placeholder="claire@exemple.fr"></label>
     </div>
     <div class="actions">
-      <button class="primary" id="startBtn" type="submit">Commencer l'entretien</button>
+      <button class="primary" id="startBtn" type="submit">Valider et accéder à l'avatar</button>
       <span class="status" id="status">Durée : 30 minutes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
     </div>
   </form>
@@ -86,6 +98,19 @@
     <button id="reportBtn" type="button" hidden>Recevoir mon bilan par mail</button>
   </div>
 </section>
+</div>
+</div>
+<div class="wrap stagebox" id="stagebox" hidden>
+  <div class="card">
+    <div class="steps" style="justify-content:center"><span>✓ Vos données sont validées</span><span>→</span><span><b>Étape 2</b> · entretien</span></div>
+    <h2 style="margin:6px 0 4px">Votre recruteur IA est prêt</h2>
+    <p id="stageMsg" style="color:var(--muted)">L'entretien démarre dans quelques secondes. Autorisez le microphone, parlez à voix haute, en français.</p>
+    <div class="actions" style="justify-content:center">
+      <button class="primary" id="enterBtn" type="button" hidden>Entrer dans l'entretien</button>
+      <button id="backBtn" type="button">Modifier mes données</button>
+    </div>
+  </div>
+</div>
 <div id="audioSink" hidden></div>
 <div class="bar" id="bar" hidden>
   <button id="micBtn" aria-pressed="true">Micro activé</button>
@@ -107,7 +132,8 @@ const $ = (id) => document.getElementById(id);
 const scene = $("scene"), canvas = $("view"), ctx = canvas.getContext("2d", { willReadFrequently: true });
 const video = $("source"), captions = $("captions"), panel = $("panel"), form = $("form");
 const startBtn = $("startBtn"), statusEl = $("status"), pill = $("pill"), dot = $("dot"), live = $("live");
-const toastEl = $("toast"), bar = $("bar"), micBtn = $("micBtn"), endBtn = $("endBtn"), audioSink = $("audioSink");
+const sceneEl = scene, stagebox = $("stagebox"), stageMsg = $("stageMsg"), enterBtn = $("enterBtn"), backBtn = $("backBtn"), step2 = $("step2"),
+  toastEl = $("toast"), bar = $("bar"), micBtn = $("micBtn"), endBtn = $("endBtn"), audioSink = $("audioSink");
 
 // ===== background + chroma key (same maths as the office page) =====
 const bg = new Image(); bg.src = "../background.jpg";
@@ -235,32 +261,55 @@ async function chain() {
   if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
   try { await run(leg(prior)); } catch (e) { console.error(e); stop(false); setStatus(e.message || "La reprise a échoué. Recommencez dans quelques minutes."); }
 }
-async function start(e) {
-  e.preventDefault();
+function validateForm() {
+  if (!$("firstName").value.trim()) { $("firstName").focus(); throw new Error("Indiquez votre prénom pour personnaliser l'entretien."); }
+  const email = emailEl.value.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { emailEl.focus(); throw new Error("L'adresse email ne semble pas valide."); }
+}
+function showStage() {
+  document.body.classList.add("stage");
+  stagebox.hidden = false; sceneEl.hidden = true; pill.hidden = true; bar.hidden = true;
+  step2.innerHTML = "<b>Étape 2</b> · entretien avec l'avatar";
+}
+function showWizard() {
+  document.body.classList.remove("stage");
+  stagebox.hidden = true; sceneEl.hidden = true;
+}
+async function enter(e) {
+  if (e) e.preventDefault();
   if (starting) return;
-  starting = true; startBtn.disabled = true;
+  starting = true; enterBtn.hidden = true; backBtn.hidden = true;
   try {
+    validateForm();
+    showStage();
+    stageMsg.textContent = "Connexion à votre recruteur… Autorisez le microphone, parlez à voix haute, en français.";
     setStatus("Demande d'accès au microphone…");
     try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); }
     catch { throw new Error("Le micro est nécessaire pour parler à l'avatar."); }
     setStatus("Démarrage de la session…");
     await run({});
-    panel.hidden = true; pill.hidden = false; bar.hidden = false;
+    stagebox.hidden = true; sceneEl.hidden = false; pill.hidden = false; bar.hidden = false;
+    step2.innerHTML = "<b>●</b> entretien en cours";
     showCaption("Connexion…");
   } catch (err) {
     console.error(err); await stopSession();
     if (micTrack) { micTrack.stop(); micTrack = null; }
     if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
     setStatus(err.message || "Une erreur est survenue. Réessayez.");
-  } finally { starting = false; startBtn.disabled = false; }
+    if (document.body.classList.contains("stage")) { // data was fine, only the connection failed: offer to retry
+      stageMsg.textContent = err.message || "Une erreur est survenue.";
+      enterBtn.textContent = "Réessayer"; enterBtn.hidden = false; backBtn.hidden = false;
+    } else showWizard();
+  } finally { starting = false; }
 }
+backBtn.addEventListener("click", () => { showWizard(); });
 function stop(notify = true) {
   if (notify) stopSession();
   clearTimeout(chainTimer);
   if (micTrack) { micTrack.stop(); micTrack = null; }
   if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
   if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
-  pill.hidden = true; bar.hidden = true; panel.hidden = false;
+  pill.hidden = true; bar.hidden = true; panel.hidden = false; sceneEl.hidden = true; showWizard();
   captions.classList.remove("show"); captions.textContent = "";
   sessionIds = []; setStatus("Entretien terminé. Vous pouvez recommencer quand vous voulez.");
   if (notify) finishReport();
@@ -293,7 +342,8 @@ async function toggleMic() {
   if (!micTrack) return;
   if (micTrack.isMuted) { await micTrack.unmute(); setMic(true); } else { await micTrack.mute(); setMic(false); }
 }
-form.addEventListener("submit", start);
+form.addEventListener("submit", enter);
+enterBtn.addEventListener("click", enter);
 endBtn.addEventListener("click", () => stop(true));
 micBtn.addEventListener("click", toggleMic);
 window.addEventListener("pagehide", () => {

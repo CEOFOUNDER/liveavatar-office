@@ -93,6 +93,7 @@
   .li svg { width:18px; height:18px; fill:currentColor; }
   .li span { display:none; } @media (min-width:560px){ .li span { display:inline; } }
 </style>
+<style>.report{grid-column:1/-1;background:#fff;color:#1a1a1a;border-radius:14px;padding:18px 20px;margin-top:14px;text-align:left}.report h3{margin:0 0 8px}.report ul{margin:6px 0 10px 18px}.report .muted{color:#666;font-size:13px}</style>
 </head>
 <body class="intro">
 <section class="intro" id="intro" aria-label="Introduction vidéo">
@@ -573,6 +574,7 @@ function stop(notify = true) {
   try { canvas.width = 1; canvas.height = 1; } catch {}
   pill.hidden = true; bar.hidden = true; panel.hidden = false; sceneEl.hidden = true; offerEl.hidden = !notify; showWizard();
   captions.classList.remove("show"); captions.textContent = "";
+  { const b = $("reportBox"); if (b) { b.hidden = true; b.innerHTML = ""; } }
   const em = $("email").value.trim();
   // Local estimate first (same time origin as the countdown), then the server's settled balance.
   if (remainingSec != null && legStart) remainingSec = Math.max(0, Math.round((remainingSec - (Date.now() - legStart) / 1000) * 10) / 10);
@@ -590,8 +592,26 @@ async function sendReport(tok, w, em) {
     const r = await fetch(`${WORKER}/api/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report_token: tok, wizard: w }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.sent) setStatus(`Entretien terminé. Votre compte rendu a été envoyé à ${masked}. Pensez à vérifier vos spams.${minSummary()} Vous pouvez recommencer quand vous voulez : rien n'a été conservé.`);
-    else setStatus(`Entretien terminé. Le compte rendu n'a pas pu partir (${d.message || "erreur"}).${minSummary()} Recommencez l'entretien quand vous voulez.`);
+    else if (r.ok && d.markdown) { showReport(d.markdown, masked); setStatus(`Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à ${masked} dès que l'envoi sera activé.${minSummary()} Vous pouvez recommencer quand vous voulez : rien n'a été conservé.`); }
+    else setStatus(`Entretien terminé. Le compte rendu n'a pas pu être rédigé (${d.message || "erreur"}).${minSummary()} Recommencez l'entretien quand vous voulez.`);
   } catch { setStatus(`Entretien terminé. Le compte rendu n'a pas pu partir.${minSummary()} Recommencez l'entretien quand vous voulez.`); }
+}
+function showReport(md, masked) {
+  let box = $("reportBox");
+  if (!box) { box = document.createElement("div"); box.id = "reportBox"; box.className = "card report"; panel.appendChild(box); }
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const lines = md.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  let html = "", ul = [];
+  const flush = () => { if (ul.length) { html += `<ul>${ul.map((x) => `<li>${fmt(x)}</li>`).join("")}</ul>`; ul = []; } };
+  for (const l of lines) {
+    const m = l.match(/^[*-]\s+(.*)/);
+    if (m) { if (!ul.length) html += "<p><b>Vos 5 points prioritaires à travailler</b></p>"; ul.push(m[1]); }
+    else { flush(); html += `<p>${fmt(l)}</p>`; }
+  }
+  flush();
+  box.innerHTML = `<h3>Votre compte rendu</h3>${html}<p class="muted">Adressé à ${esc(masked)}. Entraînement : ce retour n'est pas une décision de recrutement.</p>`;
+  box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 function setMic(on) { micBtn.textContent = on ? "Micro activé" : "Micro coupé"; micBtn.setAttribute("aria-pressed", String(on)); }
 async function toggleMic() {

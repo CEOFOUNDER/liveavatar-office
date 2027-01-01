@@ -46,9 +46,67 @@
   body.stage .scene { height:100vh; aspect-ratio:auto; width:100%; }
   .stagebox { text-align:center; margin-top:14vh; }
   footer { text-align:center; color:var(--muted); font-size:12px; padding:10px 20px 30px; }
+  /* ===== intro video (conversion page) ===== */
+  section.intro { position:fixed; inset:0; z-index:20; background:#000; overflow:hidden; }
+  section.intro video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 30%; }
+  section.intro .shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg, #0e1420aa 0%, #0e142000 25%, #0e1420b3 58%, #0e1420f2 100%); }
+  .introTop { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:16px 20px; }
+  .brand { font-weight:700; } .brand b { color:var(--acc); }
+  .link { background:transparent; border:0; color:var(--muted); padding:8px; text-decoration:underline; text-underline-offset:3px; }
+  .introBottom { position:absolute; z-index:2; left:0; right:0; bottom:0; padding:0 6vw 5vh; max-width:1100px; }
+  .kicker { margin:0 0 8px; color:var(--acc); font-weight:600; font-size:clamp(13px,1.6vw,16px); text-transform:uppercase; letter-spacing:.06em; }
+  .introBottom h2 { margin:0 0 10px; font-size:clamp(26px,4.6vw,54px); line-height:1.06; max-width:20ch; }
+  .introBottom p { margin:0 0 18px; color:#d7e0ee; font-size:clamp(15px,1.8vw,19px); max-width:56ch; }
+  .big { font-size:clamp(16px,1.9vw,20px); padding:15px 26px; box-shadow:0 10px 30px #f2b54440; display:inline-flex; gap:12px; align-items:center; }
+  .big::before { content:""; width:0; height:0; border-left:12px solid #141414; border-top:8px solid transparent; border-bottom:8px solid transparent; }
+  .progress { position:absolute; left:0; right:0; bottom:0; height:3px; background:#ffffff22; } .progress i { display:block; height:100%; width:0; background:var(--acc); }
+  .mute { position:absolute; right:16px; bottom:18px; border-radius:999px; background:#000a; }
+  .collect { position:absolute; z-index:2; left:0; right:0; bottom:0; padding:0 6vw 5vh; }
+  .collect .card { max-width:640px; background:#0e1420ee; border-color:#f2b54466; animation:rise .45s ease-out; }
+  .collect h2 { margin:0 0 6px; font-size:clamp(22px,3vw,32px); }
+  .collect .lead { color:#d7e0ee; margin:0 0 16px; }
+  .collect .grid { grid-template-columns:1fr 1fr; }
+  .collect input { font-size:16px; padding:13px 14px; }
+  .trust { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:13px; margin-top:12px; }
+  .trust span::before { content:"✓ "; color:var(--acc); }
+  .more { margin:14px 0; color:var(--muted); font-size:14px; }
+  .more summary { cursor:pointer; margin-bottom:10px; }
+  .formErr { color:#ff9b8f; font-size:14px; min-height:18px; margin-top:8px; }
+  @keyframes rise { from { transform:translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
+  section.intro { display:none; } body.intro section.intro { display:block; } body.intro .wizard, body.intro footer, body.intro header { display:none; }
+  @media (max-width:620px){ .collect .grid { grid-template-columns:1fr; } .collect { padding-bottom:3vh; } .introBottom p { display:none; } }
 </style>
 </head>
-<body>
+<body class="intro">
+<section class="intro" id="intro" aria-label="Introduction vidéo">
+  <video id="introV" playsinline muted preload="auto" poster="poster.jpg" src="intro.mp4"></video>
+  <div class="shade"></div>
+  <div class="introTop"><span class="brand">AI Coach <b>Entretien Cadre</b></span><button class="link" id="skipBtn" type="button">Passer</button></div>
+  <div class="introBottom" id="introCopy">
+    <p class="kicker">Coach d'entretien de cadre · 30 ans de carrière en finance et direction</p>
+    <h2>Décrochez votre prochain poste de cadre avec un entretien blanc réaliste.</h2>
+    <p>En français, à voix haute, 30 minutes avec un recruteur IA entraîné sur 30 ans d'expérience. À la fin, vous recevez par e-mail un compte rendu détaillé : points forts, axes d'amélioration, réponses modèles.</p>
+    <button class="big primary" id="playBtn" type="button">Activer le son et écouter Gilles</button>
+  </div>
+  <div class="collect" id="collect" hidden>
+    <div class="card">
+      <p class="kicker" style="margin-bottom:6px">Votre compte rendu vous attend</p>
+      <h2>Avant de poursuivre, renseignez votre prénom et votre email</h2>
+      <p class="lead">pour recevoir votre compte rendu d'entretien par e-mail, rédigé à partir de votre entretien avec Gilles.</p>
+      <form id="collectForm">
+        <div class="grid">
+          <label>Prénom<input id="cFirst" maxlength="40" autocomplete="given-name" placeholder="Claire" required></label>
+          <label>Email<input id="cEmail" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="claire@exemple.fr" required></label>
+        </div>
+        <p class="formErr" id="cErr"></p>
+        <div class="actions"><button class="primary big" type="submit" style="border-radius:12px">Démarrer mon entretien</button></div>
+        <div class="trust"><span>Aucune inscription</span><span>Rien n'est conservé</span><span>30 minutes</span></div>
+      </form>
+    </div>
+  </div>
+  <div class="progress" id="introBar" hidden><i id="introFill"></i></div>
+  <button class="mute" id="muteBtn" type="button" hidden>Son activé</button>
+</section>
 <header>
   <h1>AI Coach Entretien Cadre</h1>
   <span>Entraînement d'entretien d'embauche pour des rôles de cadres, en français</span>
@@ -65,13 +123,17 @@
 <div class="wizard">
 <div class="wrap">
 <section class="card panel" id="panel">
-  <div class="steps"><span id="step1"><b>Étape 1</b> · vos données</span><span>→</span><span id="step2">Étape 2 · entretien avec l'avatar</span></div>
-  <h2>Préparez votre entretien de cadre</h2>
-  <p>30 minutes, à voix haute, avec un recruteur simulé entraîné sur 30 ans d'expérience en finance et direction. Vouvoiement, réalisme, bienveillance. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
+  <div class="steps"><span id="step1"><b>Étape 1</b> · vos coordonnées</span><span>→</span><span id="step2">Étape 2 · entretien avec l'avatar</span></div>
+  <h2>Votre compte rendu vous sera envoyé par e-mail</h2>
+  <p>30 minutes, à voix haute, avec un recruteur simulé entraîné sur 30 ans d'expérience en finance et direction. Vouvoiement, réalisme, bienveillance. À la fin, un compte rendu détaillé part à votre adresse email. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
   <p><strong>Vos données :</strong> nous ne conservons rien. Rien à installer, aucune inscription : rien n'est conservé après l'entretien.</p>
   <form id="form">
     <div class="grid">
-      <label>Prénom<input id="firstName" maxlength="40" autocomplete="given-name" placeholder="Claire"></label>
+      <label>Prénom<input id="firstName" maxlength="40" autocomplete="given-name" placeholder="Claire" required></label>
+      <label>Email (compte rendu)<input id="email" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="claire@exemple.fr" required></label>
+    </div>
+    <details class="more"><summary>Affiner mon entretien (facultatif)</summary>
+    <div class="grid">
       <label>Poste visé
         <select id="role">
           <option>Directrice / Directeur financier</option><option>Directeur général / Directrice générale</option>
@@ -84,9 +146,10 @@
         <select id="company"><option>grand groupe</option><option selected>ETI</option><option>PME</option><option>startup / scale-up</option><option>fonds d'investissement</option><option>cabinet de conseil</option></select></label>
       <label>Étape de l'entretien
         <select id="stage"><option value="cabinet_recrutement">Cabinet de recrutement</option><option value="rh">RH</option><option value="manager">Manager (N+1)</option><option value="direction" selected>Direction (DG / présidence)</option><option value="final">Final</option></select></label>
-      <label>Compétences à travailler<input id="skills" maxlength="600" placeholder="pilotage de la clôture; arbitrage d'investissements; comité de direction"></label>
+      <label style="grid-column:1/-1">Compétences à travailler<input id="skills" maxlength="600" placeholder="pilotage de la clôture; arbitrage d'investissements; comité de direction"></label>
       <label style="grid-column:1/-1">Axes à renforcer (facultatif)<input id="weak" maxlength="300" placeholder="résultats chiffrés"></label>
     </div>
+    </details>
     <div class="actions">
       <button class="primary" id="startBtn" type="submit">Valider et accéder à l'avatar</button>
       <span class="status" id="status">Durée : 30 minutes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
@@ -195,9 +258,39 @@ function handleEvent(ev) {
   }
 }
 
+
+// ===== intro video -> collect (prénom, email) =====
+const introV = $("introV"), introCopy = $("introCopy"), collectEl = $("collect"), introBar = $("introBar"), introFill = $("introFill"), muteBtn = $("muteBtn");
+const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
+let introDone = false;
+introV.muted = true; introV.play().catch(() => {});
+introV.addEventListener("timeupdate", () => { if (introV.duration) introFill.style.width = (100 * introV.currentTime / introV.duration) + "%"; if (introV.duration && introV.currentTime >= introV.duration - 0.3) reveal(); });
+introV.addEventListener("ended", reveal);
+function reveal() {
+  if (introDone) return; introDone = true;
+  introCopy.hidden = true; introBar.hidden = true; muteBtn.hidden = true;
+  collectEl.hidden = false;
+  setTimeout(() => $("cFirst").focus({ preventScroll: true }), 50);
+}
+$("playBtn").addEventListener("click", () => { introV.muted = false; introV.currentTime = 0; introCopy.hidden = true; introBar.hidden = false; muteBtn.hidden = false; introV.play().catch(() => {}); });
+$("skipBtn").addEventListener("click", () => { introV.pause(); reveal(); });
+muteBtn.addEventListener("click", () => { introV.muted = !introV.muted; muteBtn.textContent = introV.muted ? "Son coupé" : "Son activé"; });
+$("collectForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const fn = $("cFirst").value.trim(), em = $("cEmail").value.trim();
+  if (!fn) { $("cErr").textContent = "Indiquez votre prénom."; $("cFirst").focus(); return; }
+  if (!EMAIL_RE.test(em)) { $("cErr").textContent = "Indiquez une adresse email valide pour recevoir votre compte rendu."; $("cEmail").focus(); return; }
+  $("cErr").textContent = "";
+  $("firstName").value = fn; $("email").value = em;
+  introV.pause();
+  document.body.classList.remove("intro");
+  window.scrollTo(0, 0);
+  setTimeout(() => startBtn.focus(), 60);
+});
+
 // ===== session =====
 let starting = false, sessionToken = null, room = null, micTrack = null, keepAliveTimer = null;
-let sessionIds = [], startedAt = 0, chainTimer = null;
+let sessionIds = [], startedAt = 0, chainTimer = null, reportToken = null, reportDone = false;
 
 function wizard() {
   return {
@@ -218,10 +311,11 @@ function leg(prior) {
 }
 async function mint(prior) {
   const r = await fetch(`${WORKER}/api/fr/session`, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ wizard: wizard(), prior }) });
+    body: JSON.stringify({ wizard: wizard(), prior, email: $("email").value.trim() }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.session_token) throw new Error(d.message || "Impossible de démarrer la session.");
   sessionIds.push(d.session_id);
+  if (d.report_token) reportToken = d.report_token;
   return d;
 }
 async function run(prior = {}) {
@@ -269,6 +363,7 @@ async function chain() {
 }
 function validateForm() {
   if (!$("firstName").value.trim()) { $("firstName").focus(); throw new Error("Indiquez votre prénom pour personnaliser l'entretien."); }
+  if (!EMAIL_RE.test($("email").value.trim())) { $("email").focus(); throw new Error("Indiquez une adresse email valide pour recevoir votre compte rendu."); }
 }
 function showStage() {
   document.body.classList.add("stage");
@@ -315,7 +410,22 @@ function stop(notify = true) {
   if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
   pill.hidden = true; bar.hidden = true; panel.hidden = false; sceneEl.hidden = true; showWizard();
   captions.classList.remove("show"); captions.textContent = "";
-  sessionIds = []; setStatus("Entretien terminé. Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.");
+  const em = $("email").value.trim();
+  if (notify && reportToken && sessionIds.length && !reportDone) {
+    reportDone = true;
+    const w = wizard(); const tok = reportToken; sessionIds = [];
+    setStatus(`Entretien terminé. Rédaction de votre compte rendu, il arrive par e-mail à ${em.replace(/^(.).*@/, "$1***@")} dans quelques minutes…`);
+    sendReport(tok, w, em);
+  } else { sessionIds = []; setStatus("Entretien terminé. Vous pouvez recommencer quand vous voulez. Rien n'a été conservé."); }
+}
+async function sendReport(tok, w, em) {
+  const masked = em.replace(/^(.).*@/, "$1***@");
+  try {
+    const r = await fetch(`${WORKER}/api/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report_token: tok, wizard: w }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.sent) setStatus(`Entretien terminé. Votre compte rendu a été envoyé à ${masked}. Pensez à vérifier vos spams. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.`);
+    else setStatus(`Entretien terminé. Le compte rendu n'a pas pu partir (${d.message || "erreur"}). Recommencez l'entretien quand vous voulez.`);
+  } catch { setStatus("Entretien terminé. Le compte rendu n'a pas pu partir. Recommencez l'entretien quand vous voulez."); }
 }
 function setMic(on) { micBtn.textContent = on ? "Micro activé" : "Micro coupé"; micBtn.setAttribute("aria-pressed", String(on)); }
 async function toggleMic() {

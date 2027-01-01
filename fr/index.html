@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Coach Entretien Cadre : entraînement d'entretien d'embauche</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --bg:#0e1420; --ink:#eef2f8; --muted:#9fb0c7; --acc:#f2b544; --card:#16203340; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 20px; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header span { color:var(--muted); font-size:13px; }
+  .scene { position:relative; width:min(1280px, 100%); margin:0 auto; aspect-ratio:16/9; background:#000; overflow:hidden; }
+  .scene canvas { width:100%; height:100%; display:block; }
+  .pill { position:absolute; top:12px; left:12px; background:#000a; border-radius:999px; padding:6px 12px; font-size:13px; display:flex; gap:8px; align-items:center; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#f66; } .dot.live { background:#3d6; }
+  .captions { position:absolute; left:6%; right:6%; bottom:14px; text-align:center; font-size:clamp(14px,2vw,20px); line-height:1.35; background:#000a; padding:8px 14px; border-radius:10px; opacity:0; transition:opacity .25s; }
+  .captions.show { opacity:1; }
+  .toast { position:absolute; top:12px; right:12px; background:var(--acc); color:#1a1a1a; padding:8px 12px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .25s; max-width:60%; }
+  .toast.show { opacity:1; }
+  .panel { width:min(760px, 94%); margin:-60px auto 30px; position:relative; background:var(--card); backdrop-filter: blur(6px); border:1px solid #ffffff1f; border-radius:16px; padding:20px 22px; }
+  .panel h2 { margin:0 0 4px; font-size:20px; } .panel p { color:var(--muted); margin:6px 0 14px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:620px){ .grid { grid-template-columns:1fr; } .panel { margin-top:-20px; } }
+  label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); }
+  input, select { background:#0b111c; color:var(--ink); border:1px solid #ffffff26; border-radius:8px; padding:10px; font:inherit; }
+  .check { flex-direction:row; align-items:flex-start; gap:8px; grid-column:1/-1; }
+  .actions { display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap; }
+  button { font:inherit; border-radius:10px; padding:11px 18px; cursor:pointer; border:1px solid #ffffff26; background:#1b2638; color:var(--ink); }
+  button.primary { background:var(--acc); color:#141414; border:0; font-weight:600; }
+  button.end { background:#b3261e; color:#fff; border:0; }
+  button:disabled { opacity:.6; cursor:default; }
+  .status { color:var(--muted); font-size:14px; }
+  .bar { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:10px; background:#000c; padding:8px; border-radius:999px; z-index:5; }
+  .bar button { border-radius:999px; padding:10px 14px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:10px 20px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Coach Entretien Cadre</h1>
+  <span>Entraînement d'entretien d'embauche pour des rôles de cadres, en français</span>
+</header>
+
+<div class="scene" id="scene">
+  <video id="source" playsinline muted hidden></video>
+  <canvas id="view" width="640" height="360" aria-label="Avatar IA"></canvas>
+  <div class="pill" id="pill" hidden><span class="dot" id="dot"></span><span id="live">Connexion…</span></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="captions" id="captions" aria-live="polite"></div>
+</div>
+
+<section class="panel" id="panel">
+  <h2>Préparez votre entretien de cadre</h2>
+  <p>30 minutes, à voix haute, avec un recruteur simulé entraîné sur 30 ans d'expérience en finance et direction. Vouvoiement, réalisme, bienveillance. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
+  <p><strong>Vos données :</strong> nous ne conservons rien. À la fin, votre entretien est noté sur cinq axes et le bilan part par mail (adresse facultative), puis il est effacé. Sans adresse, aucun bilan n'est produit et rien n'est gardé.</p>
+  <form id="form">
+    <div class="grid">
+      <label>Prénom<input id="firstName" maxlength="40" autocomplete="given-name" placeholder="Claire"></label>
+      <label>Poste visé
+        <select id="role">
+          <option>Directrice / Directeur financier</option><option>Directeur général / Directrice générale</option>
+          <option>Directrice / Directeur commercial</option><option>DRH</option><option>Directeur transformation</option>
+          <option>DSI / CTO</option><option>Directeur des opérations</option><option>Directeur industriel</option><option>Autre poste de cadre</option>
+        </select></label>
+      <label>Niveau
+        <select id="seniority"><option value="manager">Manager</option><option value="head">Head of / Directeur adjoint</option><option value="director" selected>Directeur / Directrice</option><option value="c-level">Comité de direction (DG, DAF…)</option><option value="board">Membre du conseil</option></select></label>
+      <label>Type d'entreprise
+        <select id="company"><option>grand groupe</option><option selected>ETI</option><option>PME</option><option>startup / scale-up</option><option>fonds d'investissement</option><option>cabinet de conseil</option></select></label>
+      <label>Étape de l'entretien
+        <select id="stage"><option value="cabinet_recrutement">Cabinet de recrutement</option><option value="rh">RH</option><option value="manager">Manager (N+1)</option><option value="direction" selected>Direction (DG / présidence)</option><option value="final">Final</option></select></label>
+      <label>Compétences à travailler<input id="skills" maxlength="600" placeholder="pilotage de la clôture; arbitrage d'investissements; comité de direction"></label>
+      <label style="grid-column:1/-1">Axes à renforcer (facultatif)<input id="weak" maxlength="300" placeholder="résultats chiffrés"></label>
+      <label style="grid-column:1/-1">Recevoir mon bilan par mail (facultatif)<input id="email" type="email" maxlength="120" autocomplete="email" placeholder="claire@exemple.fr"></label>
+    </div>
+    <div class="actions">
+      <button class="primary" id="startBtn" type="submit">Commencer l'entretien</button>
+      <span class="status" id="status">Durée : 30 minutes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
+    </div>
+  </form>
+  <div id="report" hidden>
+    <p id="reportMsg"></p>
+    <button id="reportBtn" type="button" hidden>Recevoir mon bilan par mail</button>
+  </div>
+</section>
+<div id="audioSink" hidden></div>
+<div class="bar" id="bar" hidden>
+  <button id="micBtn" aria-pressed="true">Micro activé</button>
+  <button class="end" id="endBtn">Terminer</button>
+</div>
+<footer>Entraînement d'entretien. L'avatar est une IA et ne prend aucune décision de recrutement. Aucune question sur l'âge, la famille, l'origine, la santé ou la religion.</footer>
+
+<script type="module">
+import { Room, RoomEvent, Track, createLocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
+
+// ===== configuration =====
+const WORKER = "https://liveavatar-vision.gilles-bonelli.workers.dev"; // your Cloudflare Worker URL (no key in this page)
+const API = "https://api.liveavatar.com";
+const AVATAR_IDENTITY = "heygen";
+const KEEP_ALIVE_MS = 60000;
+const CHAIN_MS = 1080_000; // LiveAvatar caps a session at 1,200 s; continue at 18 min
+const $ = (id) => document.getElementById(id);
+
+const scene = $("scene"), canvas = $("view"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+const video = $("source"), captions = $("captions"), panel = $("panel"), form = $("form");
+const startBtn = $("startBtn"), statusEl = $("status"), pill = $("pill"), dot = $("dot"), live = $("live");
+const toastEl = $("toast"), bar = $("bar"), micBtn = $("micBtn"), endBtn = $("endBtn"), audioSink = $("audioSink");
+
+// ===== background + chroma key (same maths as the office page) =====
+const bg = new Image(); bg.src = "../background.jpg";
+const keyCanvas = document.createElement("canvas"), keyCtx = keyCanvas.getContext("2d", { willReadFrequently: true });
+const KEY_FROM = 106, KEY_RANGE = 25, KEY_MAX_W = window.innerWidth < 900 ? 854 : 1280;
+function keyFrame() {
+  canvas.width = KEY_MAX_W; canvas.height = Math.round(KEY_MAX_W * 9 / 16);
+  const w = Math.min(KEY_MAX_W, video.videoWidth || 0), h = video.videoHeight || 0;
+  if (w > 1 && h > 1 && video.readyState >= 2) { // never key a black frame while connecting
+    const kh = Math.round(w * 9 / 16);
+    keyCanvas.width = w; keyCanvas.height = h;
+    keyCtx.drawImage(video, 0, 0, w, h);
+    const frame = keyCtx.getImageData(0, 0, w, h), px = frame.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i], g = px[i + 1], b = px[i + 2];
+      const n = 0.5 * r - g + 0.5 * b + 127.5;
+      const cap = (r + b) / 2 + 1;
+      if (g > cap && n < 127.5) px[i + 1] = cap;
+      let a = Math.max(0, Math.min(1, (KEY_FROM - n) / KEY_RANGE));
+      const protect = Math.max(0, Math.min(1, (b - g + 38.25) / 63.75));
+      px[i + 3] = Math.round(px[i + 3] * a * (1 - protect));
+    }
+    keyCtx.putImageData(frame, 0, 0);
+  }
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (bg.complete && bg.naturalWidth) {
+    const s = Math.max(canvas.width / bg.naturalWidth, canvas.height / bg.naturalHeight);
+    const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
+    ctx.drawImage(bg, (canvas.width - bw) / 2, (canvas.height - bh) / 2, bw, bh);
+  }
+  if (keyCanvas.width > 1) ctx.drawImage(keyCanvas, 0, 0, canvas.width, canvas.height);
+  requestAnimationFrame(keyFrame);
+}
+requestAnimationFrame(keyFrame);
+
+// ===== small UI helpers =====
+let toastTimer;
+function toast(t, ms = 3500) { toastEl.textContent = t; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms); }
+function setStatus(t) { statusEl.textContent = t; }
+function setLive(t, on) { live.textContent = t; dot.classList.toggle("live", !!on); }
+let capTimer, buf = "";
+function showCaption(t) { if (!t) return; captions.textContent = t; captions.classList.add("show"); clearTimeout(capTimer); capTimer = setTimeout(() => captions.classList.remove("show"), 6000); }
+function handleEvent(ev) {
+  switch (ev.event_type) {
+    case "avatar.speak_started": buf = ""; break;
+    case "avatar.transcription.chunk": buf += ev.text; showCaption(buf.trim()); break;
+    case "avatar.transcription": buf = ""; showCaption(ev.text); break;
+    case "user.transcription.chunk": showCaption(ev.text); break;
+    case "user.transcription": showCaption(ev.text); break;
+    case "session.stopped": stop(false); break;
+  }
+}
+
+// ===== session =====
+let starting = false, sessionToken = null, room = null, micTrack = null, keepAliveTimer = null;
+let sessionIds = [], startedAt = 0, chainTimer = null, reportToken = null;
+const reportBox = $("report"), reportMsg = $("reportMsg"), reportBtn = $("reportBtn"), emailEl = $("email");
+
+function wizard() {
+  return {
+    first_name: $("firstName").value.trim(), role: $("role").value, seniority: $("seniority").value,
+    company_type: $("company").value, interview_stage: $("stage").value, skills: $("skills").value.trim(),
+    weak_areas: $("weak").value.trim(), duration_minutes: 30, consent_recording: false,
+  };
+}
+// What has been covered so far, by elapsed time: used for the 18-minute continuation.
+const PLAN = [[0, "rien pour l'instant", "l'accueil et l'agenda"], [5, "accueil, présentation du parcours", "les questions comportementales"],
+  [15, "présentation et questions comportementales", "l'expertise du métier et le cas"], [22, "expertise du métier et le cas", "vos questions et la conclusion"]];
+function leg(prior) {
+  if (!prior.prev_session_id) return prior;
+  const mins = Math.round((Date.now() - startedAt) / 60000);
+  let p = PLAN[0]; for (const x of PLAN) if (mins >= x[0]) p = x;
+  return { ...prior, covered: p[1], next: p[2], time_remaining_minutes: String(Math.max(1, 30 - mins)),
+    prior_notes: `Reprise après 18 minutes. Traité : ${p[1]}.` };
+}
+async function mint(prior) {
+  const r = await fetch(`${WORKER}/fr/session`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ wizard: wizard(), prior }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.session_token) throw new Error(d.message || "Impossible de démarrer la session.");
+  sessionIds.push(d.session_id);
+  if (d.report_token) reportToken = d.report_token;
+  return d;
+}
+async function run(prior = {}) {
+  const d = await mint(prior);
+  sessionToken = d.session_token;
+  const s = await fetch(`${API}/v1/sessions/start`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` } });
+  const sj = await s.json();
+  if (!sj.data?.livekit_url) throw new Error(sj.message || "Démarrage impossible.");
+  room = new Room();
+  room.on(RoomEvent.TrackSubscribed, (track, _p, participant) => {
+    if (participant === room.localParticipant) return;
+    if (track.kind === Track.Kind.Video) { track.attach(video); video.play().catch(() => {}); }
+    else if (track.kind === Track.Kind.Audio) audioSink.appendChild(track.attach());
+  });
+  room.on(RoomEvent.TrackUnsubscribed, (t) => t.detach());
+  room.on(RoomEvent.DataReceived, (payload, _p, _k, topic) => { if (topic === "agent-response") { try { handleEvent(JSON.parse(new TextDecoder().decode(payload))); } catch {} } });
+  room.on(RoomEvent.Disconnected, () => stop(false));
+  room.on(RoomEvent.Connected, () => setLive("En direct", true));
+  room.on(RoomEvent.Reconnecting, () => setLive("Reconnexion…", false));
+  room.on(RoomEvent.Reconnected, () => setLive("En direct", true));
+  setLive("Connexion…", false);
+  await room.connect(sj.data.livekit_url, sj.data.livekit_client_token);
+  micTrack = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
+  await room.localParticipant.publishTrack(micTrack);
+  setMic(true);
+  clearInterval(keepAliveTimer);
+  keepAliveTimer = setInterval(() => { if (sessionToken) fetch(`${API}/v1/sessions/keep-alive`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` } }).catch(() => {}); }, KEEP_ALIVE_MS);
+  if (!prior.prev_session_id) startedAt = Date.now();
+  clearTimeout(chainTimer);
+  chainTimer = setTimeout(chain, Math.max(1000, CHAIN_MS - (Date.now() - startedAt)));
+}
+async function stopSession() {
+  clearInterval(keepAliveTimer);
+  const t = sessionToken; sessionToken = null;
+  if (t) { try { await fetch(`${API}/v1/sessions/stop`, { method: "POST", headers: { Authorization: `Bearer ${t}` } }); } catch {} }
+}
+async function chain() {
+  toast("Nous reprenons l'entretien en quelques secondes…", 6000);
+  setLive("Reprise…", false);
+  const prior = { prev_session_id: sessionIds.at(-1), report_ids: sessionIds.slice(0, -1) };
+  await stopSession();
+  if (micTrack) { micTrack.stop(); micTrack = null; }
+  if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
+  try { await run(leg(prior)); } catch (e) { console.error(e); stop(false); setStatus(e.message || "La reprise a échoué. Recommencez dans quelques minutes."); }
+}
+async function start(e) {
+  e.preventDefault();
+  if (starting) return;
+  starting = true; startBtn.disabled = true;
+  try {
+    setStatus("Demande d'accès au microphone…");
+    try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); }
+    catch { throw new Error("Le micro est nécessaire pour parler à l'avatar."); }
+    setStatus("Démarrage de la session…");
+    await run({});
+    panel.hidden = true; pill.hidden = false; bar.hidden = false;
+    showCaption("Connexion…");
+  } catch (err) {
+    console.error(err); await stopSession();
+    if (micTrack) { micTrack.stop(); micTrack = null; }
+    if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
+    setStatus(err.message || "Une erreur est survenue. Réessayez.");
+  } finally { starting = false; startBtn.disabled = false; }
+}
+function stop(notify = true) {
+  if (notify) stopSession();
+  clearTimeout(chainTimer);
+  if (micTrack) { micTrack.stop(); micTrack = null; }
+  if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
+  if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
+  pill.hidden = true; bar.hidden = true; panel.hidden = false;
+  captions.classList.remove("show"); captions.textContent = "";
+  sessionIds = []; setStatus("Entretien terminé. Vous pouvez recommencer quand vous voulez.");
+  if (notify) finishReport();
+}
+async function sendReport() {
+  const email = emailEl.value.trim();
+  if (!reportToken) { reportMsg.textContent = "Le lien de bilan a expiré : refaites un entretien."; return; }
+  if (!email) { reportMsg.textContent = "Entretien terminé. Rien n'a été conservé. Indiquez votre email ci-dessus puis « Renvoyer mon bilan ». Le bilan est rédigé à la demande, puis effacé."; reportBtn.hidden = false; reportBtn.textContent = "Recevoir mon bilan par mail"; return; }
+  reportBtn.hidden = true; reportMsg.textContent = "Rédaction et envoi de votre bilan en cours… (une minute environ)";
+  try {
+    const r = await fetch(`${WORKER}/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ report_token: reportToken, wizard: { first_name: $("firstName").value.trim(), role: $("role").value, interview_stage: $("stage").value } }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.message || "L'envoi a échoué.");
+    reportMsg.textContent = `Bilan envoyé à ${d.email || email}. Vérifiez vos spams. Rien n'a été conservé de notre côté.`;
+    reportToken = null;
+  } catch (e) {
+    reportMsg.textContent = (e.message || "L'envoi a échoué.") + " Vous pouvez réessayer.";
+    reportBtn.hidden = false; reportBtn.textContent = "Réessayer l'envoi du bilan";
+  }
+}
+function finishReport() {
+  reportBox.hidden = false;
+  if (!reportToken) { reportBox.hidden = true; return; }
+  sendReport();
+}
+reportBtn.addEventListener("click", sendReport);
+function setMic(on) { micBtn.textContent = on ? "Micro activé" : "Micro coupé"; micBtn.setAttribute("aria-pressed", String(on)); }
+async function toggleMic() {
+  if (!micTrack) return;
+  if (micTrack.isMuted) { await micTrack.unmute(); setMic(true); } else { await micTrack.mute(); setMic(false); }
+}
+form.addEventListener("submit", start);
+endBtn.addEventListener("click", () => stop(true));
+micBtn.addEventListener("click", toggleMic);
+window.addEventListener("pagehide", () => {
+  if (sessionToken) fetch(`${API}/v1/sessions/stop`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` }, keepalive: true }).catch(() => {});
+});
+</script>
+</body>
+</html>

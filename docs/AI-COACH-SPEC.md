@@ -1,0 +1,368 @@
+# AI Coach Entretien Cadre — Functional Specification
+
+_Version 4.2 — 1 January 2027. 4.2 GitHub-only hosting: the backend is a Cloudflare Worker whose source lives in the repository and which is deployed from GitHub (Actions or Cloudflare Workers Builds), D1 storage, admin token derived inside the Worker; end-to-end test with a simulated mic (section 12B). 4.1 3.1 direct + affiliate channels (7A); 3.2 all prices +70 %, affiliate 50 %; 3.3 partner platform channel (7B); 3.4 three flat B2B plans, cancel anytime, $1,000/month margin floor (Starter €1,790, Pro €1,490, Scale €1,990); 3.5 three months of France exclusivity for Scale; 3.6 direct Personal Membership €149/month (1/10 of Pro), individual flow 2 min free → €149/month, 200 min fair use for 100 % margin after a 50 % partner, partner recommended resale €149/month, partner white-label site (7D); 3.7 no refunds, cancel anytime, for every offer (F16); 3.8 supersedes the B2B plans and white-label model with the zero-admin single formula (7B, Z1–Z6): one price €149/month, 200 min, €0.51/min overage, 50 % paid automatically by Stripe Connect; 3.9 Stripe account type (business vs individual) and data checklist (section 14); 4.0 phase 1 launched without payment: manual minutes control per e-mail, countdown, hard stop (7E); 4.1 one administrator (Gilles), every other account a regular user, admin-only payout details with history (7F). Supersedes the 28–29 December 2026 requirements and architecture notes (old file kept as `requirements_v0_2026-12-29.md`). Status of each requirement: **Done** (live), **Partial** (exists, needs change), **To build**._
+
+## 1. Purpose and users
+
+AI Coach Entretien Cadre is an always-on French-language interview coach for executive roles (« cadres »). The visitor is a manager or executive preparing for a real interview. The coach is an avatar of Gilles Bonelli, FCCA: a HeyGen avatar built from Gilles' real footage presents the offer in a short intro video, and a LiveAvatar real-time avatar, driven by the "Entretien Cadre" persona, runs the practice interview.
+
+Business model: a low-friction paid practice interview (€7.65 / €15.30 / €30.60 for 15 / 30 / 60 minutes, 2-minute free trial) plus an optional detailed report (€83.30) offered at the end of every interview. A free emailed report (top 5 action points) is always sent. Payments are in euros.
+
+LinkedIn project descriptions and public pages must not disclose platforms or anything that would let someone use the service without Gilles (standing rule).
+
+## 2. Live URLs and components
+
+| Component | URL / identifier | Notes |
+|---|---|---|
+| Public page (GitHub Pages) | https://ceofounder.github.io/liveavatar-office/fr/ | Static `fr/index.html` + intro assets, repo `CEOFOUNDER/liveavatar-office`, branch `main` |
+| Original reference page | https://ceofounder.github.io/liveavatar-office/v2/ | 16:9 scene, max 1280 px; used as the quality reference for the live avatar |
+| Session/report backend | Cloudflare Worker `frcoach-api` (`frcoach-api.<subdomain>.workers.dev`) | Source in GitHub `CEOFOUNDER/liveavatar-office/backend/worker`; deployed from GitHub only (section 12). **Code ready, deployment pending** (Cloudflare access). |
+| Storage | Cloudflare D1 `frcoach` | Tables `accounts` (minutes balance per e-mail), `grants` (per-session reservations), `bank_details`, `bank_history`, `daily` (throttle); `backend/worker/schema.sql` + `backend/seed.sql` |
+| Interim backend | https://frcoach-bpjw9exp.manus.space | Express server kept only until the Worker is live; the GitHub page points to it meanwhile (`const WORKER`) |
+| LiveAvatar API | https://api.liveavatar.com/v1 | FULL mode (managed STT + LLM + voice) |
+| LiveAvatar voice agent (persona) | `88861439-8322-4cee-a9ad-cb56c42c84c6` (`FR_CADRES_AGENT`) | Superseded the first agent `3107cd01-…` |
+| LiveAvatar avatar | `ac68b98f-a2e8-45e2-b5a5-0867256b9695` (`AVATAR_ID`) | Gilles' LiveAvatar look |
+| Intro video | `fr/intro11_1080.mp4` (desktop), `fr/intro11_720.mp4` (≤ 820 px), `fr/poster11.jpg` | HeyGen video from Gilles' Drive footage (intro10 script), on a green screen, composited on `background.jpg` |
+| Email | Resend (`RESEND_API_KEY`, `REPORT_FROM`) | Optional: without a key the report is shown on screen instead |
+| Payments | Stripe, **UK personal account (Stripe Link)**, euro payments | **To build**: purchases are credited to the same minutes balance (trial + paid credits) |
+
+## 3. Visitor flow (end to end)
+
+1. **Landing / intro video (Done).** Gilles' HeyGen avatar speaks the approved script on an office background. On-screen texts (approved): kicker « L'avatar de Gilles Bonelli · 30 ans de direction à l'international »; title « Entraînez-vous à votre entretien de cadre avec l'avatar de Gilles Bonelli. »; paragraph on the method and the emailed report. Top right: LinkedIn icon and link to https://www.linkedin.com/in/gilles-bonelli-fcca-7181b12/ and « Passer ». Sound is muted by default; « Activer le son et écouter Gilles » restarts the video with sound. A « Son coupé / Son activé » button is placed away from other controls.
+   Approved intro script (spoken, variant A): (1) « Bonjour, je suis là pour vous aider à réussir votre entretien de cadre. » (2) « Gilles Bonelli accompagne depuis trente ans des dirigeants et des cadres dans leur carrière, à l'international, en conseil, en finance et en intelligence artificielle. » (3) « À l'ère de l'intelligence artificielle, les cadres doivent s'adapter rapidement. » (4) « Je suis son avatar, entraîné sur cette expérience et sur les attentes des recruteurs de comités de direction. Je serai votre recruteur, à toute heure. » (5) « Avant de poursuivre, renseignez votre prénom et votre email afin de recevoir votre compte rendu d'entretien. »
+2. **Collect card (Done).** Shown when the video ends (or after « Passer »): prénom and email, both required, centred layout. The email is the delivery address for the reports and the invoice.
+3. **Page 2 « Affinez votre entretien » (Partial).** Existing: prénom, email, poste visé, niveau (manager → board), type d'entreprise, étape de l'entretien (cabinet de recrutement → final), compétences à travailler, axes à renforcer. Page-2 text (approved 1 January 2027): « Essai gratuit de 2 minutes, à voix haute, avec un avatar entraîné sur 30 ans de carrière de dirigeant, en conseil et en finance, et adapté à votre poste, votre niveau et votre secteur. Votre solde de minutes s'affiche avant de commencer. À la fin, vos 5 points prioritaires partent par e-mail. » To add: interview language, hiring-company URL, job description upload, duration choice with prices, free trial or payment (sections 5–7).
+4. **Stage (Done).** Microphone permission requested first, then the session starts. Connection errors offer « Réessayer » / « Modifier mes données ».
+5. **Live interview (Done for phase 1).** Full-viewport scene; the LiveKit video track is chroma-keyed onto `background.jpg`; countdown top right (2:00 → 0:00, red under 2 min), hard stop at 0:00. To add: persona opening with a proposed objective and consent (section 4).
+6. **End (Done for phase 1).** « Terminer » or 0:00 ends the session, the balance is settled and the real remaining balance is shown. The free top-5 report is emailed (Resend); without a key it is displayed on the page (`#reportBox`). The detailed report offer (on request from Gilles, phase 1) is shown in both cases. Target phase 2: €83.30 checkout for the detailed report (section 8).
+7. **Resume (Done).** LiveAvatar caps sessions at 1,200 s. The page chains at 18 min: stop the session, start a new one with `memory.prev_session_id`, pass the plan state (covered / next / time remaining) as dynamic variables.
+
+## 4. Interview conduct (persona requirements) — To build
+
+- **P1 Short, aligned opening.** At most two sentences, consistent 100 % with the intro video: the avatar is the recruiter (« Je serai votre recruteur »), the interview is adapted to the post, level and sector, and the report arrives by email. No new self-introduction, no company pitch, no different agenda.
+- **P2 Proposed objective first.** The server builds an `objective` from page 2 (post, level, stage, language, company theme, job summary). The avatar states it and asks for agreement (« On y va ? »). A « yes » or silence starts immediately.
+- **P3 Follow the participant.** On a refusal or a change request (topic, level, focus, style), the avatar adjusts, restates the new objective and asks again.
+- **P4 Language.** The interview runs fully in the chosen language (default French), with a scenario matching that language context; reports stay in French with a section on expression in the target language.
+- **P5 Duration.** Default 30 minutes; the avatar paces the questions on `duration_minutes` and announces the conclusion about one minute before the end.
+- **P6 Existing persona rules (Done).** Vouvoiement, never mention age, sex, family, origin, health, religion or any discriminatory data; practice feedback is not a recruitment decision.
+- **P7 Pronunciation (Done).** Restore the original voice. "comment allez vous" is pronounced with the liaison as if written « Comment Tallez Vous » (prompt instruction).
+
+## 5. Page 2 additions
+
+| ID | Requirement | Status |
+|---|---|---|
+| F1 | Interview language selector: Français (default), English, Español, Deutsch | To build |
+| F2 | Hiring-company URL (optional, https only). Server fetches the home page plus 1–2 about/leadership/strategy pages (≤ 2 MB, 5 s timeout, private/local IPs blocked), and returns the company name and **one key theme** relevant to any executive, linked to the other interview data | To build |
+| F3 | Job description upload (PDF, DOCX, TXT, ≤ 5 MB), text extracted in the browser (pdf.js, mammoth.js), ≤ 8,000 characters sent to the server and summarised into missions / responsibilities / expected skills; feeds the questions and the report fit section | To build |
+| F4 | Duration choice 15 / 30 / 60 minutes, with prices | To build |
+| F5 | Free trial (2 minutes, once per email) or payment | To build |
+
+## 6. Pricing (decided 1 January 2027; all prices raised by 70 % at 12:40)
+
+Shown on page 2 (two lines only):
+
+| Item | Price |
+|---|---|
+| Essai (once per email) | Free — 2 min |
+| Entretien 15 minutes | €7.65 |
+| Entretien 30 minutes | €15.30 |
+| Entretien 60 minutes | €30.60 |
+| Compte rendu par email (top 5) | Free after every interview |
+
+Not shown on the page, offered only at the end of the interview: **rapport détaillé €83.30, same price for every duration and for the trial.**
+
+Price history: the first grid (€4.50 / €9 / €18 / €49) was doubled from cost (100 % margin: price = 2 × cost, LiveAvatar FULL mode 2 credits/min, Business rate $0.158/min ≈ €0.149/min, so €0.30/min). All prices were then raised by 70 % (×1.70), and affiliates are paid 50 % of the sale price.
+
+### Duration calculation
+
+The participant pays conversation time. The countdown starts at the avatar's first word and reaches 0:00 at the end; the server allows a 90 s buffer for connection, greeting and closing (not counted).
+
+| Paid duration | Countdown | LiveAvatar `max_session_duration` | Segments on Essential (20 min cap) | LiveAvatar cost | Price | Margin |
+|---|---|---|---|---|---|---|
+| Trial | 2:00 | 120 s, no chaining | 1 | €0.30 | Free | — |
+| 15 min | 15:00 | 990 s | 1 | €2.24 | €7.65 | €5.41 (direct) |
+| 30 min | 30:00 | 1,890 s | 2 (18 + 12 min) | €4.48 | €15.30 | €10.82 (direct) |
+| 60 min | 60:00 | 3,690 s | 4 (18 × 3 + 6 min) | €8.97 | €30.60 | €21.63 (direct) |
+
+On Business (60 min max per session) no chaining is needed. Each chaining adds about 3 s of silence. LiveAvatar plans (1 Jan 2027): Free (10 credits, 2 min max), Essential $99 (1,100 credits, **20 min max**), Business $475 (6,000 credits, 60 min max), Enterprise (down to $0.01/min).
+
+## 7. Payments, credits and access control — To build
+
+| ID | Requirement |
+|---|---|
+| F6 | Stripe (EUR account), Stripe Checkout hosted, card and SEPA; Stripe Tax for VAT. Products: 15 / 30 / 60 min interviews (€7.65 / €15.30 / €30.60) and the €83.30 report |
+| F16 | **No refunds, cancel anytime.** Every offer is sold **without refund** — single sessions, credits, detailed reports, the Personal Membership (7C) and the B2B partner plans (7B). The rule is shown clearly before payment (checkout checkbox « Pas de remboursement. Résiliable à tout moment. ») and in the terms of sale. Subscriptions and memberships stop at the end of the paid period when cancelled; unused minutes of the cancelled period are not refunded or carried over. LiveAvatar cost is incurred as soon as the session starts, which is why refunds are excluded. Stripe dispute handling: respond with the acceptance record (checkbox + timestamp + IP). |
+| F7 | Payment confirmed by a signed Stripe webhook server-side; the browser is never trusted for entitlement. After payment, redirect to the interview with a signed entitlement |
+| F8 | Trial: one per email (hashed), 2-minute session, no chaining |
+| F9 | `/api/fr/session` refuses any session without a valid entitlement; the demo daily cap (`FR_DEMO_DAILY_CAP`) is removed at launch |
+| F10 | Persistence limited to purchases: email, product, minutes, Stripe id, date, minutes used. No interview content is stored (zero retention, standing rule). Purchases are kept for invoicing (10 years) |
+| F11 | Interrupted interview: unused time stays with the participant |
+
+## 7A. Sales channels: direct and affiliate — To build
+
+The service is sold in two ways.
+
+- **Direct.** The visitor arrives at https://ceofounder.github.io/liveavatar-office/fr/ (LinkedIn, posts, search) and pays.
+- **Affiliate.** A partner (career coach, recruitment firm, alumni network, job board, professional community, agency) places the service on its own page — for example a Vercel landing page — as a link or button that carries the partner's code: `https://ceofounder.github.io/liveavatar-office/fr/?ref=LC01`. Every payment attributed to the code pays the partner a percentage, automatically.
+
+| ID | Requirement |
+|---|---|
+| A1 | **Affiliate code.** 4–12 characters, A–Z and 0–9, unique per partner (one partner may hold several codes). Codes are issued by the system after approval; they are never chosen freely by the public |
+| A2 | **Capture.** A `?ref=` parameter on any `/fr/` URL is validated server-side (`GET /api/fr/ref/{code}`) and kept 90 days in the browser. A later valid code replaces an earlier one (last valid click wins). Page 2 shows a discreet line « Offre partenaire · LC01 » with a way to remove it |
+| A3 | **Embedding rule.** Partners link out (new tab) or use a plain button; no iframe. Reason: the session backend locks allowed origins, and opening it to partner domains inside an iframe would expose the API to any page. A partner that must embed is allow-listed explicitly (`PARTNER_ORIGINS`), one by one — open decision |
+| A4 | **Checkout.** The page sends the code with the purchase; the server re-validates it and writes `affiliate_code` into the Stripe session metadata. The browser value alone is never trusted |
+| A5 | **Commission.** One configurable rate, `AFFILIATE_RATE`, default **50 %** of the amount paid excluding VAT, on every paid transaction: the 15 / 30 / 60-minute interviews **and** the €83.30 detailed report (including a report bought later, after the interview). No commission on the free trial. Computed by the server from the Stripe webhook |
+| A6 | **Attribution window.** 90 days from the last visit carrying the code. Commission only on transactions where the code is attached to the payment; no retroactive claims |
+| A7 | **Payouts.** Stripe Connect **Standard** accounts (no Stripe Connect fee): each affiliate onboards through Stripe's hosted form (identity, IBAN) and keeps its own Stripe dashboard; the commission is transferred automatically right after each successful payment, and Stripe pays out to the partner's bank. Gilles never pays manually. Fallback if Connect is unavailable for the account: monthly transfer of the balance shown in the dashboard |
+| A8 | **Affiliate dashboard** (private link per partner): clicks, trials started, paid interviews, reports sold, commission pending / paid, payout history. Aggregated counts and transaction references only — **no candidate data, no emails** |
+| A9 | **Owner dashboard** (private): affiliates and codes, rate, revenue by channel (direct vs affiliate), margin after commission, Stripe fees and LiveAvatar cost per interview |
+| A10 | **Fraud and abuse.** No self-referral (affiliate email = buyer email → commission cancelled). No bidding on Gilles' name with paid ads. Commissions reversed on refund or chargeback. A code can be suspended at any time |
+| A11 | **Transparency.** The partner must disclose its commission on its own page (French consumer rules on affiliation). The public page may carry a short « En partenariat avec LC01 » mention |
+| A12 | **Data.** Two new tables only: `affiliates` (code, name, email, stripe_account_id, rate, status, created_at) and `commissions` (code, stripe_session_id, product, amount_ex_vat, commission, status pending / paid / reversed, created_at). Interview content is still never stored |
+| A13 | **Affiliate sign-up.** Public page `/fr/partenaires`: name, email, audience, website → status « en attente » → Gilles approves → code issued and Stripe onboarding link sent by email. Automatic approval for known audiences can be enabled later |
+| A14 | **Acceptance.** A visitor from a partner page with `?ref=` pays → the commission is recorded and transferred automatically. A visitor without a code → 100 % to Gilles. The code survives page 1 → page 2 → checkout → later report purchase |
+
+### Economics per transaction with a 50 % commission
+
+Stripe fee: 1.5 % + €0.25 per card payment (EEA).
+
+| Product | Price (ex VAT) | Stripe fee | LiveAvatar cost | Affiliate (50 %) | Left after an affiliate sale | Left on a direct sale |
+|---|---|---|---|---|---|---|
+| Interview 15 min | €7.65 | €0.36 | €2.24 | €3.83 | €1.22 | €5.05 |
+| Interview 30 min | €15.30 | €0.48 | €4.48 | €7.65 | €2.69 | €10.34 |
+| Interview 60 min | €30.60 | €0.71 | €8.97 | €15.30 | €5.62 | €20.92 |
+| Detailed report | €83.30 | €1.50 | ≈ €0 | €41.65 | €40.15 | €81.80 |
+
+At a 50 % rate, an affiliate sale keeps about 2 to 3× the LiveAvatar cost on interviews and almost the full report price on reports.
+
+### New endpoints
+
+- `GET /api/fr/ref/{code}` — validates a code and returns the partner display name.
+- `POST /api/fr/affiliate/apply` — sign-up form.
+- `POST /api/fr/stripe-webhook` — extends the payment flow: records the purchase, computes the commission, creates the Stripe transfer.
+- `GET /api/fr/affiliate/dashboard` (signed private link) and `GET /api/fr/admin/dashboard` (owner login).
+
+## 7B. Zero-admin model: one price, one formula — decided 1 January 2027
+
+Decision (1 January 2027): **no partner plans, no invoicing, no usage reports, no white-label hosting, no manual checks.** The three B2B plans, the monthly fee and the partner white-label site (former 7B P1–P20 and 7D) are **superseded**; they are kept in appendix A for reference only. Every seller — Gilles directly or any partner/affiliate — uses the same product and the same price.
+
+### One formula
+
+| Element | Rule |
+|---|---|
+| End-user price | **€149/month**, one product (« Membre »), 2 minutes free to try, cancel anytime, no refunds |
+| Included minutes | **200 minutes/month** (≈ 6 interviews of 30 min) |
+| Above 200 min | **€0.51/minute** (the same as the 30-min session price of €15.30) |
+| Affiliate/partner share | **50 % of every monthly payment, paid automatically by Stripe Connect** the moment the member pays |
+| Gilles keeps | the other 50 %, minus Stripe fees (≈ €2.48): **€72.02 per member per month** |
+| Direct sale | 100 % to Gilles: **€146.51 per member** |
+
+With 200 minutes used, Gilles still keeps €37.96 per member sold by an affiliate (111 % margin). The most minutes that keep 100 % margin on an affiliate sale is 211. Overage only adds margin. About **25 members through affiliates** (or **9 direct members**) reach the $1,000/month floor.
+
+### How the zero-admin flow works
+
+1. **Partner/affiliate signs up** once on a page of Gilles' site: name, email, IBAN → redirected to **Stripe Connect (Standard) onboarding**, where Stripe handles identity checks, payouts, invoices and taxes. Gilles never touches their money or paperwork.
+2. The affiliate gets a link `https://ceofounder.github.io/liveavatar-office/fr/?ref=CODE`. No white-label site, no domain, no hosting.
+3. The visitor pays **one product** (€149/month) on **Gilles' Stripe account**. Stripe automatically transfers **50 %** to the affiliate's account every month the member stays subscribed, and stops when the member cancels.
+4. The affiliate sees their earnings in the **Stripe dashboard**; Gilles sees everything in his **Stripe dashboard** (sales, members, cancellations, transfers). **No Excel, no monthly invoice, no manual usage count.**
+5. Minutes are enforced automatically by the backend against the Stripe subscription (200 min included, overage bought as a one-off payment at €0.51/min).
+
+### What is automated and what is not
+
+| Item | Who does it | Admin for Gilles |
+|---|---|---|
+| Affiliate onboarding, KYC, payouts, invoices | Stripe Connect | None |
+| Member payment, renewal, cancellation, split | Stripe | None |
+| 2-min trial, minutes, overage, report email | Backend (frcoach) | None |
+| End-user VAT (Stripe Tax) | Stripe | None |
+| Monthly result check | Gilles reads the Stripe dashboard | About 5 minutes/month |
+
+### Removed with this decision
+
+- B2B plans Starter / Pro / Scale and their monthly fees and invoicing.
+- Partner usage reports, portals, overdue-fee suspension, DPA/contract administration.
+- White-label partner sites.
+- **France exclusivity 3 months (former P14)** — it cannot be run with zero admin. If a partner insists on exclusivity, it is a one-off side letter handled outside the standard flow; the product itself stays open to every affiliate.
+
+### Requirements
+
+- **Z1.** One product in Stripe: « Membre AI Coach Entretien Cadre », €149/month, recurring; one price for overage: €0.51/min.
+- **Z2.** Checkout with a `ref` code: the member's subscription carries the affiliate's Stripe Connect account as destination and a 50 % application fee. No code → 100 % to Gilles.
+- **Z3.** Affiliate sign-up page → Stripe Connect onboarding link; webhook `account.updated` marks the affiliate active. Only active affiliates receive links that can be used.
+- **Z4.** Webhooks `invoice.paid`, `customer.subscription.updated/deleted` drive minutes and access; no manual step.
+- **Z5.** Backend blocks a session when 200 min are used until overage is paid; countdown visible as before.
+- **Z6.** A monthly summary email (members, revenue, affiliate payouts, margin) is sent to Gilles automatically on the 1st.
+
+**Decision taken:** one price (€149/month, 200 min, €0.51/min overage), one formula (50 % automatic via Stripe Connect), zero admin; all partner plans and the white-label model are superseded.
+
+## 7E. Phase 1 without payment: manual minutes control — Done (backend live 1 January 2027)
+
+Decision (1 January 2027): implement the full visitor flow **without any payment option**, with a minutes control that Gilles sets manually per e-mail; the credit limits the interview duration.
+
+| Element | Rule |
+|---|---|
+| Minutes balance per e-mail | One balance row per e-mail (lower-case) = **free trial (2 min) + purchased credits** (phase 2, Stripe UK personal account). `FR_DEFAULT_MINUTES` = 2 since 1 January 2027. Gilles sets, tops up (+), resets the counter or blocks (0) from the admin page. |
+| Manual control | Admin page at `/api/fr/admin?token=…` on the backend. Token = `ADMIN_TOKEN` if set, otherwise a value derived from the LiveAvatar key (never shown by the server; share the URL only with Gilles). Actions: total credit, add minutes, reset usage, block, note; list of visitors with credit, used, remaining, interviews. |
+| Start rule | `POST /api/fr/session` reserves `min(20 min, remaining)` before calling LiveAvatar; the persona is told the interview lasts that long. Less than 1 minute left → HTTP 403 « Votre solde de minutes est épuisé. Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page). », with the LinkedIn contact link on the page. |
+| Refund | When the session closes (Terminer, countdown end, server-side stop, tab closed via beacon) the page sends the elapsed time; only that is charged, the rest of the reservation is refunded. |
+| Abuse guard | A reservation never closed (crash, closed tab before the beacon) is charged in full after 22 min. Concurrent open reservations are counted as used, so two tabs cannot share the same credit. |
+| Page | First page: « Essai gratuit de 2 minutes. Compte rendu par e-mail. » Once the e-mail is known, page 2 shows « Essai gratuit : X min d'entretien » (trial) or « Votre solde : X min de minutes · entretien de Y min au plus » (paid balance). During the interview a countdown (top right, turns red under 2 min) shows the total credit left; at zero the interview stops automatically and the report is still written and emailed. After the interview the status shows the real balance (« Solde de minutes épuisé. » or « Solde de minutes : X min »), settled by the server. The countdown, the local balance estimate and the minutes debited share **one time origin: the LiveAvatar session start** (`startClock()` sets `legStart` right after `/sessions/start`; the same `legStart` is sent to `/session/close`), so 2:00 on screen = 2 minutes debited. The persona (LiveAvatar context v1.4) runs a short format when the session is 3 minutes or less: welcome question, « Parlez-moi de vous », one targeted follow-up, 20-second conclusion (« votre compte rendu gratuit, vos cinq points prioritaires, arrive par e-mail »). |
+| Costs | €0.1703/min (LiveAvatar FULL, $0.18/min at $1 = €0.946). A 2-minute trial costs about €0.34 per new e-mail; paid minutes are credited after a Stripe payment (100 % margin pricing in section 6). |
+| Report | Free e-mailed report = top 5 action points (140 words max, one concrete action each), written from the LiveAvatar transcript; the page (and the e-mail) offer the detailed report on request from Gilles. Without `RESEND_API_KEY` the report is shown on the page and the status says so. |
+| Transcript | `GET /v1/sessions/{id}/transcript` returns `data.transcript_data[]` with `{role: "user" | "avatar", transcript}` (not `text`); both backends read this shape. |
+| Microphone | The page publishes the mic only after the agent (`liveavatar-agent-<session_id>`) and the avatar (`heygen`) have joined (same order as the official LiveAvatar web SDK); publishing before left the agent deaf. Room uses `adaptiveStream` + `dynacast`. |
+| Payment | Not implemented in phase 1. Sections 6, 7, 7A, 7B, 7C, 14 remain the target design for phase 2 (Stripe **UK personal account**, Stripe Link, euro payments; affiliate). |
+
+## 7F. One administrator, regular users, bank details — Done (backend live 1 January 2027)
+
+Decision (1 January 2027): Gilles is the only administrator; every other account is a regular user; only he can read or change the payout (bank) details.
+
+| Element | Rule |
+|---|---|
+| Administrator | Exactly one: Gilles's own Manus account (project owner). On every sign-in it is kept as `role = admin`. Everyone else who signs in becomes `role = user`. Visitors never need an account for the coach itself. |
+| Admin link | The private link `/api/fr/admin?token=…` (unchanged, section 7E) stays as backup and works without signing in. A signed-in admin account can open the page without the token. |
+| One admin at a time | On the page shown to a non-admin, the holder of the admin link can press « Faire de ce compte l'administrateur »: the signed-in account becomes the only admin and any other admin is demoted. Token + signed-in session both required. |
+| Regular users | Opening the admin page while signed in with another account shows « compte standard » and nothing else. Every admin API (`data`, `set`, `bank`, `accounts`, `me`) returns 403 to them. |
+| Bank details | Fields: account holder, bank, IBAN, BIC, country, currency, VAT status, VAT number, payout rhythm, notes. IBAN is validated (structure, mod-97 check digits, country matches), BIC format checked. Saved only in the database (`fr_bank_details`, one row). **Never in GitHub**, never sent to the browser of a non-admin, never shown to visitors. |
+| History | Every save appends to `fr_bank_history`: date, who (name or « lien administrateur »), method (account or link), masked IBAN. Shown on the page; full IBAN only in the edit form. |
+| Page tabs | Minutes (section 7E) · Coordonnées bancaires · Comptes (read-only list: name, e-mail, role, sign-in method, last sign-in) · Session (who you are, sign out). |
+| Sign-in from the admin page | « Se connecter » uses the app's Manus sign-in and returns to the admin page (return address allow-listed; anything else goes to the home page). |
+| CSRF | Every admin POST requires the `X-FR-CSRF: 1` header. |
+| Worker | The Worker admin (`/api/fr/admin?token=…`, `data`, `set`, `bank`) mirrors 7E/7F on D1. Admin token = `HMAC-SHA256(LIVEAVATAR_API_KEY, "fr-admin-v1")`, computed **inside the Worker** (`crypto.subtle`) when `ADMIN_TOKEN` is not set, so no separate admin secret is needed. The Manus sign-in accounts tab stays on the interim backend only. |
+| Codes | `server/frAccess.ts` (who is admin), `server/frAdmin.ts` (accounts, promote-me, sign out), `server/frBank.ts` (bank details), `server/frAdminPage.ts` (page). Tables `fr_bank_details`, `fr_bank_history` (migration `drizzle/0002`). |
+
+## 8. Reports
+
+| ID | Requirement | Status |
+|---|---|---|
+| F12 | End of interview: free **top 5 action points** (one action sentence each), emailed; the page shows the €83.30 detailed report button | Done (phase 1: emailed or shown on screen; offer shown) |
+| F13 | After payment: **detailed report** emailed to the same address — overall sentence, a Markdown table with 5 notes out of 5 (Clarté et concision; Réalisations chiffrées; Pertinence métier et financière; Posture et communication; Motivation et projet professionnel), three strengths, three improvements each with a model rewrite from a real answer, the most useful question to rework, a closing sentence; 350 words max | Partial |
+| F14 | The detailed report can be requested up to 7 days after the interview. Report token (HMAC-signed) carries session ids + email. **To verify:** LiveAvatar transcript retention; if shorter, the detailed report is prepared at the end and held encrypted until payment | To build |
+| F15 | Email footer: « Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Rien n'a été conservé… » and « Gilles Bonelli, FCCA, AI Coach Entretien Cadre » | Done |
+
+## 9. Live avatar display quality — Done (commit 72d5052)
+
+- **Problem.** The CPU chroma-key path capped the keyed layer at 1280 px and upscaled it to the full-viewport stage (100vw × 100vh), so the live avatar was blurred and compressed compared with the original 16:9 / max-1280 px scene.
+- **Solution.** One-pass WebGL shader: background and video textures, `UNPACK_FLIP_Y_WEBGL`, canvas at the displayed CSS size × device pixel ratio, capped at 1920 × 1080 device px on desktop. Keying unchanged: `n = 0.5r − g + 0.5b + 127.5`, keep n between 92 and 108, despill cap = max(r, b) + 18. 16:9 crop with vertical face bias 0.35; cover-fit in the shader.
+- **Fallback.** Without WebGL, the CPU path runs with `KEY_MAX_W` 1280 (mobile) / 1920 (desktop).
+- **Intro video quality.** HQ encodes of the approved intro: 1080p CRF 19 (≈ 10 MB) and 720p CRF 21 for mobile, chosen with `<source media="(max-width:820px)">`; poster image.
+- **Countdown (Done, commit 95fad44).** Top right, `mm:ss`, warning colour under 2 min, interview stops at 0:00; started at the LiveAvatar session start (same origin as the minutes debited).
+
+## 10. Backend API
+
+### Implemented (Worker `backend/worker/src`)
+
+- `GET /api/fr/allowance?email=` — remaining, limit, used minutes.
+- `GET /api/health`.
+- `POST /api/fr/session` — reserves `min(20 min, balance)` (section 7E); origin lock (`ceofounder.github.io`, `www.`, `*.manus.space`, `*.manus.im`, localhost), per-IP throttle (10/day), daily cap. Body `{wizard, prior, email}`. Builds the LiveAvatar FULL token: `mode: FULL`, `avatar_id`, `voice_agent: {id, language: "fr", dynamic_variables: frVars(...)}`, `max_session_duration: 1200`, `memory.prev_session_id` on resume. Returns `session_id`, `session_token`, `leg`, `report_token` (HMAC, 6 h).
+- `POST /api/fr/session/close` — `{session_id, elapsed_seconds}`: settles the reservation (idempotent, refunds the unused part).
+- `POST /api/fr/report` — reads the LiveAvatar transcripts of the session ids, writes the bilan with the built-in LLM, sends it with Resend (or returns the Markdown if no key). Nothing is written to disk.
+- Dynamic variables (`frVars`): `candidate_first_name, role, seniority, company_type, interview_stage, skills, duration_minutes, weak_areas, consent_recording, time_remaining_minutes, prior_notes, covered, next, support_email`.
+
+### To build
+
+- Dynamic variables: `interview_language`, `objective`, `company_name`, `company_theme`, `job_summary`, `paid_minutes`.
+- `POST /api/fr/research` (company URL), `POST /api/fr/job` (job description summary).
+- `POST /api/fr/checkout` (interview / report / trial), `POST /api/fr/stripe-webhook`, entitlement check inside `/api/fr/session`.
+- Report split: `mode: "top5" | "detailed"`.
+
+### LiveAvatar API notes
+
+- Per-session overrides are accepted only inside `voice_agent` for a `liveavatar_agent`: `language` and `dynamic_variables` (string values ≤ 1000 chars, ≤ 50 entries).
+- `max_session_duration` must be ≤ the subscription tier limit.
+- The persona prompt lives in the stored agent's context; `${var}` placeholders are substituted from `dynamic_variables`. Changing the prompt means updating the context (LiveAvatar dashboard or the update-context API).
+- Alternative: `avatar_persona` (inline voice + context) is mutually exclusive with `voice_agent`.
+
+## 11. Legal — To build
+
+Mentions légales, CGV (consumer, right of withdrawal), RGPD notice (billing data kept 10 years, interview exchanges not kept), VAT via Stripe Tax.
+
+## 12. Deployment — GitHub only
+
+### How it is deployed
+
+- **Page.** GitHub Pages from `CEOFOUNDER/liveavatar-office`, `main`, folder `fr/`. Root `index.html`, `background.jpg` and `v2/` stay untouched. Writes go through `git`/`gh` once the Manus GitHub app has Contents write (since 1 January 2027 17:40 it has: commits `9a320ab`, `95fad44`, `0dd5027`).
+- **Backend.** Cloudflare Worker `frcoach-api` + D1 `frcoach`, source in `backend/worker/`, started from GitHub in one of two equivalent ways:
+  - **A. GitHub Actions** `.github/workflows/deploy-worker.yml`: secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit, D1 Edit, Workers AI Read, Account Settings Read, Workers Routes Edit, Zone Read), `CLOUDFLARE_ACCOUNT_ID`, `LIVEAVATAR_API_KEY`, optional `RESEND_API_KEY`; then Actions → deploy-worker → Run workflow. After the deploy the workflow writes the Worker URL into `fr/index.html` and commits it.
+  - **B. Cloudflare Workers Builds** (secrets stay in Cloudflare): Workers & Pages → frcoach-api → Settings → Builds → Connect to Git → `CEOFOUNDER/liveavatar-office`, root `backend/worker`, build `npm install`, deploy `bash deploy.sh`, Worker secret `LIVEAVATAR_API_KEY`.
+- `backend/worker/deploy.sh` (shared): install, `tsc --noEmit`, create D1 `frcoach` if missing, apply `schema.sql` and `seed.sql` (`INSERT OR IGNORE`), `wrangler deploy`.
+- No API key in the page; no payment in phase 1.
+
+### 12B. End-to-end test (1 January 2027, live GitHub page)
+
+Method: Playwright Chromium with a fake microphone (60 s loop of French TTS as « Claire Martin, DAF »), real LiveAvatar session, 2-minute trial, report read from the page network log.
+
+| Check | Result |
+|---|---|
+| Micro heard by the avatar | Pass: answers in captions and in the LiveAvatar transcript |
+| Mic published only after `heygen` + `liveavatar-agent-<id>` joined | Pass |
+| Countdown | Pass: 2:00 → 0:00, started at session start |
+| Hard stop at 0:00, session closed | Pass |
+| Balance after the trial | Pass: « Solde de minutes épuisé. », close returns 0 min |
+| Next attempt | Pass: HTTP 403, recharge message |
+| Free top-5 report | Pass: 5 concrete points from the transcript (726–753 chars) |
+| Report without Resend key | Pass: shown on the page (`#reportBox`) |
+| Detailed report offer | Pass: visible |
+| JavaScript errors | None (after fixing `keyCanvas`) |
+
+### Lessons learned
+
+| # | Lesson | Rule |
+|---|---|---|
+| L1 | A LinkedIn edit removed the closing `</div>` of `.introTop`; the email card was pushed off-screen | Validate HTML structure (tag balance) before every upload; check the live page after each commit |
+| L2 | GitHub Pages CDN caches `index.html` for about 10 min | Verify with `?x=RANDOM`; compare `raw.githubusercontent.com` against the live file |
+| L3 | The My Browser extension times out (504) | After a timeout, wait 20–30 s and retry; use `git`/`gh` when the app has write access |
+| L4 | The CPU chroma key at 1280 px blurred the full-screen avatar | Key on the GPU at display resolution; test with a green-screen clip at desktop 1920 and mobile 390 @3x before publishing |
+| L5 | The Drive footage of Gilles must not be hosted on other servers | Only the HeyGen output and the composited intro video are published |
+| L6 | HeyGen videos cost about $2 per 30 s (24 h API key) | Script changes must be approved word for word before regenerating |
+| L7 | The synthetic voice mispronounced « comment allez vous » and the first avatar looked flattened | Original voice restored, phonetic instruction in the prompt; test each voice change in a real session |
+| L8 | The LiveAvatar account tier caps session length (1,200 s used today) | Chaining every 18 min with memory; Business plan for continuous 60 min sessions |
+| L9 | Zero-retention design works without a database through HMAC-signed tokens | Keep interview data out of any store; only purchases go into the database |
+| L10 | Transcripts are fetched from LiveAvatar at report time | Check the transcript retention window before promising a 7-day detailed report |
+| L11 | The mic was published before the agent joined, so the agent stayed deaf | Publish the mic only after `heygen` and `liveavatar-agent-<session_id>` have joined (order of the official SDK) |
+| L12 | The countdown started at token mint while the minutes were debited from mic publish (≈ 8 s gap) | One time origin for the countdown, the local estimate and the debit: the LiveAvatar session start |
+| L13 | The backend read `data.transcript` but LiveAvatar returns `data.transcript_data[].transcript`; every report was refused (409) | Test the report against a real session; keep the field names in this spec |
+| L14 | A stale `keyCanvas` reference threw inside `stop()` before the report request, so no report and no offer | Run an ESLint `no-undef` pass on the inline script before publishing; end-to-end test reads the network log |
+| L15 | The Manus GitHub app writes code but not repository secrets (403), and the Manus Cloudflare connector token was not injected into the sandbox env (empty) | Deploy through GitHub Actions or Cloudflare Workers Builds (section 12); never depend on Manus for hosting |
+
+## 13. Implementation order
+
+1. Persona and server (no visual change): prompt aligned with the video, objective/consent, language, company and job variables, duration parameter.
+2. Page 2: language, company URL, job description, duration choice, two-line price grid.
+3. Countdown and conclusion at 0:00.
+4. Stripe EUR, single-use trial, entitlements.
+5. Reports: free top 5, €83.30 detailed.
+6. Publish `fr/index.html` on GitHub and check the live page.
+
+## 14. Prerequisites (owner)
+
+- **Stripe account — business or personal?** The account type must match the entity that signs the invoices and carries the liability.
+  - If Gilles trades through a **UK Ltd**: use (or create) a **Stripe Business account under the Ltd** (country = the country where the Ltd is registered). Never a personal account: payouts would land in Gilles' name, the Ltd could not invoice, and the 50 % affiliate splits would run through personal income.
+  - If Gilles trades as a **solo auto-entrepreneur / entreprise individuelle in France**: a **Stripe Individual (personal) account with a SIRET** is valid and enough. Stripe asks for the legal name, address, SIRET and a bank account in the same name.
+  - **Recommendation:** business account under the company that will invoice (Ltd or EI). An Individual account opened in Gilles' personal name should not be used for a product sold to the public.
+  - The account country cannot be changed later: choose the country of the invoicing entity.
+- **Stripe Connect enabled** (Platform → Connect → Get started), Standard accounts for affiliates (Stripe handles KYC, payouts and tax reports). Cross-border payouts UK → France/EEA are supported.
+- **Currency:** prices presented in EUR; the account's default settlement currency may stay GBP, with EUR enabled in multi-currency balances (EUR checkout works either way). Fees differ by account country (UK: EEA cards 1.5 % + 20p, UK cards 2.5 % + 25p; France: EEA cards 1.5 % + €0.25, rest 2.5 % + €0.25).
+- **Information to give the implementation (through the secure secret store, never pasted in chat):** account ID (`acct_…`, Dashboard → Settings → Account details), account country, account type (Individual / Business) and legal name, Live mode active (yes/no), Connect enabled (yes/no), VAT number if registered, payout IBAN and currency.
+- Secret and webhook signing keys stay in the server secret store; products (`€149/month`, overage `€0.51/min`) are created by the backend on first start or by script.
+- Access to the LiveAvatar persona context to edit the prompt (or the API key already used by the server).
+- LiveAvatar plan choice: Business (continuous 60 min) or Essential (chaining every 18 min).
+
+## 15. Acceptance criteria
+
+- The page shows only the two pricing lines; the detailed report price appears only after the interview.
+- A visitor can complete the flow end to end: collect → page 2 (language, URL, job file, duration) → payment or trial → interview in the chosen language with a countdown top right → free top-5 email → €83.30 offer → detailed email.
+- The live avatar is as sharp as on `v2/` on desktop and mobile.
+- No interview data is stored server-side; only purchase rows exist.
+- No session starts without a valid entitlement or an unused trial.
+- A payment with a partner code pays the partner its commission automatically; without a code, everything goes to Gilles.
+
+## 16. Open decisions
+
+- **Deploy the Worker** (section 12 A or B), then point `fr/index.html` to it; `RESEND_API_KEY` to enable e-mail delivery.
+
+- Voice per language, if one voice cannot render all four languages correctly.
+- Whether the detailed report keeps the same 5-axis rubric in every language.
+- Affiliate rate: 50 % on everything (current); optional €5 bonus per report later.
+- Whether partner iframes are allowed (PARTNER_ORIGINS) or link-out only.
+- Whether affiliate sign-up is auto-approved.

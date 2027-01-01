@@ -26,6 +26,8 @@
   .clock b { font-size:18px; letter-spacing:.02em; } .clock .ic { color:var(--acc); }
   .clock.warn { border-color:#ff6b5e; background:#3a0d0acc; } .clock.warn b { color:#ffb3ab; }
   .minNote { display:block; margin-top:10px; font-size:14px; color:#d7e0ee; }
+  .offer { margin-top:12px !important; padding:10px 14px; border:1px solid #f2b54455; border-radius:10px; color:#d7e0ee !important; }
+  .offer b { color:var(--acc); } .offer a { color:#d7e0ee; }
   .minNote b { color:var(--acc); } .minNote.low b { color:#ff8a7e; }
   .panel { width:min(760px, 94%); margin:-60px auto 30px; position:relative; background:var(--card); backdrop-filter: blur(6px); border:1px solid #ffffff1f; border-radius:16px; padding:20px 22px; }
   .panel h2 { margin:0 0 4px; font-size:20px; } .panel p { color:var(--muted); margin:6px 0 14px; font-size:14px; }
@@ -100,7 +102,7 @@
   <div class="introBottom" id="introCopy">
     <p class="kicker">L'avatar de Gilles Bonelli</p>
     <h2>Entraînez-vous à votre entretien de cadre</h2>
-    <p class="sub">30 minutes à voix haute. Compte rendu par e-mail.</p>
+    <p class="sub">Essai gratuit de 2 minutes. Compte rendu par e-mail.</p>
     <button class="big primary" id="playBtn" type="button">Écouter Gilles</button>
   </div>
   <div class="collect" id="collect" hidden>
@@ -115,7 +117,7 @@
         </div>
         <p class="formErr" id="cErr"></p>
         <div class="actions"><button class="primary big" type="submit" style="border-radius:12px">Démarrer mon entretien</button></div>
-        <div class="trust"><span>Aucune inscription</span><span>Rien n'est conservé</span><span>30 minutes</span></div>
+        <div class="trust"><span>Aucune inscription</span><span>Rien n'est conservé</span><span>Essai gratuit 2 min</span></div>
       </form>
     </div>
   </div>
@@ -133,7 +135,7 @@
   <div class="pill" id="pill" hidden><span class="dot" id="dot"></span><span id="live">Connexion…</span></div>
   <div class="toast" id="toast" role="status"></div>
   <div class="captions" id="captions" aria-live="polite"></div>
-  <div class="clock" id="clock" hidden title="Temps restant"><span class="ic" aria-hidden="true">&#9201;</span><b id="clockT">30:00</b></div>
+  <div class="clock" id="clock" hidden title="Temps restant"><span class="ic" aria-hidden="true">&#9201;</span><b id="clockT">2:00</b></div>
 </div>
 
 <div class="wizard">
@@ -141,7 +143,7 @@
 <section class="card panel" id="panel">
   <div class="steps"><span id="step1"><b>Étape 1</b> · vos coordonnées</span><span>→</span><span id="step2">Étape 2 · entretien avec l'avatar</span></div>
   <h2>Votre compte rendu vous sera envoyé par e-mail</h2>
-  <p>30 minutes, à voix haute, avec un avatar entraîné sur 30 ans de carrière de dirigeant, en conseil et en finance, et adapté à votre poste, votre niveau et votre secteur. Vouvoiement, réalisme, bienveillance. À la fin, un compte rendu détaillé part à votre adresse email. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
+  <p>Essai gratuit de 2 minutes, à voix haute, avec un avatar entraîné sur 30 ans de carrière de dirigeant, en conseil et en finance, et adapté à votre poste, votre niveau et votre secteur. Vouvoiement, réalisme, bienveillance. À la fin, vos 5 points prioritaires à travailler partent à votre adresse email. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
   <p><strong>Vos données :</strong> nous ne conservons rien. Rien à installer, aucune inscription : rien n'est conservé après l'entretien.</p>
   <form id="form">
     <div class="grid">
@@ -168,9 +170,10 @@
     </details>
     <div class="actions">
       <button class="primary" id="startBtn" type="submit">Valider et accéder à l'avatar</button>
-      <span class="status" id="status">Durée : 30 minutes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
+      <span class="status" id="status">Essai gratuit de 2 minutes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
     </div>
     <span class="minNote" id="minNote" hidden></span>
+    <p class="offer" id="offer" hidden>Aller plus loin : le <b>rapport détaillé</b> de votre entretien (notes par axe, réponses réécrites) est disponible sur demande auprès de <a href="https://www.linkedin.com/in/gilles-bonelli-fcca-7181b12/" target="_blank" rel="noopener">Gilles Bonelli</a>.</p>
   </form>
 </section>
 </div>
@@ -203,6 +206,8 @@ const API = "https://api.liveavatar.com";
 const AVATAR_IDENTITY = "heygen";
 const KEEP_ALIVE_MS = 60000;
 const CHAIN_MS = 1080_000; // LiveAvatar caps a session at 1,200 s; continue at 18 min
+const TRIAL_MIN = 2; // free trial per e-mail (server default FR_DEFAULT_MINUTES = 2)
+const RECRUITER_TIMEOUT_MS = 30000; // like the LiveAvatar SDK: agent + avatar must join before the mic
 const $ = (id) => document.getElementById(id);
 
 const scene = $("scene"), canvas = $("view"); let ctx = null;
@@ -354,23 +359,25 @@ $("collectForm").addEventListener("submit", (e) => {
 let starting = false, sessionToken = null, room = null, micTrack = null, keepAliveTimer = null;
 let sessionIds = [], startedAt = 0, chainTimer = null, reportToken = null, reportDone = false;
 // ===== manual minutes control (credit per e-mail, set by the coach's team) =====
-const clockEl = $("clock"), clockT = $("clockT"), minNote = $("minNote"), stageNote = $("stageNote");
+const clockEl = $("clock"), clockT = $("clockT"), minNote = $("minNote"), stageNote = $("stageNote"), offerEl = $("offer");
 let remainingSec = null, endAt = 0, clockTimer = null, legStart = 0, legGrantSec = 0, legClosed = false, ended = false;
 const fmtClock = (s) => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), q = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(q).padStart(2, "0"); };
 const fmtMin = (m) => { const v = Math.round(m * 10) / 10; return (Number.isInteger(v) ? v : v.toFixed(1).replace(".", ",")) + " min"; };
+const EXHAUSTED = "Votre essai gratuit est terminé et vous n'avez plus de minutes disponibles. Pour continuer à vous entraîner, contactez Gilles Bonelli (lien LinkedIn en haut de la page).";
 function showAllowance() {
   if (remainingSec == null) return;
-  const m = remainingSec / 60, low = m < 5;
+  const m = remainingSec / 60, low = m < 5, trial = m <= TRIAL_MIN + 0.5;
   minNote.hidden = false; minNote.classList.toggle("low", low);
-  minNote.innerHTML = m < 1 ? "<b>Plus de minutes disponibles.</b> Pour recharger, contactez Gilles Bonelli (LinkedIn en haut de la page)."
+  minNote.innerHTML = m < 1 ? `<b>Plus de minutes disponibles.</b> Pour continuer à vous entraîner, contactez Gilles Bonelli (lien LinkedIn en haut de la page).`
+    : trial ? `Essai gratuit : <b>${fmtMin(m)}</b> d'entretien avec votre recruteur.`
     : `Minutes disponibles : <b>${fmtMin(m)}</b> · entretien de ${fmtMin(Math.min(30, Math.max(1, Math.floor(m))))} au plus.`;
-  stageNote.hidden = false; stageNote.textContent = m < 1 ? "Plus de minutes disponibles." : `Temps restant de votre crédit : ${fmtMin(m)}.`;
+  stageNote.hidden = false; stageNote.textContent = m < 1 ? "Plus de minutes disponibles." : trial ? `Essai gratuit : ${fmtMin(m)} d'entretien.` : `Temps restant de votre crédit : ${fmtMin(m)}.`;
   updateStatusText();
 }
 function updateStatusText() {
   if (starting || clockTimer) return;
-  const m = remainingSec == null ? 30 : Math.min(30, Math.max(1, Math.floor(remainingSec / 60)));
-  statusEl.textContent = `Durée de l'entretien : ${remainingSec != null && remainingSec / 60 < 1 ? "crédit épuisé" : m + " minutes"}. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.`;
+  const m = remainingSec == null ? TRIAL_MIN : Math.min(30, Math.max(1, Math.floor(remainingSec / 60)));
+  statusEl.textContent = (remainingSec != null && remainingSec / 60 < 1 ? "Crédit épuisé" : m <= TRIAL_MIN ? `Essai gratuit de ${m} minute${m > 1 ? "s" : ""}` : `Durée de l'entretien : ${m} minutes`) + ". Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.";
 }
 async function fetchAllowance() {
   const em = $("email").value.trim();
@@ -416,7 +423,7 @@ function wizard() {
     first_name: $("firstName").value.trim(), role: $("role").value, seniority: $("seniority").value,
     company_type: $("company").value, interview_stage: $("stage").value, skills: $("skills").value.trim(),
     weak_areas: $("weak").value.trim(), consent_recording: false,
-    duration_minutes: remainingSec ? Math.min(30, Math.max(1, Math.round(remainingSec / 60))) : 30,
+    duration_minutes: remainingSec ? Math.min(30, Math.max(1, Math.round(remainingSec / 60))) : TRIAL_MIN,
   };
 }
 // What has been covered so far, by elapsed time: used for the 18-minute continuation.
@@ -451,7 +458,7 @@ async function run(prior = {}) {
   const s = await fetch(`${API}/v1/sessions/start`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` } });
   const sj = await s.json();
   if (!sj.data?.livekit_url) throw new Error(sj.message || "Démarrage impossible.");
-  room = new Room();
+  room = new Room({ adaptiveStream: true, dynacast: true });
   room.on(RoomEvent.TrackSubscribed, (track, _p, participant) => {
     if (participant === room.localParticipant) return;
     if (track.kind === Track.Kind.Video) { track.attach(video); video.play().catch(() => {}); }
@@ -463,10 +470,18 @@ async function run(prior = {}) {
   room.on(RoomEvent.Connected, () => setLive("En direct", true));
   room.on(RoomEvent.Reconnecting, () => setLive("Reconnexion…", false));
   room.on(RoomEvent.Reconnected, () => setLive("En direct", true));
+  room.on(RoomEvent.ParticipantConnected, (p) => console.log("[fr] participant", p.identity));
+  room.on(RoomEvent.ParticipantDisconnected, (p) => console.log("[fr] parti", p.identity));
+  room.on(RoomEvent.TrackPublished, (pub, p) => console.log("[fr] piste", pub.kind, pub.source, p.identity));
   setLive("Connexion…", false);
   await room.connect(sj.data.livekit_url, sj.data.livekit_client_token);
+  // The LiveAvatar SDK publishes the mic only once the agent and the avatar have joined; publishing earlier leaves the agent deaf.
+  setStatus("Connexion de votre recruteur…");
+  await waitForRecruiter(d.session_id);
+  if (ended) throw new Error("Session interrompue.");
   micTrack = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
   await room.localParticipant.publishTrack(micTrack);
+  console.log("[fr] micro publié", micTrack.mediaStreamTrack.label, micTrack.mediaStreamTrack.enabled);
   setMic(true);
   clearInterval(keepAliveTimer);
   keepAliveTimer = setInterval(() => { if (sessionToken) fetch(`${API}/v1/sessions/keep-alive`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` } }).catch(() => {}); }, KEEP_ALIVE_MS);
@@ -476,6 +491,17 @@ async function run(prior = {}) {
   // Continue at 18 min only when the credit allows it; otherwise the countdown ends the interview.
   if (legGrantSec >= CHAIN_MS / 1000 + 30) chainTimer = setTimeout(chain, CHAIN_MS);
   else chainTimer = null;
+}
+function waitForRecruiter(sessionId) {
+  const required = new Set(["heygen", `liveavatar-agent-${sessionId}`]);
+  for (const p of room.remoteParticipants.values()) required.delete(p.identity);
+  if (!required.size) return Promise.resolve();
+  return new Promise((resolve) => {
+    const finish = (why) => { clearTimeout(to); room?.off(RoomEvent.ParticipantConnected, onJoined); if (why) console.warn("[fr] recruteur:", why); resolve(); };
+    const onJoined = (p) => { required.delete(p.identity); if (!required.size) finish(); };
+    const to = setTimeout(() => finish("participants manquants " + [...required].join(", ")), RECRUITER_TIMEOUT_MS);
+    room.on(RoomEvent.ParticipantConnected, onJoined);
+  });
 }
 async function stopSession() {
   clearInterval(keepAliveTimer);
@@ -508,11 +534,11 @@ function showWizard() {
 async function enter(e) {
   if (e) e.preventDefault();
   if (starting) return;
-  starting = true; ended = false; enterBtn.hidden = true; backBtn.hidden = true;
+  starting = true; ended = false; enterBtn.hidden = true; backBtn.hidden = true; offerEl.hidden = true;
   try {
     validateForm();
     const left = await fetchAllowance();
-    if (left != null && left < 60) throw new Error("Votre crédit de minutes est épuisé. Pour en obtenir davantage, contactez Gilles Bonelli (lien LinkedIn en haut de la page).");
+    if (left != null && left < 60) throw new Error(EXHAUSTED);
     showStage();
     stageMsg.textContent = "Connexion à votre recruteur… Autorisez le microphone, parlez à voix haute, en français.";
     setStatus("Demande d'accès au microphone…");
@@ -545,7 +571,7 @@ function stop(notify = true) {
   if (micTrack) { micTrack.stop(); micTrack = null; }
   if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
   if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
-  pill.hidden = true; bar.hidden = true; panel.hidden = false; sceneEl.hidden = true; showWizard();
+  pill.hidden = true; bar.hidden = true; panel.hidden = false; sceneEl.hidden = true; offerEl.hidden = !notify; showWizard();
   captions.classList.remove("show"); captions.textContent = "";
   const em = $("email").value.trim();
   if (notify && reportToken && sessionIds.length && !reportDone) {

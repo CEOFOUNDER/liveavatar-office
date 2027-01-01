@@ -6,9 +6,14 @@ export interface Env {
   RESEND_API_KEY?: string;
   REPORT_FROM?: string;
   REPORT_MODEL?: string;
+  REPORT_API_URL?: string;
+  REPORT_API_KEY?: string;
+  FR_SESSION_PER_IP?: string;
   REPORT_SECRET?: string;
+  REPORT_REASONING?: string;
   FR_CADRES_AGENT?: string;
   FR_DEFAULT_MINUTES?: string;
+  FR_TRIAL_MINUTES?: string;
   FR_DEMO_DAILY_CAP?: string;
   ADMIN_TOKEN?: string;
   SUPPORT_EMAIL?: string;

@@ -1,0 +1,19 @@
+{
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=1798832722",
+ "email": "gilles.bonelli@gmail.com",
+ "name": "Marc",
+ "out": "/tmp/lvr/backend/worker/e2e/s02_dg_fr",
+ "audio": "/tmp/lvr/backend/worker/e2e/ans_fr_loop.wav",
+ "run_seconds": 115,
+ "mode": "end",
+ "wizard": {
+  "role": "Directeur général / Directrice générale",
+  "seniority": "c-level",
+  "company": "PME",
+  "stage": "cabinet_recrutement",
+  "skills": "vision stratégique; croissance internationale; pilotage de la performance",
+  "weak": "résultats chiffrés",
+  "lang": "fr",
+  "company_url": "https://www.seethenextmove.com"
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=1798832722",
+ "email": "gilles.bonelli@gmail.com",
+ "name": "Sophie",
+ "out": "/tmp/lvr/backend/worker/e2e/s07_transfo_fr_jd",
+ "audio": "/tmp/lvr/backend/worker/e2e/ans_fr_loop.wav",
+ "run_seconds": 115,
+ "mode": "end",
+ "wizard": {
+  "role": "Directeur transformation",
+  "seniority": "head",
+  "company": "cabinet de conseil",
+  "stage": "manager",
+  "skills": "conduite du changement; bénéfices mesurables",
+  "weak": "leadership",
+  "lang": "fr",
+  "jd_text": "Responsable transformation - cabinet de conseil : piloter des programmes de transformation financière chez des clients grands comptes (ERP, IA, organisation finance), encadrer 6 consultants, garantir les bénéfices chiffrés, développer le portefeuille."
+ }
+}

@@ -8,19 +8,39 @@ import { readReportToken } from "./session";
 import { allow } from "./session";
 
 const SYSTEM =
-  "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance. Rédigez en français, vouvoiement, le compte rendu gratuit de cette pratique d'entretien d'embauche : bienveillant, direct et concret. " +
+  "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance. Rédigez en français, vouvoiement (même si l'entretien s'est déroulé dans une autre langue), le compte rendu gratuit de cette pratique d'entretien d'embauche : bienveillant, direct et concret. " +
   "N'évoquez jamais l'âge, le sexe, la famille, l'origine, la santé, la religion ou toute donnée discriminante. Ce n'est pas une décision de recrutement. " +
-  "Format Markdown, 140 mots maximum : 1) une phrase d'ensemble ; 2) « Vos 5 points prioritaires à travailler » : exactement cinq puces, une seule action concrète par puce, chacune s'appuyant sur une vraie réponse du candidat " +
+  "Appuyez-vous sur les questions du recruteur ET les réponses du candidat (lignes « Recruteur : » et « Candidat : »). " +
+  "Format Markdown, 140 mots maximum, aucun titre principal : 1) une phrase d'ensemble ; 2) la ligne « **Vos 5 points prioritaires à travailler** » suivie d'EXACTEMENT cinq lignes commençant par « - », une seule action concrète par ligne, chacune citant entre guillemets un court extrait d'une vraie réponse du candidat " +
   "(si la transcription est courte, complétez avec les réflexes attendus au niveau visé) ; 3) une phrase finale d'encouragement. Pas de notes, pas de tableau, pas d'autres sections.";
 
 export function bilanMessages(wizard: any = {}, transcriptText: string) {
+  const w = wizard || {};
+  const ctx = [
+    w.role && `Poste visé : ${clean(w.role, 80)}`,
+    w.seniority && `Niveau : ${clean(w.seniority, 40)}`,
+    w.company_type && `Type d'entreprise : ${clean(w.company_type, 40)}`,
+    w.interview_stage && `Étape : ${clean(w.interview_stage, 40)}`,
+    w.skills && `Compétences visées : ${clean(w.skills, 300)}`,
+    w.language && `Langue : ${clean(w.language, 10)}`,
+  ].filter(Boolean).join(" · ");
   return [
     { role: "system", content: SYSTEM },
     {
       role: "user",
-      content: `Candidat : ${clean(wizard.first_name, 40) || "candidat"}. Poste visé : ${clean(wizard.role, 80) || "cadre"}. Étape : ${clean(wizard.interview_stage, 40) || "direction"}.\n\nTranscription de l'entretien :\n${transcriptText.slice(0, 14000)}`,
+      content: `Candidat : ${clean(w.first_name, 40) || "candidat"}. ${ctx || "Poste : cadre"}.\n\nÉchanges de l'entretien (chronologiques) :\n${transcriptText.slice(0, 14000)}`,
     },
   ];
+}
+
+/** Counts the priority bullets; the free report must always list exactly five. */
+export function priorityCount(md: string) {
+  const lines = String(md || "").split(/\r?\n/);
+  const i = lines.findIndex((l) => /5 points prioritaires/i.test(l));
+  if (i < 0) return 0;
+  let n = 0;
+  for (const l of lines.slice(i + 1)) { if (/^\s*[-*•]\s+\S/.test(l)) n++; else if (l.trim() && n) break; }
+  return n;
 }
 
 async function transcriptText(env: Env, ids: string[]) {
@@ -39,9 +59,33 @@ async function transcriptText(env: Env, ids: string[]) {
 }
 
 async function writeReport(env: Env, messages: { role: string; content: string }[]) {
+  // Tests: an OpenAI-compatible endpoint (REPORT_API_URL, REPORT_API_KEY, REPORT_MODEL). Production: Workers AI.
+  if (env.REPORT_API_URL) {
+    const r = await fetch(env.REPORT_API_URL.replace(/\/+$/, "") + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.REPORT_API_KEY || ""}` },
+      // Test path only: reasoning models need max_completion_tokens and a low effort, otherwise reasoning eats the output budget.
+      body: JSON.stringify({ model: env.REPORT_MODEL || "gpt-4.1-mini", messages, max_completion_tokens: 1200, temperature: 0.4, reasoning: { effort: env.REPORT_REASONING || "low" } }),
+    });
+    const d: any = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error("report api " + r.status + " " + String(d?.error?.message || d?.message || "").slice(0, 120));
+    return String(d?.choices?.[0]?.message?.content ?? "").trim();
+  }
   const model = env.REPORT_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-  const out: any = await env.AI.run(model as any, { messages, max_tokens: 700, temperature: 0.4 } as any);
+  const out: any = await env.AI.run(model as any, { messages, max_tokens: 900, temperature: 0.4 } as any);
   return String(out?.response ?? out?.choices?.[0]?.message?.content ?? "").trim();
+}
+
+/** Writes the short report; if it does not hold exactly five priorities, asks once more, then keeps the better draft. */
+async function shortReport(env: Env, messages: { role: string; content: string }[]) {
+  const first = await writeReport(env, messages);
+  if (priorityCount(first) === 5) return first;
+  const retry = await writeReport(env, [
+    ...messages,
+    { role: "assistant", content: first },
+    { role: "user", content: "Le compte rendu doit contenir EXACTEMENT cinq lignes commençant par « - » sous « Vos 5 points prioritaires à travailler ». Réécris-le entièrement en respectant ce format, 140 mots maximum, sans titre principal." },
+  ]).catch(() => "");
+  return priorityCount(retry) === 5 || (retry && Math.abs(priorityCount(retry) - 5) < Math.abs(priorityCount(first) - 5)) ? retry : first;
 }
 
 export function bilanHtml(name: string, md: string) {
@@ -83,8 +127,11 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
   if ((await allow(env, clientIp(req), 200, "rep")) === "rate") return json({ code: 429, message: "Trop de demandes aujourd'hui." }, 429);
   try {
     const text = await transcriptText(env, t.s);
-    if (text.length < 40) return json({ code: 409, message: "L'entretien était trop court pour rédiger un compte rendu." }, 409);
-    const md = await writeReport(env, bilanMessages(b.wizard || {}, text));
+    const exchange = typeof b.exchange === "string" ? b.exchange.replace(/\s+\n/g, "\n").trim().slice(0, 14000) : "";
+    // The page's live transcript (recruiter + candidate) is richer than LiveAvatar's (candidate only); keep the best available.
+    const full = exchange.split("\n").length >= 4 ? exchange : [exchange, text].filter(Boolean).join("\n");
+    if (full.replace(/\s/g, "").length < 40) return json({ code: 409, message: "L'entretien était trop court pour rédiger un compte rendu." }, 409);
+    const md = await shortReport(env, bilanMessages(b.wizard || {}, full));
     if (!md) return json({ code: 502, message: "Le compte rendu n'a pas pu être rédigé. Réessayez." }, 502);
     const name = clean(b.wizard?.first_name, 40) || "vous";
     if (!env.RESEND_API_KEY || !t.e) return json({ code: 100, sent: false, markdown: md });
@@ -102,6 +149,6 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
     return json({ code: 100, sent: true, email_id: String(body?.id || ""), markdown: md });
   } catch (e) {
     console.error("[frReport] failed", (e as Error).message);
-    return json({ code: 502, message: "Le compte rendu n'a pas pu être envoyé. Réessayez." }, 502);
+    return json({ code: 502, message: "Le compte rendu n'a pas pu être envoyé. Réessayez.", ...((env as any).FR_DEBUG ? { debug: String((e as Error).message).slice(0, 300) } : {}) }, 502);
   }
 }

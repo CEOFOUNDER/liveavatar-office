@@ -16,7 +16,7 @@ const ALLOWED = [
   /^https:\/\/[\w-]+\.manus\.space$/,
   /^https:\/\/([\w-]+\.)*manus\.im$/,
   /^https:\/\/(www\.)?seethenextmove\.com$/,
-  /^https?:\/\/localhost(:\d+)?$/,
+  /^https?:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
 
 function cors(origin: string): Record<string, string> {

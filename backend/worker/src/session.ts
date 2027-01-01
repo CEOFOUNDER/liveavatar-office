@@ -101,7 +101,7 @@ export async function handleSession(req: Request, env: Env): Promise<Response> {
   const key = env.LIVEAVATAR_API_KEY;
   const agent = env.FR_CADRES_AGENT || DEFAULT_AGENT;
   if (!key) return json({ code: 500, message: "Le coach français n'est pas encore configuré." }, 500);
-  const verdict = await allow(env, clientIp(req), Math.max(0, Number(env.FR_DEMO_DAILY_CAP ?? 50)), "ses");
+  const verdict = await allow(env, clientIp(req), Math.max(0, Number(env.FR_DEMO_DAILY_CAP ?? 50)), "ses", Math.max(1, Number(env.FR_SESSION_PER_IP ?? 10)));
   if (verdict === "cap") return json({ code: 429, message: "Toutes les sessions du jour sont prises. Réessayez demain." }, 429);
   if (verdict === "rate") return json({ code: 429, message: "Trop de tentatives. Réessayez dans quelques minutes." }, 429);
 
@@ -115,7 +115,16 @@ export async function handleSession(req: Request, env: Env): Promise<Response> {
     const r = await reserveMinutes(env, email);
     if (!r.ok)
       return json(
-        { code: 403, remaining_minutes: toMin(r.remaining), message: "Votre solde de minutes est épuisé. Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page)." },
+        {
+          code: 403,
+          remaining_minutes: toMin(r.remaining),
+          trial_done: !!r.trialDone,
+          message: r.trialDone
+            ? "Votre essai gratuit de 2 minutes est terminé (il vous reste moins de 2 min créditées). Pour poursuivre les entraînements, contactez Gilles Bonelli (lien LinkedIn en haut de la page)."
+            : r.remaining > 0
+              ? "Il vous reste moins de 2 minutes : un entretien démarre à partir de 2 min. Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page)."
+              : "Votre solde de minutes est épuisé. Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page).",
+        },
         403,
       );
     grant = r.grant;

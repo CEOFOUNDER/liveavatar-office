@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
+    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
+                                                          ^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'

@@ -1,0 +1,19 @@
+{
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=1798832722",
+ "email": "gilles.bonelli@gmail.com",
+ "name": "Marc",
+ "out": "/tmp/lvr/backend/worker/e2e/s05_cto_de",
+ "audio": "/tmp/lvr/backend/worker/e2e/ans_fr_loop.wav",
+ "run_seconds": 115,
+ "mode": "end",
+ "wizard": {
+  "role": "DSI / CTO",
+  "seniority": "director",
+  "company": "grand groupe",
+  "stage": "direction",
+  "skills": "modernisation du SI; cybersécurité",
+  "weak": "chiffrage du TCO",
+  "lang": "de",
+  "company_url": "https://www.sap.com"
+ }
+}

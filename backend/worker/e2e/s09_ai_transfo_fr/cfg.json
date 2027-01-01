@@ -1,0 +1,20 @@
+{
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=1798832722",
+ "email": "gilles.bonelli@gmail.com",
+ "name": "Claire",
+ "out": "/tmp/lvr/backend/worker/e2e/s09_ai_transfo_fr",
+ "audio": "/tmp/lvr/backend/worker/e2e/ans_fr_loop.wav",
+ "run_seconds": 115,
+ "mode": "end",
+ "wizard": {
+  "role": "Autre poste de cadre",
+  "seniority": "head",
+  "company": "PME",
+  "stage": "direction",
+  "skills": "cas d'usage IA en finance; gouvernance des données",
+  "weak": "gestion du temps",
+  "lang": "fr",
+  "company_url": "https://www.seethenextmove.com",
+  "jd_text": "Responsable Transition IA (poste « Autre ») : cartographier les processus finance, prioriser les cas d'usage IA, piloter la conduite du changement, mesurer le ROI, former les équipes, PME de 250 personnes."
+ }
+}

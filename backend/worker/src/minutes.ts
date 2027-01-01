@@ -12,11 +12,17 @@ import type { Env } from "./util";
 import { clean, cleanEmail, json, csrfOk, toMin, randomHex, nowMs, body, sameText } from "./util";
 
 export const MAX_GRANT_S = 1200; // LiveAvatar caps a session at 20 min
-export const MIN_GRANT_S = 60; // do not start with less than one minute left
+export const MIN_GRANT_S = 120; // an interview needs at least 2 min; a smaller leftover is carried over to the next top-up
 export const STALE_MS = 22 * 60_000;
 
 export function defaultSeconds(env: Env) {
   const v = Number(env.FR_DEFAULT_MINUTES ?? 3);
+  return Number.isFinite(v) && v > 0 ? Math.round(v * 60) : 0;
+}
+
+/** Free part of the creation credit: the trial session(s) cannot use more than this many seconds in total. */
+export function trialSeconds(env: Env) {
+  const v = Number(env.FR_TRIAL_MINUTES ?? 2);
   return Number.isFinite(v) && v > 0 ? Math.round(v * 60) : 0;
 }
 
@@ -60,14 +66,18 @@ export async function reserveMinutes(env: Env, email: string, cap = MAX_GRANT_S)
   await ensureAccount(env, email);
   await settleStale(env, email);
   const reservation = "res-" + randomHex(12);
+  // Accounts still inside the creation credit (never topped up) only get the free part (FR_TRIAL_MINUTES, default 2 of 3 min).
+  const free = `(a.limit_seconds <= ? AND a.used_seconds < ?)`;
+  const capExpr = `MIN(?, CASE WHEN ${free} THEN ? - a.used_seconds ELSE ${MAX_GRANT_S} END, ${LEFT})`;
   await env.DB.prepare(
     `INSERT INTO grants(session_id,email,grant_seconds,used_seconds,created_at)
-     SELECT ?, a.email, MIN(?, ${MAX_GRANT_S}, ${LEFT}), -1, ? FROM accounts a WHERE a.email = ? AND ${LEFT} >= ?`,
-  ).bind(reservation, cap, nowMs(), email, MIN_GRANT_S).run();
+     SELECT ?, email, g, -1, ? FROM (SELECT a.email, ${capExpr} AS g FROM accounts a WHERE a.email = ?) WHERE g >= ?`,
+  ).bind(reservation, nowMs(), cap, defaultSeconds(env), trialSeconds(env), trialSeconds(env), email, MIN_GRANT_S).run();
   const g = await env.DB.prepare("SELECT grant_seconds FROM grants WHERE session_id = ?").bind(reservation).first<{ grant_seconds: number }>();
   const a = await readAccount(env, email);
   const remaining = a ? Math.max(0, a.l - a.u - a.h) : 0;
-  if (!g) return { ok: false as const, remaining, limit: a?.l ?? 0 };
+  const trialDone = !!a && a.l <= defaultSeconds(env) && a.u >= trialSeconds(env);
+  if (!g) return { ok: false as const, remaining, limit: a?.l ?? 0, trialDone };
   return { ok: true as const, grant: g.grant_seconds, remaining, limit: a?.l ?? 0, email, reservation };
 }
 

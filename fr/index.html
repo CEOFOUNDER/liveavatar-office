@@ -320,15 +320,16 @@ let toastTimer;
 function toast(t, ms = 3500) { toastEl.textContent = t; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms); }
 function setStatus(t) { statusEl.textContent = t; }
 function setLive(t, on) { live.textContent = t; dot.classList.toggle("live", !!on); }
-let capTimer, buf = "";
+let capTimer, buf = "", exchange = [];
+function logLine(who, t) { t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length < 2) return; exchange.push(`${who} : ${t}`); if (exchange.length > 120) exchange.splice(0, exchange.length - 120); }
 function showCaption(t) { if (!t) return; captions.textContent = t; captions.classList.add("show"); clearTimeout(capTimer); capTimer = setTimeout(() => captions.classList.remove("show"), 6000); }
 function handleEvent(ev) {
   switch (ev.event_type) {
     case "avatar.speak_started": buf = ""; break;
     case "avatar.transcription.chunk": buf += ev.text; showCaption(buf.trim()); break;
-    case "avatar.transcription": buf = ""; showCaption(ev.text); break;
+    case "avatar.transcription": buf = ""; logLine("Recruteur", ev.text); showCaption(ev.text); break;
     case "user.transcription.chunk": showCaption(ev.text); break;
-    case "user.transcription": showCaption(ev.text); break;
+    case "user.transcription": logLine("Candidat", ev.text); showCaption(ev.text); break;
     case "session.stopped": stop(true); break; // LiveAvatar ended the session (time limit): still send the report
   }
 }
@@ -378,15 +379,18 @@ function showAllowance() {
   const m = remainingSec / 60, low = m < 5, trial = m <= TRIAL_MIN + 0.5;
   minNote.hidden = false; minNote.classList.toggle("low", low);
   minNote.innerHTML = m < 1 ? `<b>Solde de minutes épuisé.</b> Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page).`
-    : trial ? `Essai gratuit : <b>${fmtMin(m)}</b> d'entretien avec votre recruteur.`
-    : `Votre solde : <b>${fmtMin(m)}</b> de minutes · entretien de ${fmtMin(Math.min(30, Math.max(1, Math.floor(m))))} au plus.`;
-  stageNote.hidden = false; stageNote.textContent = m < 1 ? "Solde de minutes épuisé." : trial ? `Essai gratuit : ${fmtMin(m)} d'entretien.` : `Votre solde : ${fmtMin(m)} de minutes.`;
+    : trial ? `Essai gratuit : <b>2 min offertes</b> sur les 3 min créditées à la création du compte${m >= TRIAL_MIN - 0.05 ? "." : ` (il reste ${fmtMin(m)} créditée).`}`
+    : `Votre solde : <b>${fmtMin(m)}</b> minutes · entretien de ${fmtMin(Math.min(30, Math.max(1, Math.floor(m))))} min au plus.`;
+  stageNote.hidden = false; stageNote.textContent = m < 1 ? "Solde de minutes épuisé." : trial ? `Essai gratuit : 2 min offertes sur 3 min créditées.` : `Votre solde : ${fmtMin(m)} min.`;
   updateStatusText();
 }
 function updateStatusText() {
   if (starting || clockTimer) return;
-  const m = remainingSec == null ? TRIAL_MIN : Math.min(30, Math.max(1, Math.floor(remainingSec / 60)));
-  statusEl.textContent = (remainingSec != null && remainingSec / 60 < 1 ? "Solde de minutes épuisé" : m <= TRIAL_MIN ? `Essai gratuit de ${m} minute${m > 1 ? "s" : ""}` : `Entretien de ${m} minutes (votre solde)`) + ". Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.";
+  const rem = remainingSec, m = rem == null ? TRIAL_MIN : Math.min(30, Math.max(1, Math.floor(rem / 60)));
+  statusEl.textContent = (rem != null && rem < 60 ? "Solde de minutes épuisé"
+    : rem != null && rem < 120 ? "Essai gratuit terminé (2 min) : il vous reste moins de 2 min créditées"
+    : m <= TRIAL_MIN ? `Essai gratuit de ${m} minute${m > 1 ? "s" : ""}`
+    : `Entretien de ${m} minutes (votre solde)`) + ". Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.";
 }
 async function fetchAllowance() {
   const em = $("email").value.trim();
@@ -555,11 +559,11 @@ function showWizard() {
 async function enter(e) {
   if (e) e.preventDefault();
   if (starting) return;
-  starting = true; ended = false; enterBtn.hidden = true; backBtn.hidden = true; offerEl.hidden = true;
+  starting = true; ended = false; exchange = []; enterBtn.hidden = true; backBtn.hidden = true; offerEl.hidden = true;
   try {
     validateForm();
     const left = await fetchAllowance();
-    if (left != null && left < 60) throw new Error(EXHAUSTED);
+    if (left != null && left < 120) throw new Error(left < 60 ? EXHAUSTED : "Essai gratuit terminé. Il vous reste moins de 2 min créditées (un entretien démarre à partir de 2 min). Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page).");
     showStage();
     stageMsg.textContent = "Connexion à votre recruteur… Autorisez le microphone, parlez à voix haute, en français.";
     setStatus("Demande d'accès au microphone…");
@@ -608,7 +612,8 @@ function stop(notify = true) {
 async function sendReport(tok, w, em) {
   const masked = em.replace(/^(.).*@/, "$1***@");
   try {
-    const r = await fetch(`${WORKER}/api/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report_token: tok, wizard: w }) });
+    const exchangeText = exchange.join("\n").slice(-14000); exchange = [];
+    const r = await fetch(`${WORKER}/api/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report_token: tok, wizard: w, exchange: exchangeText }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.sent) setStatus(`Entretien terminé. Votre compte rendu a été envoyé à ${masked}. Pensez à vérifier vos spams.${minSummary()} Vous pouvez recommencer quand vous voulez : rien n'a été conservé.`);
     else if (r.ok && d.markdown) { showReport(d.markdown, masked); setStatus(`Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à ${masked} dès que l'envoi sera activé.${minSummary()} Vous pouvez recommencer quand vous voulez : rien n'a été conservé.`); }

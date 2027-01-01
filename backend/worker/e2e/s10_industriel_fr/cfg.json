@@ -1,0 +1,17 @@
+{
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=1798832722",
+ "email": "gilles.bonelli@gmail.com",
+ "name": "Sophie",
+ "out": "/tmp/lvr/backend/worker/e2e/s10_industriel_fr",
+ "audio": "/tmp/lvr/backend/worker/e2e/ans_fr_loop.wav",
+ "run_seconds": 115,
+ "mode": "end",
+ "wizard": {
+  "role": "Directeur industriel",
+  "seniority": "director",
+  "company": "grand groupe",
+  "stage": "final",
+  "skills": "performance industrielle; sécurité",
+  "lang": "fr"
+ }
+}

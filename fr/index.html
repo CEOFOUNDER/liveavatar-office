@@ -14,7 +14,7 @@
   header h1 { font-size:18px; margin:0; }
   header span { color:var(--muted); font-size:13px; }
   .scene { position:relative; width:min(1280px, 100%); margin:0 auto; aspect-ratio:16/9; background:#000; overflow:hidden; }
-  .scene canvas { width:100%; height:100%; display:block; }
+  .scene canvas { width:100%; height:100%; display:block; object-fit:cover; }
   .pill { position:absolute; top:12px; left:12px; background:#000a; border-radius:999px; padding:6px 12px; font-size:13px; display:flex; gap:8px; align-items:center; }
   .dot { width:8px; height:8px; border-radius:50%; background:#f66; } .dot.live { background:#3d6; }
   .captions { position:absolute; left:6%; right:6%; bottom:14px; text-align:center; font-size:clamp(14px,2vw,20px); line-height:1.35; background:#000a; padding:8px 14px; border-radius:10px; opacity:0; transition:opacity .25s; }
@@ -56,7 +56,7 @@
 
 <div class="scene" id="scene" hidden>
   <video id="source" playsinline muted hidden></video>
-  <canvas id="view" width="640" height="360" aria-label="Avatar IA"></canvas>
+  <canvas id="view" aria-label="Avatar IA"></canvas>
   <div class="pill" id="pill" hidden><span class="dot" id="dot"></span><span id="live">Connexion…</span></div>
   <div class="toast" id="toast" role="status"></div>
   <div class="captions" id="captions" aria-live="polite"></div>
@@ -136,12 +136,22 @@ const keyCanvas = document.createElement("canvas"), keyCtx = keyCanvas.getContex
 // LiveAvatar green screen: n < KEY_FROM = background, n > KEY_TO = person
 const KEY_FROM = 92, KEY_TO = 108, KEY_MAX_W = window.innerWidth < 900 ? 854 : 1280;
 function keyFrame() {
-  canvas.width = KEY_MAX_W; canvas.height = Math.round(KEY_MAX_W * 9 / 16);
-  const w = Math.min(KEY_MAX_W, video.videoWidth || 0), h = video.videoHeight || 0;
+  // render at the displayed size (device pixels) so the coach stays sharp, and take a centred 16:9 crop so he is never squashed
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.max(640, Math.min(KEY_MAX_W, Math.round((sceneEl.clientWidth || KEY_MAX_W) * dpr)));
+  const ch = Math.round(cw * 9 / 16);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  const vw = video.videoWidth || 0, vh = video.videoHeight || 0;
+  let sw = vw, sh = vh, sx = 0, sy = 0;
+  if (vw > 1 && vh > 1) {
+    if (vw / vh > 16 / 9) { sw = Math.round(vh * 16 / 9); sx = Math.round((vw - sw) / 2); }
+    else { sh = Math.round(vw * 9 / 16); sy = Math.round((vh - sh) * 0.35); } // keep the face
+    const scale = Math.min(1, 1280 / sw);
+    keyCanvas.width = Math.round(sw * scale); keyCanvas.height = Math.round(sh * scale);
+  }
+  const w = keyCanvas.width, h = keyCanvas.height;
   if (w > 1 && h > 1 && video.readyState >= 2) { // never key a black frame while connecting
-    const kh = Math.round(w * 9 / 16);
-    keyCanvas.width = w; keyCanvas.height = h;
-    keyCtx.drawImage(video, 0, 0, w, h);
+    keyCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
     const frame = keyCtx.getImageData(0, 0, w, h), px = frame.data;
     for (let i = 0; i < px.length; i += 4) {
       const r = px[i], g = px[i + 1], b = px[i + 2];
@@ -157,7 +167,7 @@ function keyFrame() {
     const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
     ctx.drawImage(bg, (canvas.width - bw) / 2, (canvas.height - bh) / 2, bw, bh);
   }
-  if (keyCanvas.width > 1) ctx.drawImage(keyCanvas, 0, 0, canvas.width, canvas.height);
+  if (keyCanvas.width > 1 && video.readyState >= 2) ctx.drawImage(keyCanvas, 0, 0, canvas.width, canvas.height);
   requestAnimationFrame(keyFrame);
 }
 requestAnimationFrame(keyFrame);

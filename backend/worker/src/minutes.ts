@@ -1,7 +1,8 @@
 /**
  * Manual minutes control (phase 1: no payment), on Cloudflare D1.
  *
- * Every visitor e-mail gets a free trial (FR_DEFAULT_MINUTES, default 2 min). Gilles tops up paying clients.
+ * Every visitor e-mail gets FR_DEFAULT_MINUTES (default 3 min, 2 of them free) when the account is created. Gilles tops up paying clients.
+ * Deleting an account (admin action `delete`) also deletes its minutes; the next visit recreates it with the creation credit.
  * A session reserves min(20 min, remaining) minutes; unused minutes are refunded when the session closes.
  * A reservation never closed (tab closed, crash) is settled in full after STALE_MS.
  *
@@ -15,7 +16,7 @@ export const MIN_GRANT_S = 60; // do not start with less than one minute left
 export const STALE_MS = 22 * 60_000;
 
 export function defaultSeconds(env: Env) {
-  const v = Number(env.FR_DEFAULT_MINUTES ?? 2);
+  const v = Number(env.FR_DEFAULT_MINUTES ?? 3);
   return Number.isFinite(v) && v > 0 ? Math.round(v * 60) : 0;
 }
 
@@ -174,6 +175,18 @@ export async function handleMinutes(req: Request, env: Env, url: URL, path: stri
     const action = String(b?.action || "set");
     const minutes = Number(b?.minutes);
     if (!email) return json({ code: 400, message: "Adresse email invalide." }, 400);
+    if (action === "delete") {
+      try {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM grants WHERE email = ?").bind(email),
+          env.DB.prepare("DELETE FROM accounts WHERE email = ?").bind(email),
+        ]);
+        return json({ code: 100, email, action, deleted: true });
+      } catch (e) {
+        console.error("[frMinutes] admin delete failed", (e as Error).message);
+        return json({ code: 503, message: "Base indisponible." }, 503);
+      }
+    }
     if (action !== "reset" && (!Number.isFinite(minutes) || Math.abs(minutes) > 100000)) return json({ code: 400, message: "Nombre de minutes invalide." }, 400);
     try {
       await ensureAccount(env, email);

@@ -67,6 +67,15 @@ export function bilanHtml(name: string, md: string) {
 <p style="color:#666;font-size:13px">Gilles Bonelli, FCCA, AI Coach Entretien Cadre</p></body></html>`;
 }
 
+/** Admin only: delivery status of a sent report (Resend GET /emails/{id}). */
+export async function emailStatus(env: Env, id: string) {
+  if (!env.RESEND_API_KEY || !/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ code: 400, message: "Identifiant invalide." }, 400);
+  const r = await fetch(`https://api.resend.com/emails/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` } });
+  const d: any = await r.json().catch(() => ({}));
+  if (!r.ok) return json({ code: 502, message: String(d?.message || "Resend indisponible").slice(0, 200) }, 502);
+  return json({ code: 100, id: d.id, to: d.to, last_event: d.last_event, created_at: d.created_at });
+}
+
 export async function handleReport(req: Request, env: Env): Promise<Response> {
   const b = await body(req);
   const t = await readReportToken(env, String(b.report_token || ""));
@@ -84,11 +93,13 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: env.REPORT_FROM || "Gilles Bonelli <onboarding@resend.dev>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md) }),
     });
+    const body: any = await r.json().catch(() => ({}));
     if (!r.ok) {
-      console.error("[frReport] resend refused", r.status, (await r.text().catch(() => "")).slice(0, 300));
-      return json({ code: 502, message: "Le mail n'a pas pu partir. Réessayez." }, 502);
+      const why = String(body?.message || body?.name || "").slice(0, 200);
+      console.error("[frReport] resend refused", r.status, why);
+      return json({ code: 100, sent: false, markdown: md, email_error: why || "refusé" });
     }
-    return json({ code: 100, sent: true, markdown: md });
+    return json({ code: 100, sent: true, email_id: String(body?.id || ""), markdown: md });
   } catch (e) {
     console.error("[frReport] failed", (e as Error).message);
     return json({ code: 502, message: "Le compte rendu n'a pas pu être envoyé. Réessayez." }, 502);

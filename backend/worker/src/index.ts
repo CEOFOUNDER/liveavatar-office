@@ -1,12 +1,12 @@
 /**
  * AI Coach Entretien Cadre: backend for fr/index.html on GitHub Pages.
  * Deployed from https://github.com/CEOFOUNDER/liveavatar-office (backend/worker) to Cloudflare Workers.
- * Routes: /api/fr/allowance, /api/fr/session, /api/fr/session/close, /api/fr/report, /api/fr/admin[...].
+ * Routes: /api/fr/allowance, /api/fr/session, /api/fr/session/close, /api/fr/report, /api/fr/admin[...], /api/fr/admin/email?id= (Resend status).
  */
 import type { Env } from "./util";
 import { json } from "./util";
 import { handleSession } from "./session";
-import { handleReport } from "./report";
+import { handleReport, emailStatus } from "./report";
 import { handleMinutes, isAdmin } from "./minutes";
 import { handleBank } from "./bank";
 import { adminPage, notAdminPage } from "./adminPage";
@@ -52,6 +52,10 @@ export default {
     try {
       if (path === "/api/fr/session" && req.method === "POST") return wrap(await handleSession(req, env));
       if (path === "/api/fr/report" && req.method === "POST") return wrap(await handleReport(req, env));
+      if (path === "/api/fr/admin/email" && req.method === "GET") {
+        if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
+        return wrap(await emailStatus(env, String(url.searchParams.get("id") || "")));
+      }
       const bank = await handleBank(req, env, url);
       if (bank) return wrap(bank);
       if (path === "/api/fr/admin" && req.method === "GET") {

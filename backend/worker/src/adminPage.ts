@@ -79,6 +79,7 @@ async function loadMinutes(){try{const d=await api("data");if(d.default_minutes!
  mk("+ Ajouter","p",()=>{const v=inp.value;if(v==="")throw new Error("Indiquez des minutes");return api("set",{email:a.email,action:"add",minutes:Number(v)});});
  mk("Remettre à zéro",null,()=>api("set",{email:a.email,action:"reset"}));
  mk("Bloquer (0)","r",()=>api("set",{email:a.email,action:"set",minutes:0}));
+ mk("Supprimer","r",()=>{if(!confirm("Supprimer "+a.email+" et toutes ses minutes ?"))throw new Error("Suppression annulée");return api("set",{email:a.email,action:"delete"});});
  tr.appendChild(td);tb.appendChild(tr);}
 }catch(e){show(e.message);}}
 document.getElementById("add").addEventListener("submit",async(ev)=>{ev.preventDefault();const f=new FormData(ev.target);try{await api("set",{email:f.get("email"),action:"set",minutes:Number(f.get("minutes")),note:f.get("note")});show("Crédit enregistré pour "+f.get("email"),true);ev.target.reset();await loadMinutes();}catch(e){show(e.message);}});

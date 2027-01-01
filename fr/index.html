@@ -143,7 +143,7 @@
 <section class="card panel" id="panel">
   <div class="steps"><span id="step1"><b>Étape 1</b> · vos coordonnées</span><span>→</span><span id="step2">Étape 2 · entretien avec l'avatar</span></div>
   <h2>Votre compte rendu vous sera envoyé par e-mail</h2>
-  <p>Essai gratuit de 2 minutes, à voix haute, avec un avatar entraîné sur 30 ans de carrière de dirigeant, en conseil et en finance, et adapté à votre poste, votre niveau et votre secteur. Vouvoiement, réalisme, bienveillance. À la fin, vos 5 points prioritaires à travailler partent à votre adresse email. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
+  <p>Essai gratuit de 2 minutes, à voix haute, avec un avatar entraîné sur 30 ans de carrière de dirigeant, en conseil et en finance, et adapté à votre poste, votre niveau et votre secteur. Vouvoiement, réalisme, bienveillance. Votre solde de minutes s'affiche avant de commencer. À la fin, vos 5 points prioritaires à travailler partent à votre adresse email. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
   <p><strong>Vos données :</strong> nous ne conservons rien. Rien à installer, aucune inscription : rien n'est conservé après l'entretien.</p>
   <form id="form">
     <div class="grid">
@@ -363,21 +363,21 @@ const clockEl = $("clock"), clockT = $("clockT"), minNote = $("minNote"), stageN
 let remainingSec = null, endAt = 0, clockTimer = null, legStart = 0, legGrantSec = 0, legClosed = false, ended = false;
 const fmtClock = (s) => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), q = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(q).padStart(2, "0"); };
 const fmtMin = (m) => { const v = Math.round(m * 10) / 10; return (Number.isInteger(v) ? v : v.toFixed(1).replace(".", ",")) + " min"; };
-const EXHAUSTED = "Votre essai gratuit est terminé et vous n'avez plus de minutes disponibles. Pour continuer à vous entraîner, contactez Gilles Bonelli (lien LinkedIn en haut de la page).";
+const EXHAUSTED = "Votre solde de minutes est épuisé. Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page).";
 function showAllowance() {
   if (remainingSec == null) return;
   const m = remainingSec / 60, low = m < 5, trial = m <= TRIAL_MIN + 0.5;
   minNote.hidden = false; minNote.classList.toggle("low", low);
-  minNote.innerHTML = m < 1 ? `<b>Plus de minutes disponibles.</b> Pour continuer à vous entraîner, contactez Gilles Bonelli (lien LinkedIn en haut de la page).`
+  minNote.innerHTML = m < 1 ? `<b>Solde de minutes épuisé.</b> Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page).`
     : trial ? `Essai gratuit : <b>${fmtMin(m)}</b> d'entretien avec votre recruteur.`
-    : `Minutes disponibles : <b>${fmtMin(m)}</b> · entretien de ${fmtMin(Math.min(30, Math.max(1, Math.floor(m))))} au plus.`;
-  stageNote.hidden = false; stageNote.textContent = m < 1 ? "Plus de minutes disponibles." : trial ? `Essai gratuit : ${fmtMin(m)} d'entretien.` : `Temps restant de votre crédit : ${fmtMin(m)}.`;
+    : `Votre solde : <b>${fmtMin(m)}</b> de minutes · entretien de ${fmtMin(Math.min(30, Math.max(1, Math.floor(m))))} au plus.`;
+  stageNote.hidden = false; stageNote.textContent = m < 1 ? "Solde de minutes épuisé." : trial ? `Essai gratuit : ${fmtMin(m)} d'entretien.` : `Votre solde : ${fmtMin(m)} de minutes.`;
   updateStatusText();
 }
 function updateStatusText() {
   if (starting || clockTimer) return;
   const m = remainingSec == null ? TRIAL_MIN : Math.min(30, Math.max(1, Math.floor(remainingSec / 60)));
-  statusEl.textContent = (remainingSec != null && remainingSec / 60 < 1 ? "Crédit épuisé" : m <= TRIAL_MIN ? `Essai gratuit de ${m} minute${m > 1 ? "s" : ""}` : `Durée de l'entretien : ${m} minutes`) + ". Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.";
+  statusEl.textContent = (remainingSec != null && remainingSec / 60 < 1 ? "Solde de minutes épuisé" : m <= TRIAL_MIN ? `Essai gratuit de ${m} minute${m > 1 ? "s" : ""}` : `Entretien de ${m} minutes (votre solde)`) + ". Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.";
 }
 async function fetchAllowance() {
   const em = $("email").value.trim();
@@ -392,7 +392,9 @@ async function fetchAllowance() {
 }
 function startClock() {
   clearInterval(clockTimer);
-  endAt = Date.now() + remainingSec * 1000;
+  // One time origin for the countdown and the minutes debited: the LiveAvatar session start.
+  legStart = Date.now();
+  endAt = legStart + remainingSec * 1000;
   clockEl.hidden = false;
   const tick = () => {
     const left = (endAt - Date.now()) / 1000;
@@ -415,7 +417,7 @@ async function closeLeg() {
   } catch {}
   return remainingSec;
 }
-const minSummary = () => remainingSec == null ? "" : ` Crédit restant : ${fmtMin(remainingSec / 60)}.`;
+const minSummary = () => remainingSec == null ? "" : remainingSec / 60 < 1 ? " Votre solde de minutes est épuisé." : ` Solde de minutes : ${fmtMin(remainingSec / 60)}.`;
 $("email").addEventListener("blur", fetchAllowance);
 
 function wizard() {
@@ -453,11 +455,11 @@ async function mint(prior) {
 }
 async function run(prior = {}) {
   const d = await mint(prior);
-  if (!clockTimer) startClock();
   sessionToken = d.session_token;
   const s = await fetch(`${API}/v1/sessions/start`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` } });
   const sj = await s.json();
   if (!sj.data?.livekit_url) throw new Error(sj.message || "Démarrage impossible.");
+  if (!clockTimer) startClock();
   room = new Room({ adaptiveStream: true, dynacast: true });
   room.on(RoomEvent.TrackSubscribed, (track, _p, participant) => {
     if (participant === room.localParticipant) return;
@@ -486,7 +488,6 @@ async function run(prior = {}) {
   clearInterval(keepAliveTimer);
   keepAliveTimer = setInterval(() => { if (sessionToken) fetch(`${API}/v1/sessions/keep-alive`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` } }).catch(() => {}); }, KEEP_ALIVE_MS);
   if (!prior.prev_session_id) startedAt = Date.now();
-  legStart = Date.now();
   clearTimeout(chainTimer);
   // Continue at 18 min only when the credit allows it; otherwise the countdown ends the interview.
   if (legGrantSec >= CHAIN_MS / 1000 + 30) chainTimer = setTimeout(chain, CHAIN_MS);
@@ -564,22 +565,24 @@ backBtn.addEventListener("click", () => { showWizard(); });
 function stop(notify = true) {
   if (ended) return;
   ended = true;
-  closeLeg();
   if (notify) stopSession();
   clearTimeout(chainTimer);
   stopClock();
   if (micTrack) { micTrack.stop(); micTrack = null; }
   if (room) { const r = room; room = null; r.disconnect().catch(() => {}); }
-  if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
+  try { canvas.width = 1; canvas.height = 1; } catch {}
   pill.hidden = true; bar.hidden = true; panel.hidden = false; sceneEl.hidden = true; offerEl.hidden = !notify; showWizard();
   captions.classList.remove("show"); captions.textContent = "";
   const em = $("email").value.trim();
+  // Local estimate first (same time origin as the countdown), then the server's settled balance.
+  if (remainingSec != null && legStart) remainingSec = Math.max(0, Math.round((remainingSec - (Date.now() - legStart) / 1000) * 10) / 10);
+  legStart = 0;
   if (notify && reportToken && sessionIds.length && !reportDone) {
     reportDone = true;
     const w = wizard(); const tok = reportToken; sessionIds = [];
     setStatus(`Entretien terminé.${minSummary()} Rédaction de votre compte rendu, il arrive par e-mail à ${em.replace(/^(.).*@/, "$1***@")} dans quelques minutes…`);
-    setTimeout(() => sendReport(tok, w, em), 400); // let the close settle the credit first
-  } else { sessionIds = []; setStatus(`Entretien terminé.${minSummary()} Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.`); }
+    closeLeg().then(() => sendReport(tok, w, em));
+  } else { sessionIds = []; setStatus(`Entretien terminé.${minSummary()} Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.`); closeLeg(); }
 }
 async function sendReport(tok, w, em) {
   const masked = em.replace(/^(.).*@/, "$1***@");

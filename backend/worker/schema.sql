@@ -1,0 +1,35 @@
+-- AI Coach Entretien Cadre: backend storage (Cloudflare D1). Times are epoch milliseconds.
+CREATE TABLE IF NOT EXISTS accounts (
+  email TEXT PRIMARY KEY,
+  limit_seconds INTEGER NOT NULL DEFAULT 0,
+  used_seconds INTEGER NOT NULL DEFAULT 0,
+  sessions INTEGER NOT NULL DEFAULT 0,
+  note TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS grants (
+  session_id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  grant_seconds INTEGER NOT NULL,
+  used_seconds INTEGER NOT NULL DEFAULT -1, -- -1 = reserved, not settled yet
+  created_at INTEGER NOT NULL,
+  closed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS grants_email ON grants(email, used_seconds);
+CREATE TABLE IF NOT EXISTS bank_details (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  holder TEXT NOT NULL DEFAULT '', bank_name TEXT NOT NULL DEFAULT '', iban TEXT NOT NULL DEFAULT '',
+  bic TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', currency TEXT NOT NULL DEFAULT 'EUR',
+  vat_status TEXT NOT NULL DEFAULT '', vat_number TEXT NOT NULL DEFAULT '', payout_schedule TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS bank_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor TEXT NOT NULL, method TEXT NOT NULL, before_json TEXT NOT NULL, after_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS daily (
+  day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, kind, key)
+);

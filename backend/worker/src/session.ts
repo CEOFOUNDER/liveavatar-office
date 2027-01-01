@@ -1,0 +1,122 @@
+/**
+ * AI Coach Entretien Cadre: creates a LiveAvatar FULL session in French from the wizard.
+ * Zero retention: nothing about the interview is written; the report token is a signed, stateless value.
+ */
+import type { Env } from "./util";
+import { LV, DEFAULT_AGENT, DEFAULT_AVATAR, clean, cleanEmail, firstName, json, hmac, b64urlEncode, b64urlDecode, b64urlFromBytes, sameText, clientIp, body, toMin } from "./util";
+import { reserveMinutes, releaseReservation, attachSession } from "./minutes";
+
+export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes = 30) {
+  const cap = Math.max(1, Math.min(Number(capMinutes) || 30, 30));
+  const dur = Math.max(1, Math.min(Number(wizard.duration_minutes) || cap, cap, 30));
+  const seniority = ["manager", "head", "director", "c-level", "board"].includes(wizard.seniority) ? wizard.seniority : "director";
+  const company = ["grand groupe", "ETI", "PME", "startup / scale-up", "fonds d'investissement", "cabinet de conseil"].includes(wizard.company_type) ? wizard.company_type : "ETI";
+  const stage = ["cabinet_recrutement", "rh", "manager", "direction", "final"].includes(wizard.interview_stage) ? wizard.interview_stage : "direction";
+  return {
+    candidate_first_name: firstName(wizard.first_name) || "Bonjour",
+    role: clean(wizard.role, 80) || "Cadre",
+    seniority,
+    company_type: company,
+    interview_stage: stage,
+    skills: clean(wizard.skills, 600) || "présentation du parcours; réalisations; projet professionnel",
+    duration_minutes: String(dur),
+    weak_areas: clean(wizard.weak_areas, 300) || "aucun axe prioritaire",
+    consent_recording: wizard.consent_recording === true ? "oui" : "non",
+    time_remaining_minutes: String(Math.max(1, Math.min(Number(prior.time_remaining_minutes) || dur, dur))),
+    prior_notes: clean(prior.prior_notes, 1000) || "Première session. Rien traité pour l'instant.",
+    covered: clean(prior.covered, 300) || "rien pour l'instant",
+    next: clean(prior.next, 300) || "l'accueil et l'agenda",
+    support_email: clean(env.SUPPORT_EMAIL || "l'adresse de support de la plateforme", 80),
+  };
+}
+
+const reportSecret = (env: Env) => env.REPORT_SECRET || env.LIVEAVATAR_API_KEY || "";
+export async function makeReportToken(env: Env, payload: unknown) {
+  const b = b64urlEncode(JSON.stringify(payload));
+  const sig = b64urlFromBytes(await hmac(reportSecret(env), "report:" + b));
+  return `${b}.${sig}`;
+}
+export async function readReportToken(env: Env, token: string): Promise<any | null> {
+  if (!reportSecret(env)) return null;
+  const [b, sig] = String(token || "").split(".");
+  if (!b || !sig) return null;
+  const want = b64urlFromBytes(await hmac(reportSecret(env), "report:" + b));
+  if (!sameText(want, sig)) return null;
+  try {
+    const d = JSON.parse(b64urlDecode(b));
+    return d && d.exp > Date.now() ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Per-IP and per-day limits, counted in D1 (isolate memory would reset at random). */
+export async function allow(env: Env, ip: string, cap: number, kind: "ses" | "rep", perIp = 10): Promise<"ok" | "rate" | "cap"> {
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    const a = await env.DB.prepare(`INSERT INTO daily(day,kind,key,n) VALUES(?,?,?,1) ON CONFLICT(day,kind,key) DO UPDATE SET n = n + 1 RETURNING n`).bind(day, kind, "ip:" + ip).first<{ n: number }>();
+    if ((a?.n ?? 1) > perIp) return "rate";
+    const t = await env.DB.prepare(`INSERT INTO daily(day,kind,key,n) VALUES(?,?,?,1) ON CONFLICT(day,kind,key) DO UPDATE SET n = n + 1 RETURNING n`).bind(day, kind, "all").first<{ n: number }>();
+    if ((t?.n ?? 1) > cap) return "cap";
+  } catch (e) {
+    console.warn("[frSession] throttle store unavailable, letting through", (e as Error).message);
+  }
+  return "ok";
+}
+
+export async function handleSession(req: Request, env: Env): Promise<Response> {
+  const key = env.LIVEAVATAR_API_KEY;
+  const agent = env.FR_CADRES_AGENT || DEFAULT_AGENT;
+  if (!key) return json({ code: 500, message: "Le coach français n'est pas encore configuré." }, 500);
+  const verdict = await allow(env, clientIp(req), Math.max(0, Number(env.FR_DEMO_DAILY_CAP ?? 50)), "ses");
+  if (verdict === "cap") return json({ code: 429, message: "Toutes les sessions du jour sont prises. Réessayez demain." }, 429);
+  if (verdict === "rate") return json({ code: 429, message: "Trop de tentatives. Réessayez dans quelques minutes." }, 429);
+
+  const b = await body(req);
+  const prior = b.prior || {};
+  const email = cleanEmail(b.email);
+  if (!email) return json({ code: 400, message: "Indiquez une adresse email valide pour recevoir votre compte rendu." }, 400);
+
+  let grant = 1200, remaining = 0, reservation = "";
+  try {
+    const r = await reserveMinutes(env, email);
+    if (!r.ok)
+      return json(
+        { code: 403, remaining_minutes: toMin(r.remaining), message: "Votre solde de minutes est épuisé. Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page)." },
+        403,
+      );
+    grant = r.grant;
+    remaining = r.remaining;
+    reservation = r.reservation;
+  } catch (e) {
+    console.error("[frSession] minutes ledger failed", (e as Error).message);
+    return json({ code: 503, message: "Le suivi des minutes est indisponible. Réessayez dans quelques minutes." }, 503);
+  }
+
+  const grantMin = grant / 60;
+  const payload: Record<string, unknown> = {
+    mode: "FULL",
+    avatar_id: env.AVATAR_ID || DEFAULT_AVATAR,
+    voice_agent: { id: agent, language: "fr", dynamic_variables: frVars(env, b.wizard || {}, prior, grantMin) },
+    max_session_duration: grant,
+  };
+  if (typeof prior.prev_session_id === "string" && /^[A-Za-z0-9-]{8,64}$/.test(prior.prev_session_id)) payload.memory = { prev_session_id: prior.prev_session_id };
+  try {
+    const r = await fetch(`${LV}/sessions/token`, { method: "POST", headers: { "Content-Type": "application/json", "X-API-KEY": key }, body: JSON.stringify(payload) });
+    const d: any = await r.json().catch(() => ({}));
+    if (!r.ok || !d?.data?.session_token) {
+      if (reservation) await releaseReservation(env, reservation).catch(() => {});
+      return json({ code: d?.code || 502, message: clean(d?.message || "LiveAvatar a refusé la session", 200) }, r.status || 502);
+    }
+    if (reservation) await attachSession(env, reservation, String(d.data.session_id));
+    const ids = [...(Array.isArray(prior.report_ids) ? prior.report_ids : []), d.data.session_id].filter((x: unknown) => /^[A-Za-z0-9_-]{1,80}$/.test(String(x))).slice(-4);
+    const report_token = await makeReportToken(env, { s: ids, e: email, exp: Date.now() + 6 * 3600e3 });
+    return json({
+      code: 100, session_id: d.data.session_id, session_token: d.data.session_token, leg: prior.prev_session_id ? 2 : 1, report_token,
+      grant_minutes: toMin(grant), remaining_minutes: toMin(remaining),
+    });
+  } catch {
+    if (reservation) await releaseReservation(env, reservation).catch(() => {});
+    return json({ code: 502, message: "LiveAvatar est injoignable pour le moment. Votre crédit de minutes n'a pas été débité." }, 502);
+  }
+}

@@ -44,36 +44,19 @@ jobs:
           else
             echo "skip=0" >> "$GITHUB_OUTPUT"
           fi
-      - name: Install and typecheck
-        if: steps.pre.outputs.skip == '0'
-        run: |
-          npm install --no-audit --no-fund
-          npx tsc --noEmit
-      - name: Ensure D1 database and schema
-        if: steps.pre.outputs.skip == '0'
-        run: |
-          ID=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);const x=(a||[]).find(r=>r.name==="frcoach");if(x)console.log(x.uuid)})')
-          if [ -z "$ID" ]; then
-            ID=$(npx wrangler d1 create frcoach --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log(j.uuid||j.result?.uuid||j.uuid)})')
-          fi
-          if [ -z "$ID" ]; then echo "::error::could not create the D1 database"; exit 1; fi
-          echo "D1 id: $ID"
-          sed -i "s/database_id = \".*\"/database_id = \"$ID\"/" wrangler.toml
-          npx wrangler d1 execute frcoach --remote --yes --file=schema.sql
-          npx wrangler d1 execute frcoach --remote --yes --file=../seed.sql
-      - name: Worker secrets
+      - name: Deploy (database, schema, secrets, Worker)
         if: steps.pre.outputs.skip == '0'
         env:
           LIVEAVATAR_API_KEY: ${{ secrets.LIVEAVATAR_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           if [ -z "$LIVEAVATAR_API_KEY" ]; then echo "::error::LIVEAVATAR_API_KEY repository secret missing"; exit 1; fi
-          printf '%s' "$LIVEAVATAR_API_KEY" | npx wrangler secret put LIVEAVATAR_API_KEY
-          node -e 'console.log(require("crypto").createHmac("sha256",process.env.LIVEAVATAR_API_KEY).update("fr-admin-v1").digest("hex"))' | npx wrangler secret put ADMIN_TOKEN
-          if [ -n "$RESEND_API_KEY" ]; then printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY; fi
-      - name: Deploy Worker
-        if: steps.pre.outputs.skip == '0'
-        run: npx wrangler deploy 2>&1 | tee /tmp/deploy.log
+          npm install --no-audit --no-fund >/dev/null
+          bash deploy.sh 2>&1 | tee /tmp/deploy.log
+          if ! npx wrangler secret list 2>/dev/null | grep -q LIVEAVATAR_API_KEY; then
+            printf '%s' "$LIVEAVATAR_API_KEY" | npx wrangler secret put LIVEAVATAR_API_KEY
+            if [ -n "$RESEND_API_KEY" ]; then printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY; fi
+          fi
       - name: Point the page to the Worker and commit
         if: steps.pre.outputs.skip == '0'
         working-directory: ${{ github.workspace }}

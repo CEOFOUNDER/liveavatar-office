@@ -99,8 +99,18 @@ export async function settleGrant(env: Env, sessionId: string, elapsedSeconds: n
   return { ok: true as const, used, remaining: a ? Math.max(0, a.l - a.u - a.h) : 0 };
 }
 
+let derived = "";
 export async function isAdmin(env: Env, url: URL, req: Request) {
-  const want = env.ADMIN_TOKEN && env.ADMIN_TOKEN.length >= 12 ? env.ADMIN_TOKEN : "";
+  let want = env.ADMIN_TOKEN && env.ADMIN_TOKEN.length >= 12 ? env.ADMIN_TOKEN : "";
+  if (!want && env.LIVEAVATAR_API_KEY) {
+    // Same derivation as the Manus backup backend: HMAC-SHA256(LiveAvatar key, "fr-admin-v1").
+    if (!derived) {
+      const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.LIVEAVATAR_API_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("fr-admin-v1")));
+      derived = Array.from(sig).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    want = derived;
+  }
   if (!want) return false;
   const got = url.searchParams.get("token") || req.headers.get("x-admin-token") || "";
   return sameText(want, got);

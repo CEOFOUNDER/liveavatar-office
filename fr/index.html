@@ -68,7 +68,7 @@
   <div class="steps"><span id="step1"><b>Étape 1</b> · vos données</span><span>→</span><span id="step2">Étape 2 · entretien avec l'avatar</span></div>
   <h2>Préparez votre entretien de cadre</h2>
   <p>30 minutes, à voix haute, avec un recruteur simulé entraîné sur 30 ans d'expérience en finance et direction. Vouvoiement, réalisme, bienveillance. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
-  <p><strong>Vos données :</strong> nous ne conservons rien. À la fin, votre entretien est noté sur cinq axes et le bilan part par mail (adresse facultative), puis il est effacé. Sans adresse, aucun bilan n'est produit et rien n'est gardé.</p>
+  <p><strong>Vos données :</strong> nous ne conservons rien. Rien à installer, aucune inscription : rien n'est conservé après l'entretien.</p>
   <form id="form">
     <div class="grid">
       <label>Prénom<input id="firstName" maxlength="40" autocomplete="given-name" placeholder="Claire"></label>
@@ -86,17 +86,12 @@
         <select id="stage"><option value="cabinet_recrutement">Cabinet de recrutement</option><option value="rh">RH</option><option value="manager">Manager (N+1)</option><option value="direction" selected>Direction (DG / présidence)</option><option value="final">Final</option></select></label>
       <label>Compétences à travailler<input id="skills" maxlength="600" placeholder="pilotage de la clôture; arbitrage d'investissements; comité de direction"></label>
       <label style="grid-column:1/-1">Axes à renforcer (facultatif)<input id="weak" maxlength="300" placeholder="résultats chiffrés"></label>
-      <label style="grid-column:1/-1">Recevoir mon bilan par mail (facultatif)<input id="email" type="email" maxlength="120" autocomplete="email" placeholder="claire@exemple.fr"></label>
     </div>
     <div class="actions">
       <button class="primary" id="startBtn" type="submit">Valider et accéder à l'avatar</button>
       <span class="status" id="status">Durée : 30 minutes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
     </div>
   </form>
-  <div id="report" hidden>
-    <p id="reportMsg"></p>
-    <button id="reportBtn" type="button" hidden>Recevoir mon bilan par mail</button>
-  </div>
 </section>
 </div>
 </div>
@@ -122,7 +117,7 @@
 import { Room, RoomEvent, Track, createLocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
 
 // ===== configuration =====
-const WORKER = "https://liveavatar-vision.gilles-bonelli.workers.dev"; // your Cloudflare Worker URL (no key in this page)
+const WORKER = "https://frcoach-bpjw9exp.manus.space"; // session backend (no key in this page)
 const API = "https://api.liveavatar.com";
 const AVATAR_IDENTITY = "heygen";
 const KEEP_ALIVE_MS = 60000;
@@ -138,7 +133,8 @@ const sceneEl = scene, stagebox = $("stagebox"), stageMsg = $("stageMsg"), enter
 // ===== background + chroma key (same maths as the office page) =====
 const bg = new Image(); bg.src = "../background.jpg";
 const keyCanvas = document.createElement("canvas"), keyCtx = keyCanvas.getContext("2d", { willReadFrequently: true });
-const KEY_FROM = 106, KEY_RANGE = 25, KEY_MAX_W = window.innerWidth < 900 ? 854 : 1280;
+// LiveAvatar green screen: n < KEY_FROM = background, n > KEY_TO = person
+const KEY_FROM = 92, KEY_TO = 108, KEY_MAX_W = window.innerWidth < 900 ? 854 : 1280;
 function keyFrame() {
   canvas.width = KEY_MAX_W; canvas.height = Math.round(KEY_MAX_W * 9 / 16);
   const w = Math.min(KEY_MAX_W, video.videoWidth || 0), h = video.videoHeight || 0;
@@ -150,11 +146,8 @@ function keyFrame() {
     for (let i = 0; i < px.length; i += 4) {
       const r = px[i], g = px[i + 1], b = px[i + 2];
       const n = 0.5 * r - g + 0.5 * b + 127.5;
-      const cap = (r + b) / 2 + 1;
-      if (g > cap && n < 127.5) px[i + 1] = cap;
-      let a = Math.max(0, Math.min(1, (KEY_FROM - n) / KEY_RANGE));
-      const protect = Math.max(0, Math.min(1, (b - g + 38.25) / 63.75));
-      px[i + 3] = Math.round(px[i + 3] * a * (1 - protect));
+      if (n < KEY_TO) { const cap = Math.max(r, b) + 18; if (g > cap) px[i + 1] = cap; }
+      px[i + 3] = Math.round(px[i + 3] * Math.max(0, Math.min(1, (n - KEY_FROM) / (KEY_TO - KEY_FROM))));
     }
     keyCtx.putImageData(frame, 0, 0);
   }
@@ -189,8 +182,7 @@ function handleEvent(ev) {
 
 // ===== session =====
 let starting = false, sessionToken = null, room = null, micTrack = null, keepAliveTimer = null;
-let sessionIds = [], startedAt = 0, chainTimer = null, reportToken = null;
-const reportBox = $("report"), reportMsg = $("reportMsg"), reportBtn = $("reportBtn"), emailEl = $("email");
+let sessionIds = [], startedAt = 0, chainTimer = null;
 
 function wizard() {
   return {
@@ -210,12 +202,11 @@ function leg(prior) {
     prior_notes: `Reprise après 18 minutes. Traité : ${p[1]}.` };
 }
 async function mint(prior) {
-  const r = await fetch(`${WORKER}/fr/session`, { method: "POST", headers: { "Content-Type": "application/json" },
+  const r = await fetch(`${WORKER}/api/fr/session`, { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ wizard: wizard(), prior }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.session_token) throw new Error(d.message || "Impossible de démarrer la session.");
   sessionIds.push(d.session_id);
-  if (d.report_token) reportToken = d.report_token;
   return d;
 }
 async function run(prior = {}) {
@@ -263,8 +254,6 @@ async function chain() {
 }
 function validateForm() {
   if (!$("firstName").value.trim()) { $("firstName").focus(); throw new Error("Indiquez votre prénom pour personnaliser l'entretien."); }
-  const email = emailEl.value.trim();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { emailEl.focus(); throw new Error("L'adresse email ne semble pas valide."); }
 }
 function showStage() {
   document.body.classList.add("stage");
@@ -311,32 +300,8 @@ function stop(notify = true) {
   if (keyCanvas.width > 1) keyCtx.clearRect(0, 0, keyCanvas.width, keyCanvas.height);
   pill.hidden = true; bar.hidden = true; panel.hidden = false; sceneEl.hidden = true; showWizard();
   captions.classList.remove("show"); captions.textContent = "";
-  sessionIds = []; setStatus("Entretien terminé. Vous pouvez recommencer quand vous voulez.");
-  if (notify) finishReport();
+  sessionIds = []; setStatus("Entretien terminé. Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.");
 }
-async function sendReport() {
-  const email = emailEl.value.trim();
-  if (!reportToken) { reportMsg.textContent = "Le lien de bilan a expiré : refaites un entretien."; return; }
-  if (!email) { reportMsg.textContent = "Entretien terminé. Rien n'a été conservé. Indiquez votre email ci-dessus puis « Renvoyer mon bilan ». Le bilan est rédigé à la demande, puis effacé."; reportBtn.hidden = false; reportBtn.textContent = "Recevoir mon bilan par mail"; return; }
-  reportBtn.hidden = true; reportMsg.textContent = "Rédaction et envoi de votre bilan en cours… (une minute environ)";
-  try {
-    const r = await fetch(`${WORKER}/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ report_token: reportToken, wizard: { first_name: $("firstName").value.trim(), role: $("role").value, interview_stage: $("stage").value } }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.message || "L'envoi a échoué.");
-    reportMsg.textContent = `Bilan envoyé à ${d.email || email}. Vérifiez vos spams. Rien n'a été conservé de notre côté.`;
-    reportToken = null;
-  } catch (e) {
-    reportMsg.textContent = (e.message || "L'envoi a échoué.") + " Vous pouvez réessayer.";
-    reportBtn.hidden = false; reportBtn.textContent = "Réessayer l'envoi du bilan";
-  }
-}
-function finishReport() {
-  reportBox.hidden = false;
-  if (!reportToken) { reportBox.hidden = true; return; }
-  sendReport();
-}
-reportBtn.addEventListener("click", sendReport);
 function setMic(on) { micBtn.textContent = on ? "Micro activé" : "Micro coupé"; micBtn.setAttribute("aria-pressed", String(on)); }
 async function toggleMic() {
   if (!micTrack) return;

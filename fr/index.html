@@ -14,7 +14,7 @@
   header h1 { font-size:18px; margin:0; }
   header span { color:var(--muted); font-size:13px; }
   .scene { position:relative; width:min(1280px, 100%); margin:0 auto; aspect-ratio:16/9; background:#000; overflow:hidden; }
-  .scene canvas { width:100%; height:100%; display:block; object-fit:cover; }
+  .scene canvas { width:100%; height:100%; display:block; }
   .pill { position:absolute; top:12px; left:12px; background:#000a; border-radius:999px; padding:6px 12px; font-size:13px; display:flex; gap:8px; align-items:center; }
   .dot { width:8px; height:8px; border-radius:50%; background:#f66; } .dot.live { background:#3d6; }
   .captions { position:absolute; left:6%; right:6%; bottom:14px; text-align:center; font-size:clamp(14px,2vw,20px); line-height:1.35; background:#000a; padding:8px 14px; border-radius:10px; opacity:0; transition:opacity .25s; }
@@ -139,7 +139,7 @@ function keyFrame() {
   // render at the displayed size (device pixels) so the coach stays sharp, and take a centred 16:9 crop so he is never squashed
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cw = Math.max(640, Math.min(KEY_MAX_W, Math.round((sceneEl.clientWidth || KEY_MAX_W) * dpr)));
-  const ch = Math.round(cw * 9 / 16);
+  const ch = Math.max(360, Math.min(1920, Math.round((sceneEl.clientHeight || cw * 9 / 16) * dpr)));
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   const vw = video.videoWidth || 0, vh = video.videoHeight || 0;
   let sw = vw, sh = vh, sx = 0, sy = 0;
@@ -161,13 +161,18 @@ function keyFrame() {
     }
     keyCtx.putImageData(frame, 0, 0);
   }
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // "cover": fill the box without stretching; both layers use the same scale so the coach stays aligned
+  const C = canvas.width, H = canvas.height;
+  const cover = (iw, ih) => { const k = Math.max(C / iw, H / ih); return [iw * k, ih * k]; };
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, C, H);
   if (bg.complete && bg.naturalWidth) {
-    const s = Math.max(canvas.width / bg.naturalWidth, canvas.height / bg.naturalHeight);
-    const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
-    ctx.drawImage(bg, (canvas.width - bw) / 2, (canvas.height - bh) / 2, bw, bh);
+    const [bw, bh] = cover(bg.naturalWidth, bg.naturalHeight);
+    ctx.drawImage(bg, (C - bw) / 2, (H - bh) / 2, bw, bh);
   }
-  if (keyCanvas.width > 1 && video.readyState >= 2) ctx.drawImage(keyCanvas, 0, 0, canvas.width, canvas.height);
+  if (keyCanvas.width > 1 && video.readyState >= 2) {
+    const [kw, kh] = cover(keyCanvas.width, keyCanvas.height);
+    ctx.drawImage(keyCanvas, (C - kw) / 2, (H - kh) / 2, kw, kh);
+  }
   requestAnimationFrame(keyFrame);
 }
 requestAnimationFrame(keyFrame);

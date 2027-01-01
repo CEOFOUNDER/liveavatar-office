@@ -1,5 +1,56 @@
-Traceback (most recent call last):
-  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
-    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
-                                                          ^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'
+[    5.1s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    7.3s] minNote: Votre solde : 3 min · entretien de 3 min au plus.
+[    7.7s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   18.6s] session {"code": 100, "session_id": "7959df53-75fe-4c70-abcb-8f74b9c9dc6b", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   41.0s] clock 2:42 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   42.5s] clock 2:41 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   44.1s] clock 2:39 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   45.6s] clock 2:38 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   47.2s] clock 2:36 | Bonjour.
+[   48.8s] clock 2:34 | Bonjour, merci de me recevoir.
+[   50.3s] clock 2:33 | Alors,
+[   51.9s] clock 2:31 | Alors, je suis directrice financière
+[   53.4s] clock 2:30 | Alors, je suis directrice financière depuis 8 ans. Actuellement,
+[   55.0s] clock 2:28 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de
+[   56.5s] clock 2:27 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit,
+[   58.1s] clock 2:25 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international,
+[   59.6s] clock 2:24 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au
+[   61.2s] clock 2:22 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de 
+[   62.7s] clock 2:20 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de 
+[   64.3s] clock 2:19 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de 
+[   65.9s] clock 2:17 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de 
+[   67.4s] clock 2:16 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de 
+[   69.0s] clock 2:14 | Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de 
+[   70.5s] clock 2:13 | Avec un tableau
+[   72.1s] clock 2:11 | Avec un tableau de bord automatisé,
+[   73.6s] clock 2:10 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée.
+[   75.2s] clock 2:08 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80
+[   76.7s] clock 2:06 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font
+[   78.3s] clock 2:05 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle.
+[   79.8s] clock 2:03 | Un échec
+[   81.4s] clock 2:02 | Le déploiement d'un
+[   82.9s] clock 2:00 | Le déploiement d'un outil de prévision a été
+[   84.5s] clock 1:59 | Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.
+[   86.0s] clock 1:57 | Faute d'adhésion des équipes.
+[   87.6s] clock 1:56 | J'en ai tiré une leçon.
+[   89.1s] clock 1:54 | Associer les
+[   90.7s] clock 1:52 | Associer les opérations dès la conception.
+[   92.2s] clock 1:51 | Associer les opérations dès la conception. Mon projet
+[   93.7s] clock 1:49 | Associer les opérations dès la conception. Mon projet : prendre la
+[   95.3s] clock 1:48 | Associer les opérations dès la conception. Mon projet prendre la direction financière d'un groupe
+[   96.9s] clock 1:46 | Associer les opérations dès la conception. Mon projet : prendre la direction financière d'un groupe international et piloter la transformation
+[   98.4s] clock 1:45 | Associer les opérations dès la conception. Mon projet prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance
+[   99.9s] clock 1:43 | Associer les opérations dès la conception. Mon projet : prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  101.5s] clock 1:42 | Associer les opérations dès la conception. Mon projet : prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  103.0s] clock 1:40 | Associer les opérations dès la conception. Mon projet : prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  104.6s] clock 1:39 | Associer les opérations dès la conception. Mon projet : prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  106.1s] clock 1:37 | Merci, c’est clair. Vous avez mentionné la refonte de la clôture mensuelle. Dans votre rôle personnel, quel arbitrage avez-vous dû assumer pour passer de 18 à 6 jours ?
+[  107.7s] clock 1:36 | Merci, c’est clair. Vous avez mentionné la refonte de la clôture mensuelle. Dans votre rôle personnel, quel arbitrage avez-vous dû assumer pour passer de 18 à 6 jours ?
+[  109.2s] clock 1:34 | Merci, c’est clair. Vous avez mentionné la refonte de la clôture mensuelle. Dans votre rôle personnel, quel arbitrage avez-vous dû assumer pour passer de 18 à 6 jours ?
+[  110.8s] clock 1:32 | Merci, c’est clair. Vous avez mentionné la refonte de la clôture mensuelle. Dans votre rôle personnel, quel arbitrage avez-vous dû assumer pour passer de 18 à 6 jours ?
+[  112.3s] clock 1:31 | Merci, c’est clair. Vous avez mentionné la refonte de la clôture mensuelle. Dans votre rôle personnel, quel arbitrage avez-vous dû assumer pour passer de 18 à 6 jours ?
+[  113.8s] clock 1:29 | Merci, c’est clair. Vous avez mentionné la refonte de la clôture mensuelle. Dans votre rôle personnel, quel arbitrage avez-vous dû assumer pour passer de 18 à 6 jours ?
+[  115.4s] clock 1:28 | Merci, c’est clair. Vous avez mentionné la refonte de la clôture mensuelle. Dans votre rôle personnel, quel arbitrage avez-vous dû assumer pour passer de 18 à 6 jours ?
+[  115.4s] clicking Terminer
+[  122.0s] report sent= True email_id= mock-c30147e668da47e4b417 err= None chars= 980
+[  129.7s] final status: Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,5 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "9f3d295f-e083-4dbd-9575-b8483d27bdf6",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-8a9fbfdb2b1d4f6daf1a",
+  "markdown": "Vous avez livré des preuves concrètes de transformation opérationnelle et une réflexion utile sur l’échec, reste à traduire ces succès en impact stratégique et gouvernance.\n\n**Vos 5 points prioritaires à travailler**\n- Clarifier votre rôle : décrivez précisément « On est passé de 18 jours à 6 jours » en indiquant vos décisions clés et votre apport personnel.\n- Quantifier l’impact : liez « Plus de 80% des clôtures se font sans écriture manuelle » à gains de marge, coûts évités ou qualité de décision.\n- Gouvernance projet : expliquez comment vous auriez piloté le « déploiement d'un outil de prévision [abandonné] » pour sécuriser l’adhésion.\n- Adoption terrain : formalisez la méthode issue de « Associer les opérations dès la conception » (ateliers, sponsors, KPIs d’usage).\n- Ambition IA : concrétisez « piloter la transformation de la fonction finance avec l'intelligence artificielle » par cas d’usage et roadmap.\n\nContinuez, vous êtes sur la bonne trajectoire."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Marc",
+   "role": "Directeur général / Directrice générale",
+   "seniority": "c-level",
+   "company_type": "PME",
+   "interview_stage": "cabinet_recrutement",
+   "skills": "vision stratégique; croissance internationale; pilotage de la performance",
+   "weak_areas": "résultats chiffrés",
+   "consent_recording": false,
+   "language": "fr",
+   "company_url": "https://www.seethenextmove.com",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Bonjour Marc, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?\nCandidat : Bonjour, merci de me recevoir.\nCandidat : Comment allez-vous?\nCandidat : Alors, je suis directrice financière depuis 8 ans.\nCandidat : Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière du cabinet.\nCandidat : Plus grande réalisation, c'est la refonte de la clôture mensuelle.\nCandidat : On est passé de 18 jours à 6 jours.\nCandidat : Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée.\nCandidat : Plus de 80% des clôtures se font sans écriture manuelle.\nCandidat : Un échec Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.\nCandidat : Faute d'adhésion des équipes.\nCandidat : J'en ai tiré une leçon.\nCandidat : Associer les opérations dès la conception. Mon projet\nCandidat : Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.\nRecruteur : Merci pour cet échange. Votre point fort est une réalisation concrète et mesurable : vous avez ramené la clôture mensuelle de dix-huit à six jours, réorganisé une équipe de trente personnes et automatisé plus de 80 % des clôtures sans écriture manuelle. Votre retour sur l’échec du projet de prévision met aussi en évidence une leçon utile : associer les équipes opérationnelles dès la conception. Axe à travailler : précisez votre rôle personnel dans ces transformations et leur impact sur la marge, les coûts ou la qualité des décisions. Pour votre projet, reliez plus directement votre expérience de direction financière aux enjeux d’adoption, de gouvernance et de valeur de l’IA en finance. Votre compte rendu gratuit, avec vos cinq points prioritaires, arrive par e-mail dans quelques minutes. Retour de pratique, pas une décision de recrutement.",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+ "request_wizard": {
+  "first_name": "Marc",
+  "role": "Directeur général / Directrice générale",
+  "seniority": "c-level",
+  "company_type": "PME",
+  "interview_stage": "cabinet_recrutement",
+  "skills": "vision stratégique; croissance internationale; pilotage de la performance",
+  "weak_areas": "résultats chiffrés",
+  "consent_recording": false,
+  "language": "fr",
+  "company_url": "https://www.seethenextmove.com",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

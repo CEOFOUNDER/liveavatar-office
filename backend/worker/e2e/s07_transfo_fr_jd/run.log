@@ -1,5 +1,66 @@
-Traceback (most recent call last):
-  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
-    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
-                                                          ^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'
+[    4.6s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    8.3s] minNote: Votre solde : 3 min minutes · entretien de 3 min min au plus.
+[    8.4s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   10.8s] session {"code": 100, "session_id": "4e7b36ac-3344-43f2-8176-84f713ea6184", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   25.4s] clock 2:49 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   27.0s] clock 2:47 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   28.6s] clock 2:46 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   30.1s] clock 2:44 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   31.6s] clock 2:43 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   33.2s] clock 2:41 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   34.8s] clock 2:40 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   36.3s] clock 2:38 | Bonjour,
+[   37.8s] clock 2:37 | Bonjour, merci de me recevoir.
+[   39.4s] clock 2:35 | Alors,
+[   41.0s] clock 2:34 | Alors, je suis directrice financière depuis 8 ans.
+[   42.5s] clock 2:32 | Actuellement, dans un
+[   44.1s] clock 2:30 | Actuellement, dans un groupe industriel de 12
+[   45.6s] clock 2:29 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit,
+[   47.2s] clock 2:27 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international,
+[   48.7s] clock 2:26 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au
+[   50.3s] clock 2:24 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière.
+[   51.9s] clock 2:23 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   53.4s] clock 2:21 | Ma plus grande réalisation?
+[   55.0s] clock 2:19 | Ma plus grande réalisation, c'est la refonte de la
+[   56.5s] clock 2:18 | Ma plus grande réalisation, c'est la refonte de la clôture mensuelle.
+[   58.1s] clock 2:16 | Ma plus grande réalisation, c'est la refonte de la clôture mensuelle. On est passé de 18 jours à 6 jours.
+[   59.6s] clock 2:15 | Avec un tableau de bord
+[   61.2s] clock 2:13 | avec un tableau de bord automatisé.
+[   62.7s] clock 2:12 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée.
+[   64.3s] clock 2:10 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 4
+[   65.8s] clock 2:09 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures
+[   67.4s] clock 2:07 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle.
+[   68.9s] clock 2:06 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle. Un échec?
+[   70.5s] clock 2:04 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle. Un échec?
+[   72.0s] clock 2:02 | Le déploiement d'un outil de prévision a été
+[   73.6s] clock 2:01 | Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.
+[   75.2s] clock 1:59 | Faute d'adhésion des équipes.
+[   76.7s] clock 1:58 | J'en ai
+[   78.3s] clock 1:56 | Associer les zones
+[   79.8s] clock 1:55 | Associer les opérations dès la conception.
+[   81.4s] clock 1:53 | Associer les opérations dès la conception. Mon projet
+[   83.0s] clock 1:52 | Prendre la direction.
+[   84.5s] clock 1:50 | Prendre la direction financière d'un groupe
+[   86.0s] clock 1:48 | Prendre la direction financière d'un groupe international et piloter la transformation
+[   87.6s] clock 1:47 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance
+[   89.1s] clock 1:45 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   90.7s] clock 1:44 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   92.3s] clock 1:42 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   93.8s] clock 1:41 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   95.4s] clock 1:39 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[   96.9s] clock 1:38 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[   98.5s] clock 1:36 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  100.0s] clock 1:34 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  101.6s] clock 1:33 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  103.1s] clock 1:31 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  104.7s] clock 1:30 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  106.3s] clock 1:28 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  107.8s] clock 1:27 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  109.3s] clock 1:25 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  110.9s] clock 1:24 | Merci, votre parcours est clair. Vous avez évoqué une clôture passée de dix-huit à six jours, avec plus de quatre-vingts pour cent des clôtures sans écriture manuelle. Quel était précisément votre rôl
+[  112.4s] clock 1:22 | Bonjour.
+[  114.0s] clock 1:20 | Bonjour, merci de me recevoir.
+[  115.5s] clock 1:19 | À la
+[  115.5s] clicking Terminer
+[  122.0s] report sent= False email_id= None err= None chars= 950
+[  133.6s] final status: Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à g***@gmail.com dès que l'envoi sera activé. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

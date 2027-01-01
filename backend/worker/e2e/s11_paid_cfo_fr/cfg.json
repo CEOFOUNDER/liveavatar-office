@@ -1,0 +1,20 @@
+{
+ "url": "http://127.0.0.1:8080/frtest/index.html?p=1",
+ "email": "gilles.bonelli@gmail.com",
+ "name": "Claire",
+ "out": "/home/ubuntu/lvwork/e2e/s11_paid_cfo_fr",
+ "audio": "/home/ubuntu/lvwork/e2e/ans_fr_loop4.wav",
+ "run_seconds": 330,
+ "mode": "end",
+ "wizard": {
+  "role": "Directrice / Directeur financier",
+  "seniority": "c-level",
+  "company": "grand groupe",
+  "stage": "final",
+  "skills": "pilotage de la clôture; transformation IA de la finance",
+  "weak": "résultats chiffrés",
+  "lang": "fr",
+  "company_url": "https://www.airbus.com",
+  "jd_text": "CFO France - Airbus: lead the finance function in France (closing, tax, treasury, cash, internal control), drive the finance transformation with AI, steer 15 plants, board reporting, talent development of a 400-person finance team."
+ }
+}

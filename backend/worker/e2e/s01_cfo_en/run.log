@@ -1,5 +1,59 @@
-Traceback (most recent call last):
-  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
-    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
-                                                          ^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'
+[    4.6s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    8.3s] minNote: Votre solde : 3 min · entretien de 3 min au plus.
+[    8.4s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   15.6s] session {"code": 100, "session_id": "c4ca084e-2712-4818-b763-105fceb669f9", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   35.2s] clock 2:47 | Hello, Claire. I’m your AI executive interview coach. Welcome, and thank you for making the time. Before we start, how are you today?
+[   36.8s] clock 2:46 | Hello, Claire. I’m your AI executive interview coach. Welcome, and thank you for making the time. Before we start, how are you today?
+[   38.4s] clock 2:44 | Hello, Claire. I’m your AI executive interview coach. Welcome, and thank you for making the time. Before we start, how are you today?
+[   39.9s] clock 2:43 | Hello, Claire. I’m your AI executive interview coach. Welcome, and thank you for making the time. Before we start, how are you today?
+[   41.5s] clock 2:41 | Hello, Claire. I’m your AI executive interview coach. Welcome, and thank you for making the time. Before we start, how are you today?
+[   43.1s] clock 2:40 | Hello, Claire. I’m your AI executive interview coach. Welcome, and thank you for making the time. Before we start, how are you today?
+[   44.7s] clock 2:38 | Bonjour,
+[   46.3s] clock 2:36 | Bonjour, merci de me recevoir.
+[   47.8s] clock 2:35 | Alors,
+[   49.4s] clock 2:33 | Alors, je suis directrice financière
+[   51.0s] clock 2:32 | Actuellement, dans
+[   52.6s] clock 2:30 | Actuellement, dans un groupe industriel de 12
+[   54.2s] clock 2:28 | Actuellement dans un groupe industriel de 12 000 personnes.
+[   55.7s] clock 2:27 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international,
+[   57.3s] clock 2:25 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au
+[   58.9s] clock 2:24 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion,
+[   60.5s] clock 2:22 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   62.1s] clock 2:21 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   63.6s] clock 2:19 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   65.2s] clock 2:17 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   66.8s] clock 2:16 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   68.4s] clock 2:14 | Avec un tableau de bord
+[   69.9s] clock 2:13 | Avec un tableau de bord automatisé,
+[   71.5s] clock 2:11 | Avec un tableau de bord automatisé et une équipe de 30 personnes
+[   73.1s] clock 2:10 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 4
+[   74.7s] clock 2:08 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures sont
+[   76.3s] clock 2:06 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle.
+[   77.9s] clock 2:05 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle. Un échec?
+[   79.4s] clock 2:03 | Le déploiement d'un
+[   81.0s] clock 2:02 | Le déploiement d'un outil de prévision a été
+[   82.6s] clock 2:00 | Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.
+[   84.2s] clock 1:58 | Faute d'adhésion des équipes.
+[   85.7s] clock 1:57 | J'en ai tiré une leçon.
+[   87.3s] clock 1:55 | Associer les
+[   88.9s] clock 1:54 | Associer les opérations dès la conception.
+[   90.5s] clock 1:52 | Associer les opérations dès la conception. Mon projet?
+[   92.1s] clock 1:51 | Prendre la direction
+[   93.6s] clock 1:49 | Prendre la direction financière d'un groupe international.
+[   95.2s] clock 1:47 | Prendre la direction financière d'un groupe international et piloter la transformation
+[   96.8s] clock 1:46 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance
+[   98.4s] clock 1:44 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   99.9s] clock 1:43 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  101.5s] clock 1:41 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  103.1s] clock 1:40 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  104.7s] clock 1:38 | was abandoned?
+[  106.3s] clock 1:36 | was abandoned?
+[  107.9s] clock 1:35 | was abandoned?
+[  109.5s] clock 1:33 | was abandoned?
+[  111.1s] clock 1:32 | was abandoned?
+[  112.7s] clock 1:30 | was abandoned?
+[  114.3s] clock 1:28 | was abandoned?
+[  115.9s] clock 1:27 | was abandoned?
+[  115.9s] clicking Terminer
+[  123.1s] report sent= True email_id= mock-4a97908b493d469aa5ec err= None chars= 984
+[  135.5s] final status: Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

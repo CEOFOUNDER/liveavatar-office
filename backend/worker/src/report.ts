@@ -5,7 +5,7 @@
 import type { Env } from "./util";
 import { LV, clean, clientIp, json, body, escapeHtml } from "./util";
 import { readReportToken } from "./session";
-import { allow } from "./session";
+import { allow, companyInfo } from "./session";
 
 const SYSTEM =
   "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance. Rédigez en français, vouvoiement (même si l'entretien s'est déroulé dans une autre langue), le compte rendu gratuit de cette pratique d'entretien d'embauche : bienveillant, direct et concret. " +
@@ -14,7 +14,7 @@ const SYSTEM =
   "Format Markdown, 140 mots maximum, aucun titre principal : 1) une phrase d'ensemble ; 2) la ligne « **Vos 5 points prioritaires à travailler** » suivie d'EXACTEMENT cinq lignes commençant par « - », une seule action concrète par ligne, chacune citant entre guillemets un court extrait d'une vraie réponse du candidat " +
   "(si la transcription est courte, complétez avec les réflexes attendus au niveau visé) ; 3) une phrase finale d'encouragement. Pas de notes, pas de tableau, pas d'autres sections.";
 
-export function bilanMessages(wizard: any = {}, transcriptText: string) {
+export function bilanMessages(wizard: any = {}, transcriptText: string, info = "") {
   const w = wizard || {};
   const ctx = [
     w.role && `Poste visé : ${clean(w.role, 80)}`,
@@ -23,6 +23,9 @@ export function bilanMessages(wizard: any = {}, transcriptText: string) {
     w.interview_stage && `Étape : ${clean(w.interview_stage, 40)}`,
     w.skills && `Compétences visées : ${clean(w.skills, 300)}`,
     w.language && `Langue : ${clean(w.language, 10)}`,
+    w.company_url && `Société visée (lien) : ${clean(String(w.company_url).replace(/^https?:\/\//i, "").replace(/\/.*$/, ""), 80)}`,
+    info && `Recherche rapide sur la société : ${clean(info, 600)}`,
+    w.job_description && `Fiche de poste fournie : ${clean(w.job_description, 600)}`,
   ].filter(Boolean).join(" · ");
   return [
     { role: "system", content: SYSTEM },
@@ -114,7 +117,7 @@ export function bilanHtml(name: string, md: string) {
 /** Admin only: delivery status of a sent report (Resend GET /emails/{id}). */
 export async function emailStatus(env: Env, id: string) {
   if (!env.RESEND_API_KEY || !/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ code: 400, message: "Identifiant invalide." }, 400);
-  const r = await fetch(`https://api.resend.com/emails/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` } });
+  const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` } });
   const d: any = await r.json().catch(() => ({}));
   if (!r.ok) return json({ code: 502, message: String(d?.message || "Resend indisponible").slice(0, 200) }, 502);
   return json({ code: 100, id: d.id, to: d.to, last_event: d.last_event, created_at: d.created_at });
@@ -124,18 +127,18 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
   const b = await body(req);
   const t = await readReportToken(env, String(b.report_token || ""));
   if (!t || !Array.isArray(t.s)) return json({ code: 403, message: "Lien de compte rendu invalide ou expiré." }, 403);
-  if ((await allow(env, clientIp(req), 200, "rep")) === "rate") return json({ code: 429, message: "Trop de demandes aujourd'hui." }, 429);
+  if ((await allow(env, clientIp(req), 200, "rep", Math.max(1, Number(env.FR_REPORT_PER_IP ?? 10)))) === "rate") return json({ code: 429, message: "Trop de demandes aujourd'hui." }, 429);
   try {
     const text = await transcriptText(env, t.s);
     const exchange = typeof b.exchange === "string" ? b.exchange.replace(/\s+\n/g, "\n").trim().slice(0, 14000) : "";
     // The page's live transcript (recruiter + candidate) is richer than LiveAvatar's (candidate only); keep the best available.
     const full = exchange.split("\n").length >= 4 ? exchange : [exchange, text].filter(Boolean).join("\n");
     if (full.replace(/\s/g, "").length < 40) return json({ code: 409, message: "L'entretien était trop court pour rédiger un compte rendu." }, 409);
-    const md = await shortReport(env, bilanMessages(b.wizard || {}, full));
+    const md = await shortReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url)));
     if (!md) return json({ code: 502, message: "Le compte rendu n'a pas pu être rédigé. Réessayez." }, 502);
     const name = clean(b.wizard?.first_name, 40) || "vous";
     if (!env.RESEND_API_KEY || !t.e) return json({ code: 100, sent: false, markdown: md });
-    const r = await fetch("https://api.resend.com/emails", {
+    const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: env.REPORT_FROM || "Gilles Bonelli <onboarding@resend.dev>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md) }),

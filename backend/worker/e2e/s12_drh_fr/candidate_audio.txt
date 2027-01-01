@@ -1,0 +1,42 @@
+Starting Speech-to-Text conversion...
+Transcribing audio file: tts_s12_drh_fr.wav, file size: 3.30 MB
+Transcription may take some time depending on file size and audio length...
+Transcription completed successfully!
+
+TRANSCRIPTION RESULT:
+Total Duration: 72.0 seconds
+Language: fra
+Timestamped segments:
+[00:12.3 - 00:13.8] Bonjour, merci de me recevoir.
+[00:13.8 - 00:15.2] Très bien et vous ?
+[00:15.2 - 00:19.7] Alors, je suis directeur des ressources humaines du groupe Eiffage depuis cinq ans.
+[00:19.7 - 00:22.5] 9 000 salariés, 14 sites en France.
+[00:22.5 - 00:29.1] J'ai commencé comme chargé de recrutement, puis je suis passé par la direction sociale d'une filiale avant de prendre la DRH.
+[00:29.1 - 00:34.2] Ma plus grande réalisation, c'est l'harmonisation sociale après trois acquisitions.
+[00:34.2 - 00:43.2] Nous avons fusionné trois conventions collectives, unifié le SIRH pour 9 000 salariés et fait baisser le turnover des ingénieurs de 18 à 9 %.
+[00:43.2 - 00:49.9] Un échec : le déploiement d'une application mobile RH, lancée sans vraie consultation des managers.
+[00:49.9 - 00:51.5] Abandonnée au bout d'un an.
+[00:51.5 - 00:57.1] J'en ai tiré une leçon : co-construire chaque outil avec les équipes et les partenaires sociaux dès le départ.
+[00:57.1 - 01:05.8] Mon projet : devenir DRH d'un groupe international et faire de l'intelligence artificielle un outil d'écoute et de développement des talents.
+Complete transcription result saved to: /home/ubuntu/lvwork/e2e/tts_s12_drh_fr_transcription_20270101_201446.json
+Plain text transcription saved to: /home/ubuntu/lvwork/e2e/tts_s12_drh_fr_transcription_20270101_201446.txt
+[2J[H[3Jmanus-speech-to-text tts_s12_drh_fr.wav
+Starting Speech-to-Text conversion...
+Transcribing audio file: tts_s12_drh_fr.wav, file size: 3.30 MB
+Transcription may take some time depending on file size and audio length...
+
+Snippet of transcribed content:
+[00:12.3 - 00:13.8] Bonjour, merci de me recevoir.
+[00:13.8 - 00:15.2] Très bien et vous ?
+[00:15.2 - 00:19.7] Alors, je suis directeur des ressources humaines du groupe Eiffage depuis cinq ans.
+[00:19.7 - 00:22.5] 9 000 salariés, 14 sites en France.
+[00:22.5 - 00:29.1] J'ai commencé comme chargé de recrutement, puis je suis passé par la direction sociale d'une filiale avant de prendre la DRH.
+[00:29.1 - 00:34.2] Ma plus grande réalisation, c'est l'harmonisation sociale après trois acquisitions.
+[00:34.2 - 00:43.2] Nous avons fusionné trois conventions collectives, unifié le SIRH pour 9 000 salariés et fait baisser le turnover des ingénieurs de 18 à 9 %.
+[00:43.2 - 00:49.9] Un échec : le déploiement d'une application mobile RH, lancée sans vraie consultation des managers.
+[00:49.9 - 00:51.5] Abandonnée au bout d'un an.
+[00:51.5 - 00:57.1] J'en ai tiré une leçon : co-construire chaque outil avec les équipes et les partenaires sociaux dès le départ.
+[00:57.1 - 01:05.8] Mon projet : devenir DRH d'un groupe international et faire de l'intelligence artificielle un outil d'écoute et de développement des talents.
+
+Completed transcription, JSON saved to /home/ubuntu/lvwork/e2e/tts_s12_drh_fr_transcription_20270101_201446.json
+Plain text transcription saved to /home/ubuntu/lvwork/e2e/tts_s12_drh_fr_transcription_20270101_201446.txt

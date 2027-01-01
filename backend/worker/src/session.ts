@@ -7,6 +7,17 @@ import { LV, DEFAULT_AGENT, DEFAULT_AVATAR, clean, cleanEmail, firstName, json, 
 import { reserveMinutes, releaseReservation, attachSession } from "./minutes";
 
 const LANGS: Record<string, string> = { fr: "Français", en: "English", es: "Español", de: "Deutsch", it: "Italiano" };
+/** Opening line, written in the interview language (context v1.5 reads ${opening}); "tallez" keeps the French t liaison audible. */
+export const OPENINGS: Record<string, (n: string) => string> = {
+  fr: (n) => `Bonjour ${n}, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?`,
+  en: (n) => `Hello ${n}, I'm your AI Executive Interview Coach. Welcome, and thank you for making the time. Before we start, how are you today?`,
+  es: (n) => `Hola ${n}, soy su AI Coach de Entrevista para Ejecutivos. Gracias por su tiempo. Antes de empezar, ¿cómo está usted hoy?`,
+  de: (n) => `Guten Tag ${n}, ich bin Ihr KI-Interview-Coach für Führungskräfte. Willkommen und danke für Ihre Zeit. Bevor wir beginnen: Wie geht es Ihnen heute?`,
+  it: (n) => `Buongiorno ${n}, sono il suo AI Coach per i Colloqui dei Dirigenti. Grazie per il tempo. Prima di iniziare, come sta oggi?`,
+};
+export function openingLine(wizard: any = {}) {
+  return (OPENINGS[interviewLang(wizard)] || OPENINGS.fr)(firstName(wizard.first_name) || (interviewLang(wizard) === "fr" ? "et bienvenue" : "there"));
+}
 export function interviewLang(wizard: any = {}) {
   const l = String(wizard.language || "fr").toLowerCase().slice(0, 2);
   return Object.prototype.hasOwnProperty.call(LANGS, l) ? l : "fr";
@@ -22,17 +33,40 @@ export async function companyInfo(raw: unknown): Promise<string> {
   }
   if (!/^https?:$/.test(u.protocol) || !/\./.test(u.hostname)) return "";
   const host = u.hostname.replace(/^www\./, "");
-  try {
-    const r = await fetch(u.toString(), { signal: AbortSignal.timeout(4000), headers: { "user-agent": "Mozilla/5.0 (compatible; AI-Coach-Entretien/1.0)", accept: "text/html" } });
-    const h = (await r.text()).slice(0, 300000);
-    const pick = (re: RegExp) => (h.match(re) || [])[1] || "";
-    const title = pick(/<title[^>]*>([^<]{1,160})/i);
-    const desc = pick(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']{1,300})/i) || pick(/<meta[^>]+property=["']og:description["'][^>]*content=["']([^"']{1,300})/i);
-    const dec = (t: string) => t.replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, "&").replace(/&quot;|&#039;/g, "").replace(/\s+/g, " ").trim();
-    return clean(`${host} : ${dec(title)} ${dec(desc)}`, 300) || host;
-  } catch {
-    return clean(host, 80);
-  }
+  // Company name guess from the domain: "groupe-foo.fr" -> "foo", "lefoo.com" -> "lefoo" kept if ≥ 3 letters.
+  const seg = host.split(".")[0].replace(/^(groupe|group|www|mon|ma|le|la|les)-/i, "");
+  const name = seg.replace(/[^a-z0-9-]/gi, "").replace(/-/g, " ");
+  const dec = (t: string) => t.replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, "&").replace(/&quot;|&#039;/g, "").replace(/\s+/g, " ").trim();
+  const site = async () => {
+    try {
+      const r = await fetch(u.toString(), { signal: AbortSignal.timeout(8000), headers: { "user-agent": "Mozilla/5.0 (compatible; AI-Coach-Entretien/1.0)", accept: "text/html" } });
+      const h = (await r.text()).slice(0, 300000);
+      const pick = (re: RegExp) => (h.match(re) || [])[1] || "";
+      const title = pick(/<title[^>]*>([^<]{1,160})/i);
+      const desc = pick(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']{1,300})/i) || pick(/<meta[^>]+property=["']og:description["'][^>]*content=["']([^"']{1,300})/i);
+      return { title: dec(title), desc: dec(desc) };
+    } catch {
+      return { title: "", desc: "" };
+    }
+  };
+  const wiki = async () => {
+    if (name.length < 3) return { title: "", extract: "" };
+    const hdr = { "user-agent": "AI-Coach-Entretien/1.0 (https://ceofounder.github.io)" };
+    try {
+      const d: any = await (await fetch(`https://fr.wikipedia.org/w/api.php?action=query&format=json&list=search&srlimit=1&srsearch=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(6000), headers: hdr })).json();
+      const title = d?.query?.search?.[0]?.title;
+      if (!title) return { title: "", extract: "" };
+      const s: any = await (await fetch(`https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, { signal: AbortSignal.timeout(6000), headers: hdr })).json();
+      return { title: String(s?.title || ""), extract: dec(String(s?.extract || "")).slice(0, 400) };
+    } catch {
+      return { title: "", extract: "" };
+    }
+  };
+  const [a, b] = await Promise.all([site(), wiki()]);
+  const parts: string[] = [];
+  if (a.title || a.desc) parts.push(`${host} : ${a.title}${a.desc ? (a.title ? " — " : "") + a.desc : ""}`);
+  if (b.extract) parts.push(`${b.title} : ${b.extract}`);
+  return clean(parts.join(" | "), 900) || host;
 }
 
 export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes = 30, info = "") {
@@ -60,6 +94,7 @@ export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes =
     company_url: (() => { try { return clean(new URL(/^https?:\/\//i.test(wizard.company_url || "") ? wizard.company_url : "https://" + (wizard.company_url || "")).hostname.replace(/^www\./, ""), 80); } catch { return "non fournie"; } })(),
     company_info: info || "non fournie",
     job_description: clean(wizard.job_description, 3000) || "non fournie",
+    opening: openingLine(wizard),
   };
 }
 

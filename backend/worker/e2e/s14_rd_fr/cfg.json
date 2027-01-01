@@ -1,0 +1,18 @@
+{
+ "name": "Thomas",
+ "wizard": {
+  "role": "DSI / CTO",
+  "seniority": "director",
+  "company": "startup / scale-up",
+  "stage": "direction",
+  "skills": "IA industrielle; pilotage d'équipes",
+  "weak": "leadership",
+  "lang": "fr"
+ },
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=20270103",
+ "email": "gilles.bonelli@gmail.com",
+ "out": "/home/ubuntu/lvwork/e2e/s14_rd_fr",
+ "audio": "/home/ubuntu/lvwork/e2e/tts_s14_rd_fr.wav",
+ "run_seconds": 115,
+ "mode": "end"
+}

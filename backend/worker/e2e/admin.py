@@ -2,10 +2,6 @@
 Usage: python3 admin.py <worker_url> delete|set|add|reset|data|email|allowance [email] [minutes|id]
 The admin token is derived in the Worker from LIVEAVATAR_API_KEY (HMAC-SHA256, "fr-admin-v1"); it is never printed.
 """
-
-import os
-DEV_VARS = os.environ.get("DEV_VARS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".dev.vars"))
-E2E_DIR = os.path.dirname(os.path.abspath(__file__))
 import hashlib, hmac, json, re, sys, urllib.parse, urllib.request
 
 BASE = sys.argv[1].rstrip("/")
@@ -14,7 +10,7 @@ EMAIL = sys.argv[3] if len(sys.argv) > 3 else ""
 ARG = sys.argv[4] if len(sys.argv) > 4 else ""
 
 def key():
-    for l in open(DEV_VARS):
+    for l in open("/home/ubuntu/lvwork/cfworker/.dev.vars"):
         if l.startswith("LIVEAVATAR_API_KEY="):
             return l.split("=", 1)[1].strip().strip('"')
     raise SystemExit("no key")

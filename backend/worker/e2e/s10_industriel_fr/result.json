@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "2a776e2a-e55b-44bb-b757-db5f639eea3c",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-ed7c341a75ca4977bafe",
+  "markdown": "Vous maîtrisez la transformation financière et l'automatisation ; travaillez à traduire ces succès en leadership opérationnel pour ce poste industriel.  \n\n**Vos 5 points prioritaires à travailler**  \n- Décrivez précisément votre rôle opérationnel : documenter \"mon rôle personnel\" dans le projet de clôture au-delà du résultat.  \n- Alignez vos outils sur la production : montrer comment \"Avec un tableau de bord automatisé\" sert la performance industrielle (OEE, flux, temps de cycle).  \n- Renforcez la posture sécurité : donner exemples concrets de décisions prises pour la \"sécurité\" et leurs impacts mesurables.  \n- Anticipez l'adhésion terrain : formaliser comment éviter \"Faute d'adhésion des équipes\" via co-conception et pilots.  \n- Traduisez ambition IA en pilote industriel : préciser étapes pour \"piloter la transformation... avec l'intelligence artificielle\".  \n\nVous êtes sur la bonne trajectoire, persévérez."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Sophie",
+   "role": "Directeur industriel",
+   "seniority": "director",
+   "company_type": "grand groupe",
+   "interview_stage": "final",
+   "skills": "performance industrielle; sécurité",
+   "weak_areas": "",
+   "consent_recording": false,
+   "language": "fr",
+   "company_url": "",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?\nCandidat : Bonjour, merci de me recevoir.\nCandidat : Comment allez-vous?\nCandidat : Alors, je suis directrice financière depuis 8 ans.\nCandidat : Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filiale.\nCandidat : Ma plus grande réalisation, c'est la refonte de la clôture mensuelle.\nCandidat : On est passé de 18 jours à 6 jours.\nCandidat : Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle.\nCandidat : Un échec?\nCandidat : Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.\nCandidat : Faute d'adhésion des équipes.\nCandidat : J'en ai tiré une leçon.\nCandidat : Associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.\nRecruteur : Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la performance industrielle, la sécurité et votre capacité à travailler avec les opérations. Quel était votre rôle personnel dans le passage de dix-huit à six jours pour la clôture mensuelle ?\nCandidat : Bonjour, merci de me recevoir. Comment allez-vous?",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+ "request_wizard": {
+  "first_name": "Sophie",
+  "role": "Directeur industriel",
+  "seniority": "director",
+  "company_type": "grand groupe",
+  "interview_stage": "final",
+  "skills": "performance industrielle; sécurité",
+  "weak_areas": "",
+  "consent_recording": false,
+  "language": "fr",
+  "company_url": "",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

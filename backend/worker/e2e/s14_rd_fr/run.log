@@ -1,0 +1,54 @@
+[    4.4s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    8.1s] minNote: Votre solde : 3 min · entretien de 3 min au plus.
+[    8.3s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   11.3s] session {"code": 100, "session_id": "c02a73ff-a03b-422d-9700-47deab8d9f43", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   43.2s] clock 2:34 | Je suis directeur R&D d'une
+[   44.7s] clock 2:32 | Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes 120 personnes.
+[   46.3s] clock 2:31 | Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes 120 personnes dont 40 ingénieurs.
+[   47.9s] clock 2:29 | J'ai commencé comme
+[   49.5s] clock 2:28 | J'ai commencé comme data scientist, puis je suis devenu responsable
+[   51.1s] clock 2:26 | J'ai commencé comme data scientist, puis je suis devenu responsable de l'équipe plateforme.
+[   52.7s] clock 2:24 | Ma plus grande
+[   54.2s] clock 2:23 | Ma plus grande réalisation, c'est la
+[   55.8s] clock 2:21 | Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA de maintenance
+[   57.4s] clock 2:20 | Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA de maintenance prédictive pour l'industrie.
+[   59.0s] clock 2:18 | Nous avons réduit les pannes de 25% et divisé par
+[   60.6s] clock 2:16 | Nous avons réduit les pannes de 25% et divisé par 2 le délai de mise sur le marché.
+[   62.2s] clock 2:15 | Nous avons réduit les pannes de 25% et divisé par 2 le délai de mise sur le marché. Un échec?
+[   63.7s] clock 2:13 | Nous avons réduit les pannes de 25% et divisé par 2 le délai de mise sur le marché. Un échec? Un partenariat avec un laboratoire de recherche qui n'a
+[   65.3s] clock 2:12 | Nous avons réduit les pannes de 25% et divisé par 2 le délai de mise sur le marché. Un échec? Un partenariat avec un laboratoire de recherche qui n'a rien livré en un an.
+[   66.9s] clock 2:10 | La leçon: contractuez
+[   68.5s] clock 2:09 | La leçon contractualiser des jalons clairs,
+[   70.1s] clock 2:07 | La leçon contractualiser des jalons clairs et couper tôt.
+[   71.7s] clock 2:05 | La leçon: contractualiser des jalons clairs et couper tôt. Mon projet? Devenir CTO d'un groupe
+[   73.2s] clock 2:04 | La leçon? Contractualiser des jalons clairs et couper tôt. Mon projet? Devenir CTO d'un groupe industriel pour appliquer l'IA
+[   74.8s] clock 2:02 | La leçon? Contractualiser des jalons clairs et couper tôt. Mon projet? Devenir CTO d'un groupe industriel pour appliquer l'IA à grande échelle.
+[   76.4s] clock 2:01 | La leçon? Contractualiser des jalons clairs et couper tôt. Mon projet? Devenir CTO d'un groupe industriel pour appliquer l'IA à grande échelle.
+[   78.0s] clock 1:59 | La leçon? Contractualiser des jalons clairs et couper tôt. Mon projet? Devenir CTO d'un groupe industriel pour appliquer l'IA à grande échelle.
+[   79.6s] clock 1:57 | La leçon? Contractualiser des jalons clairs et couper tôt. Mon projet? Devenir CTO d'un groupe industriel pour appliquer l'IA à grande échelle.
+[   81.2s] clock 1:56 | Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?
+[   82.7s] clock 1:54 | Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?
+[   84.3s] clock 1:53 | Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?
+[   85.9s] clock 1:51 | Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?
+[   87.5s] clock 1:50 | Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?
+[   89.1s] clock 1:48 | Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?
+[   90.6s] clock 1:46 | Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?
+[   92.2s] clock 1:45 | Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?
+[   93.8s] clock 1:43 | Bonjour.
+[   95.4s] clock 1:42 | Très bien.
+[   97.0s] clock 1:40 | Très bien, et vous?
+[   98.6s] clock 1:39 | Je suis directeur
+[  100.1s] clock 1:37 | Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes
+[  101.7s] clock 1:35 | Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes 120 personnes dont 40
+[  103.3s] clock 1:34 | Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes 120 personnes, dont 40 ingénieurs.
+[  104.9s] clock 1:32 | Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes 120 personnes dont 40 ingénieurs. J'ai commencé comme data scientist, puis je suis devenu responsable
+[  106.5s] clock 1:31 | Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes 120 personnes dont 40 ingénieurs. J'ai commencé comme data scientist, puis je suis devenu responsable de l'équipe plateforme.
+[  108.1s] clock 1:29 | Ma plus grande réalisation
+[  109.6s] clock 1:27 | Ma plus grande réalisation, c'est la mise en
+[  111.2s] clock 1:26 | Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA de maintenance prédictive
+[  112.8s] clock 1:24 | Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA de maintenance prédictive pour l'industrie.
+[  114.4s] clock 1:23 | Nous avons réduit les pannes de 25% et
+[  116.0s] clock 1:21 | Nous avons réduit les pannes de 25% et divisé par 2 le délai
+[  116.0s] clicking Terminer
+[  125.4s] report sent= True email_id= mock-651e0ef40098468697b0 err= None chars= 1045
+[  137.4s] final status: Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

@@ -9,8 +9,10 @@ export interface Env {
   REPORT_API_URL?: string;
   REPORT_API_KEY?: string;
   FR_SESSION_PER_IP?: string;
+  FR_REPORT_PER_IP?: string;
   REPORT_SECRET?: string;
   REPORT_REASONING?: string;
+  RESEND_API_URL?: string;
   FR_CADRES_AGENT?: string;
   FR_DEFAULT_MINUTES?: string;
   FR_TRIAL_MINUTES?: string;

@@ -1,19 +1,20 @@
 {
- "url": "http://127.0.0.1:8080/frtest/index.html?x=1798832722",
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=1798832831",
  "email": "gilles.bonelli@gmail.com",
  "name": "Sophie",
- "out": "/tmp/lvr/backend/worker/e2e/s03_drh_jd_file",
- "audio": "/tmp/lvr/backend/worker/e2e/ans_fr_loop.wav",
+ "out": "/home/ubuntu/lvwork/e2e/s03_drh_jd_file",
+ "audio": "/home/ubuntu/lvwork/e2e/ans_fr_loop.wav",
  "run_seconds": 115,
  "mode": "end",
  "wizard": {
   "role": "DRH",
   "seniority": "director",
-  "company": "ETI",
+  "company": "grand groupe",
   "stage": "rh",
   "skills": "transformation des compétences; marque employeur",
   "weak": "arbitrages difficiles",
   "lang": "fr",
-  "jd_file": "/tmp/lvr/backend/worker/e2e/jd_drh.txt"
+  "jd_file": "/home/ubuntu/lvwork/e2e/jd_drh.txt",
+  "company_url": "https://www.airbus.com"
  }
 }

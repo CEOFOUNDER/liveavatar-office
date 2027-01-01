@@ -1,0 +1,19 @@
+{
+ "name": "Karim",
+ "wizard": {
+  "role": "DRH",
+  "seniority": "c-level",
+  "company": "grand groupe",
+  "stage": "rh",
+  "skills": "transformation RH; dialogue social",
+  "weak": "résultats chiffrés",
+  "lang": "fr",
+  "jd_text": "Directeur RH Groupe France (9 000 salariés, industrie) : piloter la transformation RH (SIRH, IA RH, people analytics), harmoniser la politique sociale après acquisitions, négocier avec les partenaires sociaux, développer les talents et la succession des cadres dirigeants."
+ },
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=20270101",
+ "email": "gilles.bonelli@gmail.com",
+ "out": "/home/ubuntu/lvwork/e2e/s12_drh_fr",
+ "audio": "/home/ubuntu/lvwork/e2e/tts_s12_drh_fr.wav",
+ "run_seconds": 115,
+ "mode": "end"
+}

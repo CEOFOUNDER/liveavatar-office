@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "610ff384-c3fa-4c25-b4ab-6670e861ee7b",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-ee9032260b264eed94f0",
+  "markdown": "Vous avez présenté des acquis solides en revenus récurrents et partenariats, avec des leçons claires tirées d’un échec produit et une ambition européenne.\n\n**Vos 5 points prioritaires à travailler**\n- Systematiser les preuves client avant build : \"Validar con 10 clientes antes de invertir en el desarrollo\".\n- Structurer et activer votre réseau tiers : \"con una red de 15 socios comerciales\".\n- Quantifier votre rôle opérationnel sur la croissance : \"haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2 años\".\n- Formaliser le post-mortem produit et plan d’amélioration : \"Llegamos al mercado demasiado tarde\".\n- Traduire l’ambition en plan d’expansion pratique : \"dirigir la expansión internacional de un grupo con ambición en Europa\".\n\nContinuez : ces actions concrètes renforceront immédiatement votre crédibilité pour un rôle de direction commerciale."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Chiara",
+   "role": "Directrice / Directeur commercial",
+   "seniority": "director",
+   "company_type": "startup / scale-up",
+   "interview_stage": "manager",
+   "skills": "revenus récurrents; partenariats",
+   "weak_areas": "",
+   "consent_recording": false,
+   "language": "es",
+   "company_url": "",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Hola Chiara, soy su AI Coach de Entrevista para Ejecutivos. Bienvenido y gracias por su tiempo. Antes de empezar, ¿cómo está usted hoy?\nCandidat : Buenos días, muchas gracias por recibirme. ¿Cómo está usted? Me llamo Clara.\nCandidat : Soy directora comercial desde hace 8 años.\nCandidat : Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2 años, con una red de 15 socios comerciales. Hace año y medio fracasó un lanzamiento de producto. Llegamos al mercado demasiado tarde. Saqué una lección clara.\nCandidat : Validar con 10 clientes antes de invertir en el desarrollo. Mi proyecto: dirigir la expansión internacional de un grupo con ambición en Europa.\nRecruteur : Gracias, Clara. Entiendo que validaría la propuesta con diez clientes antes de invertir en desarrollo y que ahora busca liderar una expansión internacional en Europa. ¿Qué acciones concretas realizó personalmente para pasar de seis a once millones de euros de ingresos recurrentes en dos años?",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Chiara",
+  "role": "Directrice / Directeur commercial",
+  "seniority": "director",
+  "company_type": "startup / scale-up",
+  "interview_stage": "manager",
+  "skills": "revenus récurrents; partenariats",
+  "weak_areas": "",
+  "consent_recording": false,
+  "language": "es",
+  "company_url": "",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

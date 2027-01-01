@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "81d6009b-e66a-4621-93bb-f93ee5ab3a8f",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-3c92b81eb9d4412580d5",
+  "markdown": "Vous avez présenté des réalisations concrètes en cloud et en gestion d’incident, avec des apprentissages opérationnels clairs.\n\n**Vos 5 points prioritaires à travailler**\n- Formaliser une feuille de route de migration et priorisation applicative, en s’appuyant sur votre « Migration von 600 Anwendungen in die Cloud ».\n- Mettre en place une gouvernance coûts cloud (rightsizing, réservations) pour rendre pérenne les « 30% geringeren Betriebskosten ».\n- Documenter et industrialiser des runbooks d’intervention et des exercices réguliers à partir de « Wir haben ihn in 4 Stunden eingedämmt ».\n- Déployer et auditer la MFA et politiques d’accès, en capitalisant sur « Zwei-Faktor-Authentifizierung für alle ».\n- Structurer un programme de sensibilisation et KPIs pour les « Schulungen alle 2 Monate ».\n\nVous êtes sur la bonne voie — continuez ainsi."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Markus",
+   "role": "DSI / CTO",
+   "seniority": "director",
+   "company_type": "grand groupe",
+   "interview_stage": "direction",
+   "skills": "modernisation du SI; cybersécurité",
+   "weak_areas": "chiffrage du TCO",
+   "consent_recording": false,
+   "language": "de",
+   "company_url": "https://www.sap.com",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Guten Tag, Markus. Ich bin Ihr KI-Interview-Coach für Führungskräfte. Willkommen, und vielen Dank, dass Sie sich Zeit nehmen. Bevor wir beginnen: Wie geht es Ihnen heute?\nCandidat : Guten Tag.\nCandidat : Vielen Dank für Ihre Zeit.\nCandidat : Wie geht es Ihnen?\nCandidat : Ich heiße Markus. Ich bin seit 9 Jahren IT-Leiter in einem großen Industriekonzern mit 12.000 Mitarbeitenden. Meine größte Leistung war die Migration von 600 Anwendungen in die Cloud mit mit 30% geringeren Betriebskosten. Eine Schwierigkeit war ein Sicherheitsvorfall im letzten Jahr. Eine Phishing-Welle hat 30 Konten kompromittiert. Wir haben ihn in 4 Stunden eingedämmt.\nCandidat : Daraus habe ich gelernt: Schulungen alle 2 Monate und eine Zwei-Faktor-Authentifizierung für alle.\nCandidat : Mein Ziel ist es, die digitale Transformation eines europäischen Konzerns zu verantworten.\nRecruteur : Danke, das ist klar. Sie haben eine umfangreiche Cloud-Migration mit einer messbaren Kostensenkung verantwortet und einen Sicherheitsvorfall eingedämmt. Welche konkreten Schritte haben Sie persönlich unternommen, um die 600 Anwendungen zu migrieren und die Betriebskosten um dreißig Prozent zu senken?",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Markus",
+  "role": "DSI / CTO",
+  "seniority": "director",
+  "company_type": "grand groupe",
+  "interview_stage": "direction",
+  "skills": "modernisation du SI; cybersécurité",
+  "weak_areas": "chiffrage du TCO",
+  "consent_recording": false,
+  "language": "de",
+  "company_url": "https://www.sap.com",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

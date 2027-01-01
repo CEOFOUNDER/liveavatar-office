@@ -1,0 +1,50 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "f7b0f506-d036-4601-9705-cfa27d9b8ddb",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": false,
+  "markdown": "Vous présentez une trajectoire solide en finance avec des résultats mesurables ; il reste à traduire ces succès en preuves d'impact opérationnel et leadership à l'échelle start‑up/scale‑up.\n\n**Vos 5 points prioritaires à travailler**\n- Chiffrez l'impact financier de la fermeture accélérée : calculez économies et gains de trésorerie liés à \"I led the redesign of the monthly close from 18 days down to 6.\"\n- Documentez le bénéfice décisionnel : fournissez exemples où \"We had an automated dashboard\" a accéléré une décision opérationnelle.\n- Décrivez votre rôle exact dans le changement RH : détaillez actions concrètes lors de \"I reorganized a team of 30 people.\"\n- Mesurez qualité et fiabilité : présentez KPI avant/après pour \"We reached more than 80% of closes with no manual entries.\"\n- Racontez la leçon opérationnelle : expliquez comment \"I learned to involve operations from the design stage\" influencera vos prochains projets.\n\nContinuez — ces ajustements renforceront nettement votre crédibilité pour un rôle de direction."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Marc",
+   "role": "Directeur des opérations",
+   "seniority": "director",
+   "company_type": "startup / scale-up",
+   "interview_stage": "rh",
+   "skills": "scaling operations; process design",
+   "weak_areas": "leadership at scale",
+   "consent_recording": false,
+   "language": "en",
+   "company_url": "https://stripe.com",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Hello Marc, I’m your AI Executive Interview Coach. Welcome, and thank you for taking the time. Before we begin, how are you feeling today?\nCandidat : Good morning. Thank you for having me. How are you today?\nCandidat : So I've been a CFO for 8 years.\nCandidat : Currently in an industrial group of 12,000 people. I started in audit at a Big Four firm.\nCandidat : Then moved to management accounting and into the finance leadership of a subsidiary. My biggest achievement? I led the redesign of the monthly close from 18 days down to 6.\nCandidat : We had an automated dashboard and I reorganized a team of 30 people.\nCandidat : We reached more than 80% of closes with no manual entries.\nCandidat : A failure?\nCandidat : A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the design stage. My career goal is to become CFO of an international group and lead the AI transformation of finance.\nRecruteur : Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leadership-at-scale evidence: clarify your personal decisions and the impact of the close redesign on cost, accuracy, or decision-making. Your free report, with your five top priorities, will arrive by email in a few minutes. Practice feedback, not a hiring decision.\nCandidat : Good morning. Thank you for having me. How are you today?",
+ "status": "Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à g***@gmail.com dès que l'envoi sera activé. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+ "request_wizard": {
+  "first_name": "Marc",
+  "role": "Directeur des opérations",
+  "seniority": "director",
+  "company_type": "startup / scale-up",
+  "interview_stage": "rh",
+  "skills": "scaling operations; process design",
+  "weak_areas": "leadership at scale",
+  "consent_recording": false,
+  "language": "en",
+  "company_url": "https://stripe.com",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

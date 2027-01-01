@@ -1,0 +1,57 @@
+[    4.4s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    7.2s] minNote: Votre solde : 3 min · entretien de 3 min au plus.
+[    7.3s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   11.9s] session {"code": 100, "session_id": "dae77975-bf5d-4b0a-92ed-9eaf2fb6d0b1", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   37.8s] clock 2:42 | Bonjour Karim, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   39.4s] clock 2:40 | Bonjour,
+[   41.0s] clock 2:38 | Bonjour, merci de me recevoir.
+[   42.6s] clock 2:37 | Très bien, et vous?
+[   44.2s] clock 2:35 | Alors, je suis directeur des
+[   45.8s] clock 2:34 | Alors, je suis directeur des ressources humaines d'un grand
+[   47.4s] clock 2:32 | Alors, je suis directeur des ressources humaines d'un grand groupe industriel depuis 5 ans.
+[   48.9s] clock 2:30 | 9000 salariés.
+[   50.5s] clock 2:29 | 14 sites en France. J'ai commencé
+[   52.1s] clock 2:27 | 14 sites en France. J'ai commencé comme chargé de recrutement.
+[   53.7s] clock 2:26 | 14 sites en France. J'ai commencé comme chargé de recrutement, puis je suis passé par la
+[   55.3s] clock 2:24 | 14 sites en France. J'ai commencé comme chargé de recrutement, puis je suis passé par la direction sociale d'une filiale avant de prendre la DRH.
+[   56.9s] clock 2:22 | 14 sites en France. J'ai commencé comme chargé de recrutement, puis je suis passé par la direction sociale d'une filiale avant de prendre la DRH.
+[   58.5s] clock 2:21 | Ma plus grande réalisation, c'est l'arme
+[   60.1s] clock 2:19 | Ma plus grande réalisation, c'est l'harmonisation sociale après 3 ans.
+[   61.6s] clock 2:18 | Nous avons fusionné
+[   63.2s] clock 2:16 | Nous avons fusionné 3 conventions collectives.
+[   64.8s] clock 2:14 | Nous avons fusionné 3 conventions collectives, unifié
+[   66.4s] clock 2:13 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et
+[   68.0s] clock 2:11 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs
+[   69.6s] clock 2:10 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs de 18 à 9%.
+[   71.2s] clock 2:08 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs de 18 à 9%.
+[   72.8s] clock 2:07 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs de 18 à 9%. Un échec? Le déploiement d'une application
+[   74.3s] clock 2:05 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs de 18 à 9%. Un échec? Le déploiement d'une application mobile RH.
+[   75.9s] clock 2:03 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs de 18 à 9%. Un échec? Le déploiement d'une application mobile RH lancée sans
+[   77.5s] clock 2:02 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs de 18 à 9%. Un échec? Le déploiement d'une application mobile RH lancée sans
+[   79.1s] clock 2:00 | Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs de 18 à 9%. Un échec? Le déploiement d'une application Application mobile RH
+[   80.7s] clock 1:59 | J'en ai tiré une leçon: co-construction.
+[   82.3s] clock 1:57 | J'en ai tiré une leçon: co-construire chaque outil avec les
+[   83.9s] clock 1:55 | J'en ai tiré une leçon: co-construire chaque outil avec les équipes et les partenaires sociaux.
+[   85.4s] clock 1:54 | Mon projet
+[   87.0s] clock 1:52 | Mon projet? Devenir
+[   88.6s] clock 1:51 | Mon projet? Devenir DRH d'un groupe international.
+[   90.2s] clock 1:49 | Mon projet: devenir DRH d'un groupe international et faire de l'intelligence artificielle un outil
+[   91.8s] clock 1:48 | Mon projet: devenir DRH d'un groupe international et faire de l'intelligence artificielle un outil d'écoute et de développement
+[   93.4s] clock 1:46 | Mon projet? Devenir DRH d'un groupe international et faire de l'intelligence artificielle un outil d'écoute et de développement des talents.
+[   95.0s] clock 1:44 | Mon projet? Devenir DRH d'un groupe international et faire de l'intelligence artificielle un outil d'écoute et de développement des talents.
+[   96.6s] clock 1:43 | Mon projet? Devenir DRH d'un groupe international et faire de l'intelligence artificielle un outil d'écoute et de développement des talents.
+[   98.2s] clock 1:41 | Bonjour Karim, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?Merci, c’est clair. Votre parcours montre une progr
+[   99.8s] clock 1:40 | Merci, c’est clair. Votre parcours montre une progression de la fonction recrutement à la direction sociale, puis à la DRH d’un groupe industriel de neuf mille salariés et quatorze sites. Votre harmon
+[  101.4s] clock 1:38 | Merci, c’est clair. Votre parcours montre une progression de la fonction recrutement à la direction sociale, puis à la DRH d’un groupe industriel de neuf mille salariés et quatorze sites. Votre harmon
+[  103.0s] clock 1:36 | Merci, c’est clair. Votre parcours montre une progression de la fonction recrutement à la direction sociale, puis à la DRH d’un groupe industriel de neuf mille salariés et quatorze sites. Votre harmon
+[  104.6s] clock 1:35 | Merci, c’est clair. Votre parcours montre une progression de la fonction recrutement à la direction sociale, puis à la DRH d’un groupe industriel de neuf mille salariés et quatorze sites. Votre harmon
+[  106.2s] clock 1:33 | Merci, c’est clair. Votre parcours montre une progression de la fonction recrutement à la direction sociale, puis à la DRH d’un groupe industriel de neuf mille salariés et quatorze sites. Votre harmon
+[  107.8s] clock 1:32 | Merci, c’est clair. Votre parcours montre une progression de la fonction recrutement à la direction sociale, puis à la DRH d’un groupe industriel de neuf mille salariés et quatorze sites. Votre harmon
+[  109.4s] clock 1:30 | Merci, c’est clair. Votre parcours montre une progression de la fonction recrutement à la direction sociale, puis à la DRH d’un groupe industriel de neuf mille salariés et quatorze sites. Votre harmon
+[  110.9s] clock 1:28 | Bonjour, ma
+[  112.5s] clock 1:27 | Bonjour, merci de me recevoir.
+[  114.1s] clock 1:25 | Très bien, et vous?
+[  115.7s] clock 1:24 | Alors, je suis directeur
+[  115.7s] clicking Terminer
+[  123.0s] report sent= True email_id= mock-d520eb1ed58d4a6c94b3 err= None chars= 931
+[  136.3s] final status: Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

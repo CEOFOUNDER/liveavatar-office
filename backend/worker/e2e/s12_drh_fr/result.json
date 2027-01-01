@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "dae77975-bf5d-4b0a-92ed-9eaf2fb6d0b1",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-d520eb1ed58d4a6c94b3",
+  "markdown": "Votre présentation est claire, factuelle et axée sur les résultats, avec des leçons pertinentes tirées d’un échec opérationnel.\n\n**Vos 5 points prioritaires à travailler**\n- Formaliser et quantifier votre rôle précis dans la \"baisse du turnover des ingénieurs de 18 à 9%\" en préparant un fichier action-résultat précis.\n- Structurer un plan de gouvernance pour l’\"unifié le SIRH pour 9000 salariés\" précisant jalons, KPIs et sponsors.\n- Préparer des preuves et cas concrets de la \"harmonisation sociale après 3 acquisitions\" (accords, calendriers, impacts).\n- Démontrer une méthodologie de consultation pour éviter un nouveau \"lancé sans vraie consultation des managers\" (atelier pilote, comité).\n- Construire une feuille de route concrète pour \"faire de l'intelligence artificielle un outil d'écoute et de développement des talents\" (cas d'usage, ROI).\n\nContinuez : vos acquis sont solides et convertibles au niveau international."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Karim",
+   "role": "DRH",
+   "seniority": "c-level",
+   "company_type": "grand groupe",
+   "interview_stage": "rh",
+   "skills": "transformation RH; dialogue social",
+   "weak_areas": "résultats chiffrés",
+   "consent_recording": false,
+   "language": "fr",
+   "company_url": "",
+   "job_description": "Directeur RH Groupe France (9 000 salariés, industrie) : piloter la transformation RH (SIRH, IA RH, people analytics), harmoniser la politique sociale après acquisitions, négocier avec les partenaires sociaux, développer les talents et la succession des cadres dirigeants.",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Bonjour Karim, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?\nCandidat : Bonjour, merci de me recevoir.\nCandidat : Très bien, et vous?\nCandidat : Alors, je suis directeur des ressources humaines d'un grand groupe industriel depuis 5 ans.\nCandidat : 9000 salariés.\nCandidat : 14 sites en France. J'ai commencé comme chargé de recrutement, puis je suis passé par la direction sociale d'une filiale avant de prendre la DRH.\nCandidat : Ma plus grande réalisation, c'est l'harmonisation sociale après 3 acquisitions.\nCandidat : Nous avons fusionné 3 conventions collectives, unifié le SIRH pour 9000 salariés et fait baisser le turnover des ingénieurs de 18 à 9%. Un échec? Le déploiement d'une application Application mobile RH lancée sans vraie consultation des managers, abandonnée au bout d'un an.\nCandidat : J'en ai tiré une leçon: co-construire chaque outil avec les équipes et les partenaires sociaux dès le départ.\nCandidat : Mon projet? Devenir DRH d'un groupe international et faire de l'intelligence artificielle un outil d'écoute et de développement des talents.\nRecruteur : Merci, c’est clair. Votre parcours montre une progression de la fonction recrutement à la direction sociale, puis à la DRH d’un groupe industriel de neuf mille salariés et quatorze sites. Votre harmonisation après trois acquisitions est particulièrement pertinente pour le poste : vous citez la convergence de trois conventions collectives, l’unification du SIRH et une baisse du turnover des ingénieurs de 18 à 9 %. Vous tirez aussi un enseignement concret de l’échec de l’application mobile : associer les managers et les partenaires sociaux dès la conception. Pour préciser votre contribution personnelle, quelle décision ou action avez-vous menée qui a le plus directement contribué à cette baisse du turnover ?\nCandidat : Bonjour, merci de me recevoir.\nCandidat : Très bien, et vous?",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Karim",
+  "role": "DRH",
+  "seniority": "c-level",
+  "company_type": "grand groupe",
+  "interview_stage": "rh",
+  "skills": "transformation RH; dialogue social",
+  "weak_areas": "résultats chiffrés",
+  "consent_recording": false,
+  "language": "fr",
+  "company_url": "",
+  "job_description": "Directeur RH Groupe France (9 000 salariés, industrie) : piloter la transformation RH (SIRH, IA RH, people analytics), harmoniser la politique sociale après acquisitions, négocier avec les partenaires sociaux, développer les talents et la succession des cadres dirigeants.",
+  "duration_minutes": 3
+ }
+}

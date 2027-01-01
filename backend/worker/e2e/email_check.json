@@ -1,0 +1,257 @@
+[
+ {
+  "scenario": "s00_trial_fr",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-b4fc2d1eba914b53be45",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1854,
+  "bullets": 5,
+  "footer": true,
+  "words": 147,
+  "secs": 5.8,
+  "error": null
+ },
+ {
+  "scenario": "s01_cfo_en",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-c2872971b5ec4dda875f",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1903,
+  "bullets": 5,
+  "footer": true,
+  "words": 150,
+  "secs": 6.7,
+  "error": null
+ },
+ {
+  "scenario": "s02_dg_fr",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-a758ef5d19d8422798ef",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1826,
+  "bullets": 5,
+  "footer": true,
+  "words": 132,
+  "secs": 8.2,
+  "error": null
+ },
+ {
+  "scenario": "s03_drh_jd_file",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-df5bd71cdf6e40178483",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1963,
+  "bullets": 5,
+  "footer": true,
+  "words": 160,
+  "secs": 12.2,
+  "error": null
+ },
+ {
+  "scenario": "s04_commercial_es",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-8c1dc204cf94438f9f40",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1864,
+  "bullets": 5,
+  "footer": true,
+  "words": 150,
+  "secs": 6.3,
+  "error": null
+ },
+ {
+  "scenario": "s05_cto_de",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-142af1b384014ae5af80",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1922,
+  "bullets": 5,
+  "footer": true,
+  "words": 129,
+  "secs": 5.7,
+  "error": null
+ },
+ {
+  "scenario": "s06_ops_it",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-3b3c14df236a4618ac51",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 2168,
+  "bullets": 5,
+  "footer": true,
+  "words": 181,
+  "secs": 7.2,
+  "error": null
+ },
+ {
+  "scenario": "s07_transfo_fr_jd",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-930895eea4fa4bd881df",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1988,
+  "bullets": 5,
+  "footer": true,
+  "words": 158,
+  "secs": 4.6,
+  "error": null
+ },
+ {
+  "scenario": "s08_ops_en",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-36c2cef30f5249e695d2",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 2057,
+  "bullets": 5,
+  "footer": true,
+  "words": 167,
+  "secs": 4.7,
+  "error": null
+ },
+ {
+  "scenario": "s09_ai_transfo_fr",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-4c403cbd47e54b738f61",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1922,
+  "bullets": 5,
+  "footer": true,
+  "words": 151,
+  "secs": 5.9,
+  "error": null
+ },
+ {
+  "scenario": "s10_industriel_fr",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-d58125f80d0f44d988e2",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 2013,
+  "bullets": 5,
+  "footer": true,
+  "words": 155,
+  "secs": 5.4,
+  "error": null
+ },
+ {
+  "scenario": "s11_paid_cfo_fr",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-e4fb7883212f41109d20",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1960,
+  "bullets": 5,
+  "footer": true,
+  "words": 149,
+  "secs": 8.1,
+  "error": null
+ },
+ {
+  "scenario": "s12_drh_fr",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-80e94c1b22364795bdad",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1824,
+  "bullets": 5,
+  "footer": true,
+  "words": 126,
+  "secs": 6.1,
+  "error": null
+ },
+ {
+  "scenario": "s13_dg_fr",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-2bf137fc7f4a43998121",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 1868,
+  "bullets": 5,
+  "footer": true,
+  "words": 156,
+  "secs": 5.5,
+  "error": null
+ },
+ {
+  "scenario": "s14_rd_fr",
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-6a950d32a4d54dde9f77",
+  "to": [
+   "gilles.bonelli@gmail.com"
+  ],
+  "last_event": "delivered",
+  "subject": "Votre compte rendu d'entretien de cadre",
+  "html_chars": 2100,
+  "bullets": 5,
+  "footer": true,
+  "words": 190,
+  "secs": 5.1,
+  "error": null
+ }
+]

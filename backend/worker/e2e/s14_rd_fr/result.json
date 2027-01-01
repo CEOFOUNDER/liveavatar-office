@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "c02a73ff-a03b-422d-9700-47deab8d9f43",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-651e0ef40098468697b0",
+  "markdown": "Vous avez présenté une expérience opérationnelle solide en IA industrielle et un objectif clair de passer CTO, avec des exemples chiffrés mais des précisions manquantes sur vos décisions personnelles et le pilotage d'équipes à grande échelle.  \n\n**Vos 5 points prioritaires à travailler**  \n- Formaliser votre rôle décisionnel : détaillez précisément « Je suis directeur R&D d'une scale-up » et quelles décisions vous avez prises.  \n- Quantifier l'impact managérial : reliez « 40 ingénieurs » à votre management direct et aux KPIs que vous avez instaurés.  \n- Clarifier la responsabilité technique : expliquez comment vous avez livré « Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA ».  \n- Structurer le retour d'échec : systematisez « contractualiser des jalons clairs » dans une checklist de gouvernance.  \n- Projeter l'échelle industrielle : déclinez comment reproduire « réduit les pannes de 25% » à plusieurs sites.  \n\nContinuez : vous avez des éléments forts, il faut maintenant les traduire en preuves concrètes."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Thomas",
+   "role": "DSI / CTO",
+   "seniority": "director",
+   "company_type": "startup / scale-up",
+   "interview_stage": "direction",
+   "skills": "IA industrielle; pilotage d'équipes",
+   "weak_areas": "leadership",
+   "consent_recording": false,
+   "language": "fr",
+   "company_url": "",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Bonjour Thomas, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?\nCandidat : Cool.\nCandidat : Thank you.\nCandidat : Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes 120 personnes dont 40 ingénieurs.\nCandidat : J'ai commencé comme data scientist, puis je suis devenu responsable de l'équipe plateforme.\nCandidat : Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA de maintenance prédictive pour l'industrie.\nCandidat : Nous avons réduit les pannes de 25% et divisé par 2 le délai de mise sur le marché. Un échec? Un partenariat avec un laboratoire de recherche qui n'a rien livré en un an.\nCandidat : La leçon? Contractualiser des jalons clairs et couper tôt. Mon projet? Devenir CTO d'un groupe industriel pour appliquer l'IA à grande échelle.\nRecruteur : Merci, c’est clair. Vous avez évoqué une réalisation concrète : quel était votre rôle personnel dans la mise en production, et quelle décision avez-vous assumée pour obtenir ces résultats ?\nCandidat : Bonjour, merci de m'accueillir.\nCandidat : Très bien, et vous?\nCandidat : Je suis directeur R&D d'une scale-up depuis 3 ans. Nous sommes 120 personnes dont 40 ingénieurs. J'ai commencé comme data scientist, puis je suis devenu responsable de l'équipe plateforme.\nCandidat : Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA de maintenance prédictive pour l'industrie.",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Thomas",
+  "role": "DSI / CTO",
+  "seniority": "director",
+  "company_type": "startup / scale-up",
+  "interview_stage": "direction",
+  "skills": "IA industrielle; pilotage d'équipes",
+  "weak_areas": "leadership",
+  "consent_recording": false,
+  "language": "fr",
+  "company_url": "",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

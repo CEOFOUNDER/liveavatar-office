@@ -1,0 +1,18 @@
+{
+ "name": "Hélène",
+ "wizard": {
+  "role": "Directeur général / Directrice générale",
+  "seniority": "c-level",
+  "company": "ETI",
+  "stage": "final",
+  "skills": "redressement; croissance internationale",
+  "weak": "accroche",
+  "lang": "fr"
+ },
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=20270102",
+ "email": "gilles.bonelli@gmail.com",
+ "out": "/home/ubuntu/lvwork/e2e/s13_dg_fr",
+ "audio": "/home/ubuntu/lvwork/e2e/tts_s13_dg_fr.wav",
+ "run_seconds": 115,
+ "mode": "end"
+}

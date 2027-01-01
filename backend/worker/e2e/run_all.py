@@ -1,20 +1,17 @@
 """Runs the interview variations for gilles.bonelli@gmail.com: delete -> recreate (3 min) -> interview -> report.
 Usage: python3 run_all.py [scenario ids...]"""
-
-import os
-DEV_VARS = os.environ.get("DEV_VARS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".dev.vars"))
-E2E_DIR = os.path.dirname(os.path.abspath(__file__))
 import json, os, subprocess, sys, time
-E = E2E_DIR
+E = "/home/ubuntu/lvwork/e2e"
 URL = "http://127.0.0.1:8080/frtest/index.html?x=" + str(int(time.time()))
 FR, EN = f"{E}/ans_fr_loop.wav", f"{E}/ans_en_loop.wav"
+ES, DE, IT = f"{E}/ans_es_loop.wav", f"{E}/ans_de_loop.wav", f"{E}/ans_it_loop.wav"
 S = [
  ("s01_cfo_en", "Claire", FR, 115, {"role": "Directrice / Directeur financier", "seniority": "c-level", "company": "grand groupe", "stage": "final", "skills": "pilotage de la clôture; IFRS; transformation IA de la finance", "weak": "résultats chiffrés", "lang": "en", "company_url": "https://www.airbus.com", "jd_text": "CFO France - Airbus: lead the finance function in France (closing, tax, treasury, cash, internal control), drive the finance transformation with AI, steer 15 plants, board reporting, talent development of a 400-person finance team."}),
  ("s02_dg_fr", "Marc", FR, 115, {"role": "Directeur général / Directrice générale", "seniority": "c-level", "company": "PME", "stage": "cabinet_recrutement", "skills": "vision stratégique; croissance internationale; pilotage de la performance", "weak": "résultats chiffrés", "lang": "fr", "company_url": "https://www.seethenextmove.com"}),
  ("s03_drh_jd_file", "Sophie", FR, 115, {"role": "DRH", "seniority": "director", "company": "ETI", "stage": "rh", "skills": "transformation des compétences; marque employeur", "weak": "arbitrages difficiles", "lang": "fr", "jd_file": f"{E}/jd_drh.txt"}),
- ("s04_commercial_es", "Claire", FR, 115, {"role": "Directrice / Directeur commercial", "seniority": "director", "company": "startup / scale-up", "stage": "manager", "skills": "revenus récurrents; partenariats", "lang": "es"}),
- ("s05_cto_de", "Marc", FR, 115, {"role": "DSI / CTO", "seniority": "director", "company": "grand groupe", "stage": "direction", "skills": "modernisation du SI; cybersécurité", "weak": "chiffrage du TCO", "lang": "de", "company_url": "https://www.sap.com"}),
- ("s06_ops_it", "Claire", FR, 115, {"role": "Directeur des opérations", "seniority": "director", "company": "fonds d'investissement", "stage": "final", "skills": "due diligence opérationnelle; plan de création de valeur", "lang": "it"}),
+ ("s04_commercial_es", "Chiara", ES, 115, {"role": "Directrice / Directeur commercial", "seniority": "director", "company": "startup / scale-up", "stage": "manager", "skills": "revenus récurrents; partenariats", "lang": "es"}),
+ ("s05_cto_de", "Markus", DE, 115, {"role": "DSI / CTO", "seniority": "director", "company": "grand groupe", "stage": "direction", "skills": "modernisation du SI; cybersécurité", "weak": "chiffrage du TCO", "lang": "de", "company_url": "https://www.sap.com"}),
+ ("s06_ops_it", "Chiara", IT, 115, {"role": "Directeur des opérations", "seniority": "director", "company": "fonds d'investissement", "stage": "final", "skills": "due diligence opérationnelle; plan de création de valeur", "lang": "it"}),
  ("s07_transfo_fr_jd", "Sophie", FR, 115, {"role": "Directeur transformation", "seniority": "head", "company": "cabinet de conseil", "stage": "manager", "skills": "conduite du changement; bénéfices mesurables", "weak": "leadership", "lang": "fr", "jd_text": "Responsable transformation - cabinet de conseil : piloter des programmes de transformation financière chez des clients grands comptes (ERP, IA, organisation finance), encadrer 6 consultants, garantir les bénéfices chiffrés, développer le portefeuille."}),
  ("s08_ops_en", "Marc", EN, 115, {"role": "Directeur des opérations", "seniority": "director", "company": "startup / scale-up", "stage": "rh", "skills": "scaling operations; process design", "weak": "leadership at scale", "lang": "en", "company_url": "https://stripe.com"}),
  ("s09_ai_transfo_fr", "Claire", FR, 115, {"role": "Autre poste de cadre", "seniority": "head", "company": "PME", "stage": "direction", "skills": "cas d'usage IA en finance; gouvernance des données", "weak": "gestion du temps", "lang": "fr", "company_url": "https://www.seethenextmove.com", "jd_text": "Responsable Transition IA (poste « Autre ») : cartographier les processus finance, prioriser les cas d'usage IA, piloter la conduite du changement, mesurer le ROI, former les équipes, PME de 250 personnes."}),

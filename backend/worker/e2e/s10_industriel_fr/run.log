@@ -1,5 +1,65 @@
-Traceback (most recent call last):
-  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
-    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
-                                                          ^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'
+[    4.6s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    6.6s] minNote: Votre solde : 3 min minutes · entretien de 3 min min au plus.
+[    6.7s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    8.9s] session {"code": 100, "session_id": "2a776e2a-e55b-44bb-b757-db5f639eea3c", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   27.5s] clock 2:45 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   29.1s] clock 2:44 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   30.6s] clock 2:42 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   32.2s] clock 2:41 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   33.7s] clock 2:39 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   35.3s] clock 2:38 | Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   36.8s] clock 2:36 | Bonjour.
+[   38.4s] clock 2:34 | Comment allez-vous?
+[   39.9s] clock 2:33 | Alors,
+[   41.4s] clock 2:31 | Alors, je suis directrice financière depuis 8 ans.
+[   43.0s] clock 2:30 | Actuellement, dans un groupe
+[   44.5s] clock 2:28 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai
+[   46.1s] clock 2:27 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet
+[   47.6s] clock 2:25 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis
+[   49.2s] clock 2:24 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion,
+[   50.7s] clock 2:22 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   52.3s] clock 2:21 | Ma
+[   53.8s] clock 2:19 | Ma plus grande réalisation?
+[   55.4s] clock 2:17 | Ma plus grande réalisation, c'est la refonte de la cloison
+[   56.9s] clock 2:16 | On est passé
+[   58.5s] clock 2:14 | On est passé de 18 jours à 6 jours.
+[   60.1s] clock 2:13 | Avec un tableau de bord automatisé,
+[   61.6s] clock 2:11 | Avec un tableau de bord automatisé et une équipe de 30 personnes,
+[   63.2s] clock 2:10 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée.
+[   64.7s] clock 2:08 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 15
+[   66.3s] clock 2:06 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle.
+[   67.8s] clock 2:05 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle.
+[   69.4s] clock 2:03 | Un échec?
+[   70.9s] clock 2:02 | Le déploiement d'un
+[   72.5s] clock 2:00 | Le déploiement d'un outil de prévision a
+[   74.0s] clock 1:59 | Fouta des
+[   75.6s] clock 1:57 | Faute d'adhésion des équipes.
+[   77.1s] clock 1:56 | J'en ai tiré une leçon.
+[   78.7s] clock 1:54 | Associer les
+[   80.2s] clock 1:53 | Associer les opérations dès la conception.
+[   81.8s] clock 1:51 | Associer les opérations dès la conception. Mon projet?
+[   83.4s] clock 1:49 | Associer les opérations dès la conception. Mon projet? Prendre la direction
+[   85.0s] clock 1:48 | Associer les opérations dès la conception. Mon projet: prendre la direction financière d'un groupe international.
+[   86.5s] clock 1:46 | Associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation
+[   88.1s] clock 1:45 | Associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance
+[   89.6s] clock 1:43 | Associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   91.2s] clock 1:42 | Associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   92.7s] clock 1:40 | Associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   94.2s] clock 1:39 | Associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[   95.8s] clock 1:37 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[   97.3s] clock 1:35 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[   98.9s] clock 1:34 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  100.4s] clock 1:32 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  102.0s] clock 1:31 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  103.5s] clock 1:29 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  105.1s] clock 1:28 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  106.7s] clock 1:26 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  108.2s] clock 1:25 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  109.8s] clock 1:23 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  111.3s] clock 1:21 | Merci pour votre réponse. Vous avez déjà une réalisation chiffrée importante en finance. Cet entraînement porte toutefois sur un poste de directeur industriel, donc je vais recentrer la suite sur la p
+[  112.9s] clock 1:20 | Bonjour.
+[  114.4s] clock 1:18 | Bonjour, merci de me recevoir.
+[  116.0s] clock 1:17 | À la
+[  116.0s] clicking Terminer
+[  123.4s] report sent= True email_id= mock-ed7c341a75ca4977bafe err= None chars= 921
+[  134.3s] final status: Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

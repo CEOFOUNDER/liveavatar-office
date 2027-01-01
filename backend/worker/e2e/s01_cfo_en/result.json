@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "c4ca084e-2712-4818-b763-105fceb669f9",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-4a97908b493d469aa5ec",
+  "markdown": "Vous avez démontré des réalisations concrètes en clôture et une ambition claire pour une transformation IA, mais l'entretien révèle des marges de progression sur l'appropriation des projets par les opérationnels et la conduite du changement à l'échelle d'un grand groupe.\n\n**Vos 5 points prioritaires à travailler**\n- Formaliser un plan d'engagement des parties prenantes en citant \"Associer les opérations dès la conception\".\n- Structurer et documenter les retours post-mortem après échecs, à partir de \"Le déploiement d'un outil de prévision a été abandonné\".\n- Traduire vos gains opérationnels en KPI pilotables : capitaliser sur \"On est passé de 18 jours à 6 jours\".\n- Déployer un pilote IA limité et mesurable en s'appuyant sur \"Plus de 80% des clôtures se font sans écriture manuelle\".\n- Construire un roadmap exécutif pour \"piloter la transformation de la fonction finance avec l'intelligence artificielle\".\n\nVous êtes sur la bonne voie : poursuivez avec rigueur ces priorités."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Claire",
+   "role": "Directrice / Directeur financier",
+   "seniority": "c-level",
+   "company_type": "grand groupe",
+   "interview_stage": "final",
+   "skills": "pilotage de la clôture; IFRS; transformation IA de la finance",
+   "weak_areas": "résultats chiffrés",
+   "consent_recording": false,
+   "language": "en",
+   "company_url": "https://www.airbus.com",
+   "job_description": "CFO France - Airbus: lead the finance function in France (closing, tax, treasury, cash, internal control), drive the finance transformation with AI, steer 15 plants, board reporting, talent development of a 400-person finance team.",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Hello, Claire. I’m your AI executive interview coach. Welcome, and thank you for making the time. Before we start, how are you today?\nCandidat : Bonjour, merci de me recevoir. Comment allez-vous?\nCandidat : Alors, je suis directrice financière depuis 8 ans.\nCandidat : Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filiale. Ma plus grande réalisation c'est la refonte de la clôture mensuelle. On est passé de 18 jours à 6 jours.\nCandidat : Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle. Un échec?\nCandidat : Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.\nCandidat : Faute d'adhésion des équipes.\nCandidat : J'en ai tiré une leçon.\nCandidat : Associer les opérations dès la conception. Mon projet?\nCandidat : Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.\nRecruteur : Thank you. Your career path is clear, and you have described a measurable achievement: reducing the monthly close from eighteen days to six. What did you personally do to bring the operations teams into the forecasting-tool project before it was abandoned?",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Claire",
+  "role": "Directrice / Directeur financier",
+  "seniority": "c-level",
+  "company_type": "grand groupe",
+  "interview_stage": "final",
+  "skills": "pilotage de la clôture; IFRS; transformation IA de la finance",
+  "weak_areas": "résultats chiffrés",
+  "consent_recording": false,
+  "language": "en",
+  "company_url": "https://www.airbus.com",
+  "job_description": "CFO France - Airbus: lead the finance function in France (closing, tax, treasury, cash, internal control), drive the finance transformation with AI, steer 15 plants, board reporting, talent development of a 400-person finance team.",
+  "duration_minutes": 3
+ }
+}

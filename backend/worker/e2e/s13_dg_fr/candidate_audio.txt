@@ -1,0 +1,40 @@
+Starting Speech-to-Text conversion...
+Transcribing audio file: tts_s13_dg_fr.wav, file size: 2.74 MB
+Transcription may take some time depending on file size and audio length...
+Transcription completed successfully!
+
+TRANSCRIPTION RESULT:
+Total Duration: 59.8 seconds
+Language: fra
+Timestamped segments:
+[00:12.4 - 00:14.4] Bonjour, merci de prendre ce temps.
+[00:14.4 - 00:16.4] Très bien, je vous remercie.
+[00:16.4 - 00:18.7] Je dirige l'entreprise depuis quatre ans.
+[00:18.7 - 00:23.6] C'est une ETI industrielle de 250 personnes, 45 millions d'euros de chiffre d'affaires.
+[00:23.6 - 00:28.2] Avant cela, j'ai dirigé une business unit et j'ai commencé dans le développement commercial.
+[00:28.2 - 00:31.2] Ma plus grande réalisation, c'est le redressement.
+[00:31.2 - 00:38.5] En trois ans, la marge d'exploitation est passée de 3 à 11 %, et nous avons racheté un concurrent allemand que nous avons intégré en un an.
+[00:38.5 - 00:44.6] Un échec : le lancement de notre gamme aux États-Unis, arrêté au bout de huit mois, faute d'une étude de marché sérieuse.
+[00:44.6 - 00:47.5] La leçon : tester le marché avant d'investir.
+[00:47.5 - 00:53.5] Mon projet : prendre la direction générale d'un groupe international et le faire croître par acquisition en Europe.
+Complete transcription result saved to: /home/ubuntu/lvwork/e2e/tts_s13_dg_fr_transcription_20270101_201447.json
+Plain text transcription saved to: /home/ubuntu/lvwork/e2e/tts_s13_dg_fr_transcription_20270101_201447.txt
+[2J[H[3Jmanus-speech-to-text tts_s13_dg_fr.wav
+Starting Speech-to-Text conversion...
+Transcribing audio file: tts_s13_dg_fr.wav, file size: 2.74 MB
+Transcription may take some time depending on file size and audio length...
+
+Snippet of transcribed content:
+[00:12.4 - 00:14.4] Bonjour, merci de prendre ce temps.
+[00:14.4 - 00:16.4] Très bien, je vous remercie.
+[00:16.4 - 00:18.7] Je dirige l'entreprise depuis quatre ans.
+[00:18.7 - 00:23.6] C'est une ETI industrielle de 250 personnes, 45 millions d'euros de chiffre d'affaires.
+[00:23.6 - 00:28.2] Avant cela, j'ai dirigé une business unit et j'ai commencé dans le développement commercial.
+[00:28.2 - 00:31.2] Ma plus grande réalisation, c'est le redressement.
+[00:31.2 - 00:38.5] En trois ans, la marge d'exploitation est passée de 3 à 11 %, et nous avons racheté un concurrent allemand que nous avons intégré en un an.
+[00:38.5 - 00:44.6] Un échec : le lancement de notre gamme aux États-Unis, arrêté au bout de huit mois, faute d'une étude de marché sérieuse.
+[00:44.6 - 00:47.5] La leçon : tester le marché avant d'investir.
+[00:47.5 - 00:53.5] Mon projet : prendre la direction générale d'un groupe international et le faire croître par acquisition en Europe.
+
+Completed transcription, JSON saved to /home/ubuntu/lvwork/e2e/tts_s13_dg_fr_transcription_20270101_201447.json
+Plain text transcription saved to /home/ubuntu/lvwork/e2e/tts_s13_dg_fr_transcription_20270101_201447.txt

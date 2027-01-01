@@ -1,0 +1,50 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "79aae125-bc49-4767-a9f0-ddaeffcc7b41",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": false,
+  "markdown": "Vous avez présenté des réalisations tangibles et une vision IA claire ; travaillez à transformer cette expérience en preuves d'impact chiffrées et en governance mobilisante.\n\n**Vos 5 points prioritaires à travailler**\n- Mesurer et communiquer l'impact coûts : documenter économies liées à la refonte (« on est passé de 18 jours à 6 jours »).\n- Quantifier la qualité : définir KPIs de fiabilité avant/après (« Plus de 80% des clôtures se font sans écriture manuelle »).\n- Prendre la responsabilité opérationnelle : préciser votre rôle exact dans le projet (« je suis directrice financière depuis 8 ans »).\n- Renforcer l’adhésion des équipes : formaliser plan d’accompagnement dès l’amont (« faute d'adhésion des équipes »).\n- Articuler vision IA et gouvernance des données : présenter un cas d’usage pilotable (« piloter la transformation de la fonction finance avec l'intelligence artificielle »).\n\nVous êtes sur la bonne voie — continuez ainsi."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Claire",
+   "role": "Autre poste de cadre",
+   "seniority": "head",
+   "company_type": "PME",
+   "interview_stage": "direction",
+   "skills": "cas d'usage IA en finance; gouvernance des données",
+   "weak_areas": "gestion du temps",
+   "consent_recording": false,
+   "language": "fr",
+   "company_url": "https://www.seethenextmove.com",
+   "job_description": "Responsable Transition IA (poste « Autre ») : cartographier les processus finance, prioriser les cas d'usage IA, piloter la conduite du changement, mesurer le ROI, former les équipes, PME de 250 personnes.",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Bonjour Claire, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?\nCandidat : Bonjour, merci de me recevoir.\nCandidat : Comment allez-vous?\nCandidat : Alors, je suis directrice financière depuis 8 ans.\nCandidat : Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filiale. Ma plus grande réalisation, c'est la refonte de la clôture mensuelle. On est passé de 18 jours à 6 jours avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle. Un échec?\nCandidat : Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.\nCandidat : Faute d'adhésion des équipes.\nCandidat : J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.\nRecruteur : Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Responsable Transition IA, le lien entre cette transformation et l’adoption par les équipes sera particulièrement important. Quel était votre rôle personnel dans cette refonte, et quel impact mesurable a-t-elle eu sur les coûts ou la qualité de l’information financière ?",
+ "status": "Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à g***@gmail.com dès que l'envoi sera activé. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+ "request_wizard": {
+  "first_name": "Claire",
+  "role": "Autre poste de cadre",
+  "seniority": "head",
+  "company_type": "PME",
+  "interview_stage": "direction",
+  "skills": "cas d'usage IA en finance; gouvernance des données",
+  "weak_areas": "gestion du temps",
+  "consent_recording": false,
+  "language": "fr",
+  "company_url": "https://www.seethenextmove.com",
+  "job_description": "Responsable Transition IA (poste « Autre ») : cartographier les processus finance, prioriser les cas d'usage IA, piloter la conduite du changement, mesurer le ROI, former les équipes, PME de 250 personnes.",
+  "duration_minutes": 3
+ }
+}

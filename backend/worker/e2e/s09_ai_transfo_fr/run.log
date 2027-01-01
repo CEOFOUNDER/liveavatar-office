@@ -1,5 +1,57 @@
-Traceback (most recent call last):
-  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
-    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
-                                                          ^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'
+[    4.8s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    8.1s] minNote: Votre solde : 3 min minutes · entretien de 3 min min au plus.
+[    8.2s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   18.1s] session {"code": 100, "session_id": "79aae125-bc49-4767-a9f0-ddaeffcc7b41", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   38.5s] clock 2:45 | Bonjour Claire, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   40.0s] clock 2:43 | Bonjour Claire, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   41.6s] clock 2:41 | Bonjour Claire, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   43.2s] clock 2:40 | Bonjour Claire, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   44.8s] clock 2:38 | Bonjour Claire, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   46.4s] clock 2:37 | Bonjour,
+[   48.0s] clock 2:35 | Comment allez-vous?
+[   49.6s] clock 2:33 | Alors, je suis
+[   51.2s] clock 2:32 | Alors, je suis directrice financière depuis 8 ans.
+[   52.7s] clock 2:30 | Actuellement, dans un groupe industriel de 12 000
+[   54.3s] clock 2:29 | Actuellement dans un groupe industriel de 12 000 personnes.
+[   55.9s] clock 2:27 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un
+[   57.5s] clock 2:26 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion
+[   59.1s] clock 2:24 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à
+[   60.7s] clock 2:22 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une
+[   62.2s] clock 2:21 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   63.8s] clock 2:19 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   65.4s] clock 2:18 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   67.0s] clock 2:16 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   68.6s] clock 2:14 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   70.1s] clock 2:13 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   71.7s] clock 2:11 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   73.3s] clock 2:10 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   74.9s] clock 2:08 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   76.5s] clock 2:07 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   78.0s] clock 2:05 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filia
+[   79.6s] clock 2:03 | Le déploiement d'un
+[   81.2s] clock 2:02 | Le déploiement d'un outil de prévision a été
+[   82.8s] clock 2:00 | Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.
+[   84.4s] clock 1:59 | Faute d'adhésion des équipes.
+[   85.9s] clock 1:57 | J'en
+[   87.5s] clock 1:55 | J'en ai tiré une leçon: associer les opérations,
+[   89.1s] clock 1:54 | J'en ai tiré une leçon: associer les opérations dès la conception.
+[   90.7s] clock 1:52 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet?
+[   92.3s] clock 1:51 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet: prendre la direction financière
+[   93.8s] clock 1:49 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet: prendre la direction financière d'un groupe international.
+[   95.4s] clock 1:48 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet: prendre la direction financière d'un groupe international et piloter la
+[   97.0s] clock 1:46 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet: prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'inte
+[   98.6s] clock 1:44 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet: prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'inte
+[  100.2s] clock 1:43 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'inte
+[  101.8s] clock 1:41 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'inte
+[  103.4s] clock 1:40 | J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet? Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'inte
+[  104.9s] clock 1:38 | Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Respons
+[  106.5s] clock 1:36 | Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Respons
+[  108.1s] clock 1:35 | Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Respons
+[  109.7s] clock 1:33 | Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Respons
+[  111.3s] clock 1:32 | Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Respons
+[  112.8s] clock 1:30 | Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Respons
+[  114.4s] clock 1:29 | Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Respons
+[  116.0s] clock 1:27 | Merci, c’est clair. Votre refonte de la clôture est une réalisation concrète, avec un délai ramené de dix-huit à six jours et plus de 80 % des clôtures sans écriture manuelle. Pour le poste de Respons
+[  116.0s] clicking Terminer
+[  122.9s] report sent= False email_id= None err= None chars= 945
+[  133.9s] final status: Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à g***@gmail.com dès que l'envoi sera activé. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

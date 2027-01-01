@@ -1,5 +1,57 @@
-Traceback (most recent call last):
-  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
-    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
-                                                          ^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'
+[    4.6s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    8.2s] minNote: Votre solde : 3 min · entretien de 3 min au plus.
+[    8.6s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   10.9s] session {"code": 100, "session_id": "610ff384-c3fa-4c25-b4ab-6670e861ee7b", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   38.5s] clock 2:39 | Hola Chiara, soy su AI Coach de Entrevista para Ejecutivos. Bienvenido y gracias por su tiempo. Antes de empezar, ¿cómo está usted hoy?
+[   40.0s] clock 2:38 | Hola Chiara, soy su AI Coach de Entrevista para Ejecutivos. Bienvenido y gracias por su tiempo. Antes de empezar, ¿cómo está usted hoy?
+[   41.6s] clock 2:36 | Hola Chiara, soy su AI Coach de Entrevista para Ejecutivos. Bienvenido y gracias por su tiempo. Antes de empezar, ¿cómo está usted hoy?
+[   43.3s] clock 2:35 | Buenos días.
+[   44.8s] clock 2:33 | Buenos días, muchas gracias por recibirme.
+[   46.4s] clock 2:31 | Buenos días, muchas gracias por recibirme. ¿Cómo está usted?
+[   48.0s] clock 2:30 | Soy directora
+[   49.6s] clock 2:28 | Soy directora comercial desde hace
+[   51.2s] clock 2:27 | Trabajo actualmente
+[   52.8s] clock 2:25 | Trabajo actualmente en una empresa de software
+[   54.3s] clock 2:23 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados.
+[   55.9s] clock 2:22 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor
+[   57.5s] clock 2:20 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar
+[   59.1s] clock 2:19 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11
+[   60.7s] clock 2:17 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2
+[   62.3s] clock 2:15 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2 años, con una
+[   63.9s] clock 2:14 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2 años con una red de 15 
+[   65.5s] clock 2:12 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2 años con una red de 15 
+[   67.1s] clock 2:11 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2 años, con una red de 15
+[   68.7s] clock 2:09 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2 años, con una red de 15
+[   70.3s] clock 2:07 | Trabajo actualmente en una empresa de software en expansión de unos 400 empleados. Mi mayor logro es haber hecho pasar los ingresos recurrentes de 6 a 11 millones de euros en 2 años, con una red de 15
+[   71.8s] clock 2:06 | Validar con
+[   73.4s] clock 2:04 | Validar con 10 clientes antes
+[   75.0s] clock 2:03 | Validar con 10 clientes antes de invertir en el desarrollo.
+[   76.6s] clock 2:01 | Validar con 10 clientes antes de invertir en el desarrollo. Mi proyecto: dirigir
+[   78.2s] clock 2:00 | Validar con 10 clientes antes de invertir en el desarrollo. Mi proyecto: dirigir la expansión internacional
+[   79.8s] clock 1:58 | Validar con 10 clientes antes de invertir en el desarrollo. Mi proyecto: dirigir la expansión internacional de un grupo con ambiciones
+[   81.3s] clock 1:56 | Validar con 10 clientes antes de invertir en el desarrollo. Mi proyecto: dirigir la expansión internacional de un grupo con ambición en Europa.
+[   82.9s] clock 1:55 | Validar con 10 clientes antes de invertir en el desarrollo. Mi proyecto: dirigir la expansión internacional de un grupo con ambición en Europa.
+[   84.5s] clock 1:53 | Validar con 10 clientes antes de invertir en el desarrollo. Mi proyecto: dirigir la expansión internacional de un grupo con ambición en Europa.
+[   86.1s] clock 1:52 | años
+[   87.7s] clock 1:50 | años
+[   89.2s] clock 1:48 | años
+[   90.8s] clock 1:47 | años
+[   92.4s] clock 1:45 | años
+[   94.0s] clock 1:44 | años
+[   95.6s] clock 1:42 | años
+[   97.2s] clock 1:41 | años
+[   98.8s] clock 1:39 | años
+[  100.4s] clock 1:37 | años
+[  101.9s] clock 1:36 | años
+[  103.5s] clock 1:34 | años
+[  105.1s] clock 1:33 | años
+[  106.7s] clock 1:31 | años
+[  108.3s] clock 1:29 | años
+[  109.8s] clock 1:28 | años
+[  111.4s] clock 1:26 | años
+[  113.0s] clock 1:25 | años
+[  114.6s] clock 1:23 | años
+[  116.2s] clock 1:22 | años
+[  116.2s] clicking Terminer
+[  125.8s] report sent= True email_id= mock-ee9032260b264eed94f0 err= None chars= 879
+[  136.9s] final status: Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

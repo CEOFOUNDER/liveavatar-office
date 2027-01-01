@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "7959df53-75fe-4c70-abcb-8f74b9c9dc6b",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-c30147e668da47e4b417",
+  "markdown": "Vous avez présenté des réalisations fortes en pilotage de la performance et des leçons concrètes sur l'adoption du changement ; travaillez la traduction de ces acquis vers la transformation des compétences et la marque employeur du groupe.\n\n**Vos 5 points prioritaires à travailler**\n- Préparer un discours ciblé pour un DRH : formaliser la \"refonte de la clôture mensuelle\" en bénéfices RH (compétences, mobilité).\n- Quantifier l'impact sur les talents : transformer \"18 jours à 6 jours\" en indicateurs de montée en compétence et attractivité.\n- Valoriser la digitalisation : illustrer comment le \"tableau de bord automatisé\" a développé de nouvelles expertises.\n- Anticiper l'adhésion : expliquer les actions correctives après le \"déploiement d'un outil de prévision a été abandonné\".\n- Intégrer les opérationnels : structurer un plan pour \"Associer les opérations dès la conception\" aux projets RH.\n\nVous avancez dans la bonne direction — poursuivez avec ces preuves concrètes."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Sophie",
+   "role": "DRH",
+   "seniority": "director",
+   "company_type": "grand groupe",
+   "interview_stage": "rh",
+   "skills": "transformation des compétences; marque employeur",
+   "weak_areas": "arbitrages difficiles",
+   "consent_recording": false,
+   "language": "fr",
+   "company_url": "https://www.airbus.com",
+   "job_description": "Directrice / Directeur des ressources humaines - ETI industrielle (4 800 salariés, 9 sites) Missions : définir la politique RH groupe ; piloter le plan de développement des compétences lié à l'industrialisation et à l'IA ; négocier annuellement avec les partenaires sociaux ; faire de l'entreprise un employeur de référence (marque employeur, mobilité interne, égalité professionnelle) ; accompagner les transformations d'organisation. Profil : 10 ans d'expérience RH dont 5 en direction, expérience d'arbitrages sociaux difficiles, anglais courant.",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Bonjour Sophie, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?\nCandidat : Bonjour, merci de me recevoir.\nCandidat : Comment allez-vous?\nCandidat : Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filiale. filiale. Ma plus grande réalisation, c'est la refonte de la clôture mensuelle. On est passé de 18 jours à 6 jours.\nCandidat : Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle.\nCandidat : Un échec.\nCandidat : Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.\nCandidat : Faute d'adhésion des équipes.\nCandidat : J'en ai tiré une leçon.\nCandidat : Associer les opérations dès la conception. Mon projet : prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.\nRecruteur : Merci, c’est clair. Vous avez mentionné la refonte de la clôture mensuelle. Dans votre rôle personnel, quel arbitrage avez-vous dû assumer pour passer de 18 à 6 jours ?",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,5 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Sophie",
+  "role": "DRH",
+  "seniority": "director",
+  "company_type": "grand groupe",
+  "interview_stage": "rh",
+  "skills": "transformation des compétences; marque employeur",
+  "weak_areas": "arbitrages difficiles",
+  "consent_recording": false,
+  "language": "fr",
+  "company_url": "https://www.airbus.com",
+  "job_description": "Directrice / Directeur des ressources humaines - ETI industrielle (4 800 salariés, 9 sites) Missions : définir la politique RH groupe ; piloter le plan de développement des compétences lié à l'industrialisation et à l'IA ; négocier annuellement avec les partenaires sociaux ; faire de l'entreprise un employeur de référence (marque employeur, mobilité interne, égalité professionnelle) ; accompagner les transformations d'organisation. Profil : 10 ans d'expérience RH dont 5 en direction, expérience d'arbitrages sociaux difficiles, anglais courant.",
+  "duration_minutes": 3
+ }
+}

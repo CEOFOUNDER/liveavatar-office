@@ -1,9 +1,9 @@
 {
- "url": "http://127.0.0.1:8080/frtest/index.html?x=1798832722",
+ "url": "http://127.0.0.1:8080/frtest/index.html?x=1798834693",
  "email": "gilles.bonelli@gmail.com",
- "name": "Marc",
- "out": "/tmp/lvr/backend/worker/e2e/s05_cto_de",
- "audio": "/tmp/lvr/backend/worker/e2e/ans_fr_loop.wav",
+ "name": "Markus",
+ "out": "/home/ubuntu/lvwork/e2e/s05_cto_de",
+ "audio": "/home/ubuntu/lvwork/e2e/ans_de_loop.wav",
  "run_seconds": 115,
  "mode": "end",
  "wizard": {

@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "394a2581-4400-400e-97cf-a242d32ae909",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-6621c4333f4544eb9b12",
+  "markdown": "Vous avez présenté un redressement chiffré et une intégration rapide d'acquisition, mais l'entretien manque d'exemples précis de décisions personnelles et d'outils déployés.\n\n**Vos 5 points prioritaires à travailler**\n- Décrivez une décision clé et son effet précis : expliquez « la marge d'exploitation est passée de 3 à 11% » et votre action directe.\n- Documentez votre rôle opérationnel dans l'acquisition : détaillez comment « nous avons racheté un concurrents allemands » et ce que vous avez piloté.\n- Structurez votre apprentissage de l'échec : formalisez la règle « Tester le marché avant d'investir » avec méthode et KPI.\n- Préparez une stratégie d'acquisitions européennes : traduisez « faire croître par acquisition en Europe » en 3 étapes concrètes.\n- Renforcez votre récit de leadership : racontez un cas où « intégrés en un an » et comment vous avez mobilisé les équipes.\n\nVous êtes sur la bonne voie, poursuivez ces clarifications avec confiance."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Hélène",
+   "role": "Directeur général / Directrice générale",
+   "seniority": "c-level",
+   "company_type": "ETI",
+   "interview_stage": "final",
+   "skills": "redressement; croissance internationale",
+   "weak_areas": "accroche",
+   "consent_recording": false,
+   "language": "fr",
+   "company_url": "",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Bonjour Hélène, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?\nCandidat : Bonjour, merci de prendre ce temps.\nCandidat : Très bien.\nCandidat : Je vous remercie.\nCandidat : Je dirige l'entreprise depuis 4 ans.\nCandidat : C'est une ETI industrielle de 250 personnes, 45 millions d'euros de chiffre d'affaires.\nCandidat : Avant cela, j'ai dirigé une business unit et j'ai commencé dans le développement commercial. Ma plus grande réalisation, c'est le redressement. En 3 ans, la marge d'exploitation est passée de 3 à 11% et nous avons racheté un concurrents allemands que nous avons intégrés en un an. Un échec? Le lancement de notre gamme aux États-Unis, arrêté au bout de 8 mois faute d'une étude de marché sérieuse. La leçon? Tester le marché avant d'investir.\nCandidat : Mon projet?\nCandidat : Prendre la direction générale d'un groupe international et le faire croître par acquisition en Europe.\nRecruteur : Merci, c’est clair. Vous avez évoqué un redressement qui a porté la marge d’exploitation de 3 à 11 %, ainsi que l’intégration d’une acquisition allemande en un an. Pourriez-vous préciser une décision que vous avez personnellement prise et son impact sur ces résultats ?\nCandidat : Bonjour.\nCandidat : Merci de prendre ce temps.\nCandidat : Très bien.\nCandidat : Je vous remercie.\nCandidat : Je dirige l'entreprise depuis 4 ans.",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Hélène",
+  "role": "Directeur général / Directrice générale",
+  "seniority": "c-level",
+  "company_type": "ETI",
+  "interview_stage": "final",
+  "skills": "redressement; croissance internationale",
+  "weak_areas": "accroche",
+  "consent_recording": false,
+  "language": "fr",
+  "company_url": "",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

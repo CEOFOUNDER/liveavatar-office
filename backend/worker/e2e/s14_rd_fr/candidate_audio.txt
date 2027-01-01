@@ -1,0 +1,40 @@
+Starting Speech-to-Text conversion...
+Transcribing audio file: tts_s14_rd_fr.wav, file size: 2.56 MB
+Transcription may take some time depending on file size and audio length...
+Transcription completed successfully!
+
+TRANSCRIPTION RESULT:
+Total Duration: 56.0 seconds
+Language: fra
+Timestamped segments:
+[00:12.4 - 00:13.9] Bonjour, merci de m'accueillir.
+[00:13.9 - 00:15.4] Très bien, et vous ?
+[00:15.4 - 00:19.1] Je suis directeur R&D d'une scale-up depuis trois ans.
+[00:19.1 - 00:21.3] Nous sommes 120 personnes, dont 40 ingénieurs.
+[00:21.3 - 00:25.4] J'ai commencé comme data scientist, puis je suis devenu responsable de l'équipe plateforme.
+[00:25.4 - 00:31.4] Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA de maintenance prédictive pour l'industrie.
+[00:31.4 - 00:35.5] Nous avons réduit les pannes de 25 % et divisé par deux le délai de mise sur le marché.
+[00:35.5 - 00:40.9] Un échec : un partenariat avec un laboratoire de recherche qui n'a rien livré en un an.
+[00:40.9 - 00:44.7] La leçon : contractualiser des jalons clairs et couper tôt.
+[00:44.7 - 00:49.6] Mon projet : devenir CTO d'un groupe industriel pour appliquer l'IA à grande échelle.
+Complete transcription result saved to: /home/ubuntu/lvwork/e2e/tts_s14_rd_fr_transcription_20270101_201448.json
+Plain text transcription saved to: /home/ubuntu/lvwork/e2e/tts_s14_rd_fr_transcription_20270101_201448.txt
+[2J[H[3Jmanus-speech-to-text tts_s14_rd_fr.wav
+Starting Speech-to-Text conversion...
+Transcribing audio file: tts_s14_rd_fr.wav, file size: 2.56 MB
+Transcription may take some time depending on file size and audio length...
+
+Snippet of transcribed content:
+[00:12.4 - 00:13.9] Bonjour, merci de m'accueillir.
+[00:13.9 - 00:15.4] Très bien, et vous ?
+[00:15.4 - 00:19.1] Je suis directeur R&D d'une scale-up depuis trois ans.
+[00:19.1 - 00:21.3] Nous sommes 120 personnes, dont 40 ingénieurs.
+[00:21.3 - 00:25.4] J'ai commencé comme data scientist, puis je suis devenu responsable de l'équipe plateforme.
+[00:25.4 - 00:31.4] Ma plus grande réalisation, c'est la mise en production d'un modèle d'IA de maintenance prédictive pour l'industrie.
+[00:31.4 - 00:35.5] Nous avons réduit les pannes de 25 % et divisé par deux le délai de mise sur le marché.
+[00:35.5 - 00:40.9] Un échec : un partenariat avec un laboratoire de recherche qui n'a rien livré en un an.
+[00:40.9 - 00:44.7] La leçon : contractualiser des jalons clairs et couper tôt.
+[00:44.7 - 00:49.6] Mon projet : devenir CTO d'un groupe industriel pour appliquer l'IA à grande échelle.
+
+Completed transcription, JSON saved to /home/ubuntu/lvwork/e2e/tts_s14_rd_fr_transcription_20270101_201448.json
+Plain text transcription saved to /home/ubuntu/lvwork/e2e/tts_s14_rd_fr_transcription_20270101_201448.txt

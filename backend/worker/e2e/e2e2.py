@@ -3,10 +3,6 @@ Usage: python3 e2e2.py <config.json>
 config: {url, email, name, out, audio, wizard:{role,seniority,company,stage,skills,weak,lang,company_url,jd_text,jd_file},
          run_seconds, mode:"end"|"auto"}   mode "end": click Terminer after run_seconds; "auto": wait for the end (trial exhausted)
 """
-
-import os
-DEV_VARS = os.environ.get("DEV_VARS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".dev.vars"))
-E2E_DIR = os.path.dirname(os.path.abspath(__file__))
 import asyncio, json, sys, time, re, urllib.request
 from playwright.async_api import async_playwright
 
@@ -20,7 +16,7 @@ def log(*a):
     line = f"[{time.time() - T0:7.1f}s] " + " ".join(str(x) for x in a)
     print(line, flush=True); LOG.write(line + "\n"); LOG.flush()
 
-KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
+KEY = [l.split("=", 1)[1].strip().strip('"') for l in open("/home/ubuntu/lvwork/cfworker/.dev.vars") if l.startswith("LIVEAVATAR_API_KEY=")][0]
 
 def transcript(sid):
     req = urllib.request.Request(f"https://api.liveavatar.com/v1/sessions/{sid}/transcript", headers={"X-API-KEY": KEY})
@@ -36,7 +32,7 @@ async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path="/usr/bin/chromium", headless=True, args=[
             "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
-            f"--use-file-for-fake-audio-capture={CFG.get('audio', '" + os.environ.get("E2E_DIR", os.path.dirname(os.path.abspath(__file__))) + "/ans_fr.wav')}",
+            f"--use-file-for-fake-audio-capture={CFG.get('audio', '/home/ubuntu/lvwork/e2e/ans_fr.wav')}",
             "--autoplay-policy=no-user-gesture-required", "--no-sandbox"])
         ctx = await browser.new_context(viewport={"width": 1366, "height": 900}, permissions=["microphone"])
         page = await ctx.new_page()
@@ -57,6 +53,8 @@ async def main():
                     log("allowance", json.dumps({k: d.get(k) for k in ("remaining_minutes", "limit_minutes", "used_minutes")}))
                 elif path.endswith("report"):
                     res["report"] = d
+                    try: res["exchange"] = json.loads(r.request.post_data or "{}").get("exchange") or ""
+                    except Exception: res["exchange"] = ""
                     log("report", "sent=", d.get("sent"), "email_id=", d.get("email_id"), "err=", d.get("email_error"), "chars=", len(d.get("markdown", "")))
                 elif path.endswith("close"):
                     log("close", json.dumps(d))
@@ -120,6 +118,7 @@ async def main():
                 except Exception as e:
                     log("transcript retry", e)
                 await page.wait_for_timeout(5000)
+        if res.get("exchange"): open(f"{OUT}/exchange.md", "w").write(res["exchange"] + "\n")
         open(f"{OUT}/captions.txt", "w").write("\n".join(captions) + "\n")
         open(f"{OUT}/clock.json", "w").write(json.dumps(clock))
         res["request_wizard"] = (res.get("request") or {}).get("wizard")

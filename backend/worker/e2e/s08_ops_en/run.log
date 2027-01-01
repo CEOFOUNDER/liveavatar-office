@@ -1,5 +1,66 @@
-Traceback (most recent call last):
-  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
-    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
-                                                          ^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'
+[    4.5s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    8.1s] minNote: Votre solde : 3 min minutes · entretien de 3 min min au plus.
+[    8.5s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   11.1s] session {"code": 100, "session_id": "f7b0f506-d036-4601-9705-cfa27d9b8ddb", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   26.5s] clock 2:52 | Hello Marc, I’m your AI Executive Interview Coach. Welcome, and thank you for taking the time. Before we begin, how are you feeling today?
+[   28.1s] clock 2:50 | Hello Marc, I’m your AI Executive Interview Coach. Welcome, and thank you for taking the time. Before we begin, how are you feeling today?
+[   29.6s] clock 2:49 | Hello Marc, I’m your AI Executive Interview Coach. Welcome, and thank you for taking the time. Before we begin, how are you feeling today?
+[   31.2s] clock 2:47 | Hello Marc, I’m your AI Executive Interview Coach. Welcome, and thank you for taking the time. Before we begin, how are you feeling today?
+[   32.7s] clock 2:46 | Hello Marc, I’m your AI Executive Interview Coach. Welcome, and thank you for taking the time. Before we begin, how are you feeling today?
+[   34.3s] clock 2:44 | Hello Marc, I’m your AI Executive Interview Coach. Welcome, and thank you for taking the time. Before we begin, how are you feeling today?
+[   35.8s] clock 2:42 | Hello Marc, I’m your AI Executive Interview Coach. Welcome, and thank you for taking the time. Before we begin, how are you feeling today?
+[   37.4s] clock 2:41 | Give
+[   38.9s] clock 2:39 | Good morning. Thank you for having
+[   40.5s] clock 2:38 | Good morning. Thank you for having me. How are you today?
+[   42.1s] clock 2:36 | So I've
+[   43.6s] clock 2:35 | So I've been a CFO for 8 years.
+[   45.2s] clock 2:33 | Currently in an industrial group of 20
+[   46.7s] clock 2:32 | Currently in an industrial group of 12,000 people.
+[   48.2s] clock 2:30 | Currently in an industrial group of 12,000 people. I started in
+[   49.8s] clock 2:29 | Currently in an industrial group of 12,000 people. I started in audit at a Big Four firm.
+[   51.3s] clock 2:27 | Then moved to
+[   52.9s] clock 2:25 | Then moved to management accounting and into the finance
+[   54.4s] clock 2:24 | Then moved to management accounting and into the finance leadership of a subsidiary.
+[   56.0s] clock 2:22 | Then moved to management accounting and into the finance leadership of a subsidiary.
+[   57.5s] clock 2:21 | Then moved to management accounting and into the finance leadership of a subsidiary. My biggest achievement? I led the restructure
+[   59.1s] clock 2:19 | Then moved to management accounting and into the finance leadership of a subsidiary. My biggest achievement? I led the redesign of the monthly close.
+[   60.6s] clock 2:18 | Then moved to management accounting and into the finance leadership of a subsidiary. My biggest achievement? I led the redesign of the monthly close from 18
+[   62.2s] clock 2:16 | Then moved to management accounting and into the finance leadership of a subsidiary. My biggest achievement? I led the redesign of the monthly close from 18 days down to 6.
+[   63.7s] clock 2:15 | We had an automated dashboard
+[   65.3s] clock 2:13 | We had an automated dashboard and I reorganized
+[   66.8s] clock 2:11 | We had an automated dashboard and I reorganized a team of 30 people.
+[   68.4s] clock 2:10 | We reached more than 80% of close
+[   69.9s] clock 2:08 | We reached more than 80% of closes with no manual
+[   71.5s] clock 2:07 | We reached more than 80% of closes with no manual entries.
+[   73.0s] clock 2:05 | A 4
+[   74.6s] clock 2:04 | A forecasting tool rollout
+[   76.2s] clock 2:02 | A forecasting tool rollout was abandoned after 6 months because the
+[   77.7s] clock 2:01 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in.
+[   79.2s] clock 1:59 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to invest
+[   80.8s] clock 1:57 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the
+[   82.3s] clock 1:56 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the design stage. My career goal is
+[   83.9s] clock 1:54 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the design stage. My career goal is to become CFO
+[   85.4s] clock 1:53 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the design stage. My career goal is to become CFO of an international grou
+[   87.0s] clock 1:51 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the design stage. My career goal is to become CFO of an international grou
+[   88.5s] clock 1:50 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the design stage. My career goal is to become CFO of an international grou
+[   90.1s] clock 1:48 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the design stage. My career goal is to become CFO of an international grou
+[   91.7s] clock 1:47 | A forecasting tool rollout was abandoned after 6 months because the teams didn't buy in. I learned to involve operations from the design stage. My career goal is to become CFO of an international grou
+[   93.2s] clock 1:45 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[   94.7s] clock 1:44 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[   96.3s] clock 1:42 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[   97.8s] clock 1:40 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[   99.4s] clock 1:39 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[  100.9s] clock 1:37 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[  102.4s] clock 1:36 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[  104.0s] clock 1:34 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[  105.5s] clock 1:33 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[  107.1s] clock 1:31 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[  108.6s] clock 1:30 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[  110.2s] clock 1:28 | Thank you, that’s clear. You’ve described a measurable finance transformation, and the forecasting rollout shows a useful lesson about involving operations early. One area to strengthen is the leaders
+[  111.7s] clock 1:27 | Good morning.
+[  113.3s] clock 1:25 | Good morning. Thank you for having me. How are you today?
+[  114.8s] clock 1:23 | So I've
+[  116.4s] clock 1:22 | So I've been a CFO for 8 years.
+[  116.4s] clicking Terminer
+[  122.6s] report sent= False email_id= None err= None chars= 1033
+[  131.0s] final status: Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à g***@gmail.com dès que l'envoi sera activé. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

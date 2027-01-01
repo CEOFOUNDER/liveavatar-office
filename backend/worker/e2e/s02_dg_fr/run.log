@@ -1,5 +1,59 @@
-Traceback (most recent call last):
-  File "/tmp/lvr/backend/worker/e2e/e2e2.py", line 23, in <module>
-    KEY = [l.split("=", 1)[1].strip().strip('"') for l in open(DEV_VARS) if l.startswith("LIVEAVATAR_API_KEY=")][0]
-                                                          ^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvr/backend/worker/e2e/../.dev.vars'
+[    4.4s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[    7.3s] minNote: Votre solde : 3 min minutes · entretien de 3 min min au plus.
+[    7.9s] allowance {"remaining_minutes": 3, "limit_minutes": 3, "used_minutes": 0}
+[   16.0s] session {"code": 100, "session_id": "9f3d295f-e083-4dbd-9575-b8483d27bdf6", "grant_minutes": 2, "remaining_minutes": 1, "message": null}
+[   36.4s] clock 2:45 | Bonjour Marc, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   37.9s] clock 2:43 | Bonjour Marc, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   39.5s] clock 2:42 | Bonjour Marc, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   41.0s] clock 2:40 | Bonjour Marc, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   42.5s] clock 2:39 | Bonjour Marc, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?
+[   44.1s] clock 2:37 | Bonjour,
+[   45.7s] clock 2:36 | Bonjour, merci de me recevoir.
+[   47.2s] clock 2:34 | Comment allez-vous?
+[   48.7s] clock 2:32 | Alors, je suis directrice financière
+[   50.3s] clock 2:31 | Alors, je suis directrice financière depuis 8 ans.
+[   51.8s] clock 2:29 | Actuellement dans un groupe industriel de 12 000 personnes.
+[   53.4s] clock 2:28 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai
+[   54.9s] clock 2:26 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet
+[   56.5s] clock 2:25 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au
+[   58.2s] clock 2:23 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion,
+[   59.7s] clock 2:21 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière.
+[   61.3s] clock 2:20 | Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière du cabinet.
+[   63.0s] clock 2:18 | Je prends des décisions
+[   64.6s] clock 2:17 | Le point de réalisation, c'est la profonde de la clôture mensuelle.
+[   66.1s] clock 2:15 | Plus grande réalisation, c'est la refonte de la clôture mensuelle.
+[   67.7s] clock 2:14 | On est passé de 18 jours à
+[   69.2s] clock 2:12 | Avec un tableau
+[   70.8s] clock 2:10 | Avec un tableau de bord automatisé,
+[   72.3s] clock 2:09 | Avec un tableau de bord automatisé et une équipe de
+[   73.9s] clock 2:07 | Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée.
+[   75.5s] clock 2:06 | Plus de 80% des clôtures
+[   77.0s] clock 2:04 | Plus de 80% des clôtures se font sans écriture.
+[   78.6s] clock 2:03 | À Nishinoku,
+[   80.1s] clock 2:01 | Anishak,
+[   81.7s] clock 2:00 | Un échec ? Le déploiement d'un outil de
+[   83.2s] clock 1:58 | Un échec le déploiement d'un outil de prévision a été abandonné au
+[   84.8s] clock 1:56 | Faut-être
+[   86.3s] clock 1:55 | J'en étais
+[   87.9s] clock 1:53 | J'en ai tiré une leçon.
+[   89.5s] clock 1:52 | Associer les opérations dès la conception.
+[   91.0s] clock 1:50 | Associer les opérations dès la conception.
+[   92.6s] clock 1:49 | prendre la
+[   94.1s] clock 1:47 | prendre la direction financière de
+[   95.7s] clock 1:46 | Prendre la direction financière d'un groupe international et piloter la
+[   97.2s] clock 1:44 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction
+[   98.8s] clock 1:42 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intégration
+[  100.3s] clock 1:41 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  101.9s] clock 1:39 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  103.5s] clock 1:38 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  105.0s] clock 1:36 | Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.
+[  106.6s] clock 1:35 | Merci pour cet échange. Votre point fort est une réalisation concrète et mesurable : vous avez ramené la clôture mensuelle de dix-huit à six jours, réorganisé une équipe de trente personnes et automat
+[  108.2s] clock 1:33 | Merci pour cet échange. Votre point fort est une réalisation concrète et mesurable : vous avez ramené la clôture mensuelle de dix-huit à six jours, réorganisé une équipe de trente personnes et automat
+[  109.7s] clock 1:31 | Merci pour cet échange. Votre point fort est une réalisation concrète et mesurable : vous avez ramené la clôture mensuelle de dix-huit à six jours, réorganisé une équipe de trente personnes et automat
+[  111.3s] clock 1:30 | Merci pour cet échange. Votre point fort est une réalisation concrète et mesurable : vous avez ramené la clôture mensuelle de dix-huit à six jours, réorganisé une équipe de trente personnes et automat
+[  112.9s] clock 1:28 | Merci pour cet échange. Votre point fort est une réalisation concrète et mesurable : vous avez ramené la clôture mensuelle de dix-huit à six jours, réorganisé une équipe de trente personnes et automat
+[  114.4s] clock 1:27 | Merci pour cet échange. Votre point fort est une réalisation concrète et mesurable : vous avez ramené la clôture mensuelle de dix-huit à six jours, réorganisé une équipe de trente personnes et automat
+[  116.0s] clock 1:25 | Merci pour cet échange. Votre point fort est une réalisation concrète et mesurable : vous avez ramené la clôture mensuelle de dix-huit à six jours, réorganisé une équipe de trente personnes et automat
+[  116.0s] clicking Terminer
+[  122.0s] report sent= True email_id= mock-8a9fbfdb2b1d4f6daf1a err= None chars= 970
+[  129.1s] final status: Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,4 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.

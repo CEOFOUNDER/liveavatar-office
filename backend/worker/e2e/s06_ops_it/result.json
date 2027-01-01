@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "82bac058-4c41-423a-ad84-678f515938ec",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-83faba3bdc32451dab09",
+  "markdown": "Vous avez présenté des réussites claires et un apprentissage pertinent, mais il faut structurer davantage vos récits opérationnels et vos processus reproductibles pour un rôle de director.  \n\n**Vos 5 points prioritaires à travailler**\n- Décrire précisément les leviers appliqués et chiffrés pour \"aumentare il margine operativo\" (cost, price, mix) et présenter un plan avant/après.\n- Formaliser une méthodologie de due diligence opérationnelle documentée en répondant au risque évoqué par \"due diligence troppo rapida\".\n- Rédiger un modèle standardisé de \"piano di creazione di valore prima della firma\" avec jalons, KPIs et propriétaires.\n- Structurer le reporting et la gouvernance pour les 6 sociétés que \"Seguo 6 società del portafoglio\" afin de démontrer scalabilité et contrôle.\n- Articuler les compétences managériales et le parcours qui mènent à \"diventare direttrice generale\" avec étapes et timeline.  \n\nVous êtes sur la bonne voie — poursuivez ces clarifications, elles renforceront considérablement votre candidature."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Chiara",
+   "role": "Directeur des opérations",
+   "seniority": "director",
+   "company_type": "fonds d'investissement",
+   "interview_stage": "final",
+   "skills": "due diligence opérationnelle; plan de création de valeur",
+   "weak_areas": "",
+   "consent_recording": false,
+   "language": "it",
+   "company_url": "",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Buongiorno Chiara, sono il suo AI Coach per i Colloqui dei Dirigenti. Grazie per il tempo. Prima di iniziare, come sta oggi?\nCandidat : Buongiorno, grazie per avermi ricevuta.\nCandidat : Come sta?\nCandidat : Sono Chiara, direttrice delle operazioni da 7 anni in un fondo di investimento.\nCandidat : Seguo 6 società del portafoglio per 1 miliardo di euro di ricavi complessivi. Il mio risultato più importante è stato aumentare il margine operativo di una società industriale dal 5 all'11% Ho avuto anche un insuccesso: una due diligence troppo rapida ci ha fatto acquisire un'azienda con problemi di magazzino. Ho imparato a includere sempre un piano di creazione di valore prima della firma. Il mio progetto progetto è diventare direttrice generale di un'impresa di medie dimensioni in Europa.\nRecruteur : Grazie, Chiara. Da direttrice delle operazioni, quale decisione concreta ha preso per portare il margine operativo di quella società industriale dal cinque all’undici per cento?",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Solde de minutes : 1,3 min. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Chiara",
+  "role": "Directeur des opérations",
+  "seniority": "director",
+  "company_type": "fonds d'investissement",
+  "interview_stage": "final",
+  "skills": "due diligence opérationnelle; plan de création de valeur",
+  "weak_areas": "",
+  "consent_recording": false,
+  "language": "it",
+  "company_url": "",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

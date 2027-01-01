@@ -1,0 +1,51 @@
+{
+ "session": {
+  "code": 100,
+  "session_id": "69476dc0-ca38-4755-b98e-a0b7a887fd03",
+  "grant_minutes": 2,
+  "remaining_minutes": 1,
+  "message": null
+ },
+ "report": {
+  "code": 100,
+  "sent": true,
+  "email_id": "mock-8e25cfcc001942e1874b",
+  "markdown": "Vous avez démontré un profil opérationnel solide avec des résultats concrets sur la clôture et une ambition claire pour la transformation IA, mais quelques points clés restent à préciser pour un poste C-level en grand groupe.\n\n**Vos 5 points prioritaires à travailler**\n- Formaliser votre rôle exact : documenter ce que vous avez fait « refonte de la clôture mensuelle » et vos décisions personnelles.\n- Quantifier l'impact durable : prouver que « de 18 jours à 6 jours » est pérenne (contrôles, KPI, audits).\n- Disséminer la solution : plan d’industrialisation du « tableau de bord automatisé » vers d’autres entités.\n- Leadership de conduite du changement : capitaliser sur « équipe de 30 personnes réorganisée » avec exemples de coaching et gouvernance.\n- Stratégie d’adoption IA : intégrer l’apprentissage issu du « déploiement d'un outil de prévision a été abandonné » en associant les opérations dès la conception.\n\nVous êtes sur la bonne voie, continuez à structurer ces preuves pour convaincre au niveau stratégique."
+ },
+ "request": {
+  "wizard": {
+   "first_name": "Claire",
+   "role": "Directrice / Directeur financier",
+   "seniority": "c-level",
+   "company_type": "grand groupe",
+   "interview_stage": "final",
+   "skills": "pilotage de la clôture; transformation IA de la finance",
+   "weak_areas": "résultats chiffrés",
+   "consent_recording": false,
+   "language": "fr",
+   "company_url": "",
+   "job_description": "",
+   "duration_minutes": 3
+  },
+  "prior": {},
+  "email": "gilles.bonelli@gmail.com"
+ },
+ "exchange": "Recruteur : Bonjour Claire, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?\nCandidat : Bonjour, merci de me recevoir.\nCandidat : Comment allez-vous?\nCandidat : Alors, je suis directrice financière depuis 8 ans.\nCandidat : Actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filiale.\nCandidat : Ma plus grande réalisation, c'est la refonte de la clôture mensuelle. On est passé de 18 jours à 6 jours.\nCandidat : Avec un tableau de bord automatisé et une équipe de 30 personnes réorganisée. Plus de 80% des clôtures se font sans écriture manuelle.\nCandidat : Un échec?\nCandidat : Le déploiement d'un outil de prévision a été abandonné au bout de 6 mois.\nCandidat : Faute d'adhésion des équipes.\nCandidat : J'en ai tiré une leçon: associer les opérations dès la conception. Mon projet?\nCandidat : Prendre la direction financière d'un groupe international et piloter la transformation de la fonction finance avec l'intelligence artificielle.\nRecruteur : Merci, c’est clair. Vous avez ramené la clôture mensuelle de dix-huit à six jours, avec un tableau de bord automatisé et une équipe de trente personnes réorganisée. Qu’avez-vous fait personnellement pour obtenir ce résultat ?\nCandidat : Bonjour, merci de me recevoir. Comment allez-vous?\nCandidat : Alors, je suis directrice financière depuis 8 ans, actuellement dans un groupe industriel de 12 000 personnes. J'ai commencé en audit dans un cabinet international, puis je suis passée au contrôle de gestion, puis à la direction financière d'une filiale.\nCandidat : Ma plus grande réalisation, c'est la refonte de la clôture mensuelle. On est passé de 18 jours à 6 jours.",
+ "status": "Entretien terminé. Votre compte rendu a été envoyé à g***@gmail.com. Pensez à vérifier vos spams. Votre solde de minutes est épuisé. Vous pouvez recommencer quand vous voulez : rien n'a été conservé.",
+ "offer": true,
+ "minNoteEnd": "Votre solde : 3 min · entretien de 3 min au plus.",
+ "request_wizard": {
+  "first_name": "Claire",
+  "role": "Directrice / Directeur financier",
+  "seniority": "c-level",
+  "company_type": "grand groupe",
+  "interview_stage": "final",
+  "skills": "pilotage de la clôture; transformation IA de la finance",
+  "weak_areas": "résultats chiffrés",
+  "consent_recording": false,
+  "language": "fr",
+  "company_url": "",
+  "job_description": "",
+  "duration_minutes": 3
+ }
+}

@@ -1,0 +1,355 @@
+{
+ "s00_trial_fr": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 8
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [
+   "clôture"
+  ],
+  "role_kw_total": 4,
+  "company_hits": [],
+  "candidate_chars": 1688,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 166,
+  "report_bullets": 5,
+  "report_chars": 1024
+ },
+ "s01_cfo_en": {
+  "lang": "en",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 16,
+   "fr": 0
+  },
+  "recruiter_uses_lang": "en",
+  "role_hits": [],
+  "role_kw_total": 10,
+  "company_hits": [],
+  "candidate_chars": 1252,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 152,
+  "report_bullets": 5,
+  "report_chars": 984
+ },
+ "s02_dg_fr": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 19
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [
+   "gouvernance"
+  ],
+  "role_kw_total": 5,
+  "company_hits": [
+   "transformation"
+  ],
+  "candidate_chars": 1885,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+  "report_sent": true,
+  "report_words": 156,
+  "report_bullets": 5,
+  "report_chars": 970
+ },
+ "s03_drh_jd_file": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 8
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [],
+  "role_kw_total": 9,
+  "company_hits": [
+   "ETI"
+  ],
+  "candidate_chars": 1174,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 150,
+  "report_bullets": 5,
+  "report_chars": 980
+ },
+ "s04_commercial_es": {
+  "lang": "es",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 8,
+   "it": 2,
+   "en": 0,
+   "fr": 0
+  },
+  "recruiter_uses_lang": "es",
+  "role_hits": [],
+  "role_kw_total": 5,
+  "company_hits": [],
+  "candidate_chars": 950,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 135,
+  "report_bullets": 5,
+  "report_chars": 879
+ },
+ "s05_cto_de": {
+  "lang": "de",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 13,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 0
+  },
+  "recruiter_uses_lang": "de",
+  "role_hits": [
+   "SI"
+  ],
+  "role_kw_total": 6,
+  "company_hits": [],
+  "candidate_chars": 1001,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 131,
+  "report_bullets": 5,
+  "report_chars": 848
+ },
+ "s06_ops_it": {
+  "lang": "it",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 5,
+   "en": 0,
+   "fr": 0
+  },
+  "recruiter_uses_lang": "it",
+  "role_hits": [
+   "operativ"
+  ],
+  "role_kw_total": 5,
+  "company_hits": [],
+  "candidate_chars": 883,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 148,
+  "report_bullets": 5,
+  "report_chars": 1029
+ },
+ "s07_transfo_fr_jd": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 11
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [
+   "transformation"
+  ],
+  "role_kw_total": 6,
+  "company_hits": [],
+  "candidate_chars": 1346,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+  "report_sent": false,
+  "report_words": 144,
+  "report_bullets": 5,
+  "report_chars": 950
+ },
+ "s08_ops_en": {
+  "lang": "en",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 19,
+   "fr": 0
+  },
+  "recruiter_uses_lang": "en",
+  "role_hits": [
+   "leadership",
+   "operations"
+  ],
+  "role_kw_total": 5,
+  "company_hits": [],
+  "candidate_chars": 1422,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+  "report_sent": false,
+  "report_words": 160,
+  "report_bullets": 5,
+  "report_chars": 1033
+ },
+ "s09_ai_transfo_fr": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 11
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [
+   "IA"
+  ],
+  "role_kw_total": 6,
+  "company_hits": [],
+  "candidate_chars": 1438,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+  "report_sent": false,
+  "report_words": 151,
+  "report_bullets": 5,
+  "report_chars": 945
+ },
+ "s10_industriel_fr": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 12
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [
+   "industriel",
+   "performance",
+   "sécurité"
+  ],
+  "role_kw_total": 6,
+  "company_hits": [],
+  "candidate_chars": 1506,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min minutes · entretien de 3 min min au plus.",
+  "report_sent": true,
+  "report_words": 129,
+  "report_bullets": 5,
+  "report_chars": 921
+ },
+ "s11_paid_cfo_fr": {
+  "lang": "fr",
+  "recruiter_lines": 3,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 17
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [],
+  "role_kw_total": 0,
+  "company_hits": [],
+  "candidate_chars": 3460,
+  "session": 10,
+  "balance_after": "Votre solde : 10 min · entretien de 10 min au plus.",
+  "report_sent": true,
+  "report_words": 140,
+  "report_bullets": 5,
+  "report_chars": 905
+ },
+ "s12_drh_fr": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 14
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [],
+  "role_kw_total": 0,
+  "company_hits": [],
+  "candidate_chars": 1875,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 136,
+  "report_bullets": 5,
+  "report_chars": 931
+ },
+ "s13_dg_fr": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 8
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [],
+  "role_kw_total": 0,
+  "company_hits": [],
+  "candidate_chars": 1495,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 154,
+  "report_bullets": 5,
+  "report_chars": 960
+ },
+ "s14_rd_fr": {
+  "lang": "fr",
+  "recruiter_lines": 2,
+  "lang_hits": {
+   "de": 0,
+   "es": 0,
+   "it": 0,
+   "en": 0,
+   "fr": 9
+  },
+  "recruiter_uses_lang": "fr",
+  "role_hits": [],
+  "role_kw_total": 0,
+  "company_hits": [],
+  "candidate_chars": 1414,
+  "session": 2,
+  "balance_after": "Votre solde : 3 min · entretien de 3 min au plus.",
+  "report_sent": true,
+  "report_words": 161,
+  "report_bullets": 5,
+  "report_chars": 1045
+ }
+}

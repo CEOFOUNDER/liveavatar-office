@@ -227,7 +227,7 @@ Decision (1 January 2027): Gilles is the only administrator; every other account
 | History | Every save appends to `bank_history`: date, who (`updated_by`, default « lien administrateur »), method (`token` = admin link), account holder, masked IBAN. The last 20 rows are shown; the full IBAN only in the edit form. |
 | Page tabs | Minutes (per e-mail: credit, used, left, interviews; actions « Ajouter », « Définir le crédit », « Supprimer », « Ajouter un visiteur ») · Coordonnées bancaires (form + history). |
 | Sign-in | None. The token is the key: keep the URL private. The page sends `Cache-Control: no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`. |
-| CSRF | Admin writes are POSTs that carry the token in the `X-Admin-Token` header (never in a URL or body of a public page). |
+| CSRF | Every admin write is a POST that needs the token (`X-Admin-Token` header or `?token=`) **and** the `X-FR-CSRF: 1` header; without it the Worker answers 403 « Requête refusée (protection CSRF). ». |
 | Worker | `/api/fr/admin?token=…` (minutes), `data`, `set`, `bank` (GET payout details + history, POST save with validation), `email?id=` (report delivery status). Token = `HMAC-SHA256(LIVEAVATAR_API_KEY, "fr-admin-v1")`, computed **inside the Worker** (`crypto.subtle`) when `ADMIN_TOKEN` is not set, so no separate admin secret is needed. D1 tables `accounts`, `grants`, `bank_details`, `bank_history`, `daily`. |
 | Codes | `backend/worker/src/minutes.ts` (balance, `isAdmin`), `backend/worker/src/bank.ts` (payout details + history), `backend/worker/src/adminPage.ts` (page). |
 
@@ -342,6 +342,10 @@ Account cycle verified: creation → 3 min (2 free); session grant 2, 1 min left
 Defects fixed during the campaign: recruiter language switching to French (context v1.5, non-negotiable rule, `opening` per language), recruiter lines missing from the report (chunk capture until `speak_ended`), doubled unit in the balance, gendered openings, empty company research (8 s timeout + French Wikipedia fallback, also fed to the report), report ignoring the company URL and job description, report rate limit configurable (`FR_REPORT_PER_IP`), pauses between sessions.
 
 
+
+## 12D. Production check after removing Manus (2 January 2027, 05:47–05:51 UTC) — OK
+
+Run with the production Worker https://frcoach-api.gilles-bonelli.workers.dev and the published page (copy of `fr/index.html` served locally, same `const WORKER`). New e-mail `e2e.prod.20270102@gmail.com`: allowance 3 min; session granted the 2 free minutes; French CFO interview (simulated mic, same harness as 12C) ran to the trial limit and stopped itself; free report written by Workers AI (1,143 characters, five priorities, French) shown on the page, `sent=false` (no `RESEND_API_KEY`, message « il sera aussi envoyé par e-mail … dès que l'envoi sera activé »); second session refused with 403 « Il vous reste moins de 2 minutes »; admin `delete` (token + `X-FR-CSRF`) removed the account, the next visit recreated it with 3 min and a new 2-minute grant; `close` refunded the unused seconds (2.9 min left); final delete leaves only the administrator `gilles.bonelli@seethenextmove.com`. Admin page 200 with the token, 403 without it. Lesson L23 (workers.dev route) was found and fixed during this deploy.
 ## 13. Implementation order
 
 1. Persona and server (no visual change): prompt aligned with the video, objective/consent, language, company and job variables, duration parameter.

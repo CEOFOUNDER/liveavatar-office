@@ -1823,7 +1823,7 @@ async function getFonts(env) {
     const key = new Request(base + f);
     const hit = await c.match(key);
     if (hit) return new Uint8Array(await hit.arrayBuffer());
-    const r = await fetch(key.toString());
+    const r = await fetch(key);
     if (!r.ok) throw new Error("font " + f + " " + r.status);
     const b = new Uint8Array(await r.arrayBuffer());
     if (b.length < 1e5 || b[0] !== 0 || b[1] !== 1) throw new Error("font " + f + " invalide");

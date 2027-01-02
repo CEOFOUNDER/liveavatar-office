@@ -1,6 +1,6 @@
 # Deploying the AI Coach Entretien Cadre backend from GitHub
 
-The page `fr/index.html` is served by GitHub Pages. Its backend is the Cloudflare Worker `backend/worker/` (database D1 `frcoach`). Cloudflare only runs the code; source, schema and deployment live here.
+The page `fr/index.html` is served by GitHub Pages. Its backend is the Cloudflare Worker `backend/worker/` (database D1 `frcoach`), live at **https://frcoach-api.gilles-bonelli.workers.dev**. Cloudflare only runs the code; source, schema and deployment live here.
 
 ## Path A: GitHub Actions
 
@@ -21,4 +21,4 @@ Workers & Pages → Create → Import a repository → `CEOFOUNDER/liveavatar-of
 
 ## Admin (Gilles only)
 
-`https://<worker-url>/api/fr/admin?token=<token>`. Token = `HMAC-SHA256(LIVEAVATAR_API_KEY, "fr-admin-v1")`, computed inside the Worker; no extra secret.
+https://frcoach-api.gilles-bonelli.workers.dev/api/fr/admin?token=<token>. Token = `HMAC-SHA256(LIVEAVATAR_API_KEY, "fr-admin-v1")`, computed inside the Worker; no extra secret.

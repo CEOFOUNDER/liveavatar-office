@@ -1,0 +1,21 @@
+# AI Coach Entretien Cadre: read-only documentation check (tools/docs_sync.py) on every push and pull request.
+# No secrets needed: checks the spec against fr/index.html, the live Worker /api/health and the repository.
+name: docs-check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Documentation check
+        run: python3 tools/docs_sync.py --repo . --allow-stale-spec

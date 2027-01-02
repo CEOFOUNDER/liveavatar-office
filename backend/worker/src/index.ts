@@ -13,8 +13,6 @@ import { adminPage, notAdminPage } from "./adminPage";
 
 const ALLOWED = [
   /^https:\/\/(www\.)?ceofounder\.github\.io$/,
-  /^https:\/\/[\w-]+\.manus\.space$/,
-  /^https:\/\/([\w-]+\.)*manus\.im$/,
   /^https:\/\/(www\.)?seethenextmove\.com$/,
   /^https?:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];

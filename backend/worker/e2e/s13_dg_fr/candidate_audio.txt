@@ -19,7 +19,7 @@ Timestamped segments:
 [00:47.5 - 00:53.5] Mon projet : prendre la direction générale d'un groupe international et le faire croître par acquisition en Europe.
 Complete transcription result saved to: /home/ubuntu/lvwork/e2e/tts_s13_dg_fr_transcription_20270101_201447.json
 Plain text transcription saved to: /home/ubuntu/lvwork/e2e/tts_s13_dg_fr_transcription_20270101_201447.txt
-[2J[H[3Jmanus-speech-to-text tts_s13_dg_fr.wav
+[2J[H[3Jspeech-to-text tts_s13_dg_fr.wav
 Starting Speech-to-Text conversion...
 Transcribing audio file: tts_s13_dg_fr.wav, file size: 2.74 MB
 Transcription may take some time depending on file size and audio length...

@@ -6,11 +6,11 @@ workers_dev = true
 [ai]
 binding = "AI"
 
-# D1 database id is filled in at deploy time (see README).
+# D1 database `frcoach` (account gilles.bonelli@seethenextmove.com); deploy.sh refreshes it from `wrangler d1 list`.
 [[d1_databases]]
 binding = "DB"
 database_name = "frcoach"
-database_id = "REPLACE_WITH_D1_ID"
+database_id = "5a03d24f-beea-4fa1-aa24-6038a55b0758"
 
 [vars]
 FR_DEFAULT_MINUTES = "3"

@@ -1,6 +1,6 @@
 # AI Coach Entretien Cadre — backend (Cloudflare Worker)
 
-This folder is the backend of the French interview coach served by `fr/index.html` (GitHub Pages).
+This folder is the backend of the French interview coach served by `fr/index.html` (GitHub Pages), live at https://frcoach-api.gilles-bonelli.workers.dev.
 GitHub Pages cannot run a server, so the backend is a Cloudflare Worker whose source, schema and
 deployment live here. Cloudflare only runs the code.
 

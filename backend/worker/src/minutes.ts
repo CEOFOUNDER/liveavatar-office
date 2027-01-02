@@ -114,7 +114,7 @@ let derived = "";
 export async function isAdmin(env: Env, url: URL, req: Request) {
   let want = env.ADMIN_TOKEN && env.ADMIN_TOKEN.length >= 12 ? env.ADMIN_TOKEN : "";
   if (!want && env.LIVEAVATAR_API_KEY) {
-    // Same derivation as the Manus backup backend: HMAC-SHA256(LiveAvatar key, "fr-admin-v1").
+    // Admin token: HMAC-SHA256(LiveAvatar key, "fr-admin-v1"); ADMIN_TOKEN overrides it.
     if (!derived) {
       const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.LIVEAVATAR_API_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
       const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("fr-admin-v1")));

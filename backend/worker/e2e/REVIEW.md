@@ -113,15 +113,15 @@ Le rapport long confronte le candidat au poste réel (fiche de poste, société,
 | D8 | Tests sur back-to-back sans pause : une session LiveAvatar n'a pas démarré (s01) | Pause de 30–45 s entre scénarios ; s01 relancé avec succès |
 | D9 | Scripts de test : valeurs de liste décalées (poste, étape) | Relevé des vraies options de la page |
 
-## 6. Dépendance à Manus : état
+## 6. Dépendance à Manus : supprimée (2 janvier 2027)
 
-Rien dans le produit n'appelle Manus. Ce qui reste à faire pour couper le dernier lien :
+Le produit, la page et le dépôt ne dépendent plus de Manus :
 
-1. **Backend** : déployer le Worker Cloudflare depuis GitHub (Actions `deploy-worker.yml`) — nécessite 4 secrets GitHub ajoutés par Gilles. Le modèle de compte rendu passe alors sur Workers AI (binding `AI`, aucun proxy).
-2. **Page** : remplacer dans `fr/index.html` la constante `WORKER` (`https://frcoach-bpjw9exp.manus.space`) par l'URL du Worker déployé, puis pousser sur GitHub.
-3. **LiveAvatar** : le contexte v1.5 est déjà stocké chez LiveAvatar (indépendant de Manus).
-4. **Tests** : les scripts e2e, les scénarios et ce rapport sont dans le dépôt (`backend/worker/e2e/`), rejouables depuis GitHub Actions ou un poste de travail.
-5. Jusqu'à l'étape 2, la page publiée passe encore par le backend intermédiaire Manus, qui n'est pas la version testée ici.
+1. **Backend** : le Worker Cloudflare `frcoach-api` est en ligne sur https://frcoach-api.gilles-bonelli.workers.dev (D1 `frcoach`, schéma et soldes appliqués, secret `LIVEAVATAR_API_KEY` posé dans Cloudflare, compte rendu écrit par Workers AI). Le premier déploiement a été fait par l'API Cloudflare avec le paquet vérifié par SHA-256 ; les suivants passent par GitHub Actions (`deploy-worker.yml`) ou Cloudflare Workers Builds, tous deux à partir du dépôt.
+2. **Page** : `fr/index.html` pointe sur l'URL du Worker (`const WORKER`) ; le backend intermédiaire n'est plus appelé et peut être supprimé.
+3. **CORS** : seules `ceofounder.github.io`, `seethenextmove.com` et localhost sont acceptés ; aucune origine Manus.
+4. **Comptes** : la ligne `gilles.bonelli@gmail.com` est retirée du `seed.sql` ; tout e-mail reçoit 3 min à la première visite (2 offertes).
+5. **Documentation** : `tools/docs_sync.py` est dans le dépôt (plus de skill externe) et `docs-check.yml` contrôle la cohérence à chaque push ; il échoue si un nom d'hôte Manus réapparaît dans le code ou la page.
 
 ## 7. Prochaines étapes suggérées (avant le paiement)
 

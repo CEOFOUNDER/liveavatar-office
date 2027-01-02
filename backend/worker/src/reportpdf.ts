@@ -4,8 +4,10 @@
  */
 import type { Env } from "./util";
 import { generatePlan, type PlanCtx } from "./reportplan";
-import { compose, fixFills, checkPdf } from "./pdf/compose";
-import { Eng, renderPdf, setLeading } from "./pdf/layout";
+import { compose, checkPdf } from "./pdf/compose";
+import { Eng, renderPdf } from "./pdf/layout";
+import { fixDeep } from "./langfr";
+import { langOf, R, type Lang } from "./pdf/strings";
 
 export const FONT_BASE = "https://ceofounder.github.io/liveavatar-office/fr/fonts/";
 let fontCache: { regular: Uint8Array; bold: Uint8Array } | null = null;
@@ -36,13 +38,16 @@ export interface PdfOut { bytes: Uint8Array; pages: number; checks: ReturnType<t
 export const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 /** Builds the PDF from an already generated plan (two layout passes: the table of contents needs page numbers). */
-export async function pdfFromPlan(env: Env, plan: any, title: string): Promise<PdfOut> {
+export async function pdfFromPlan(env: Env, planIn: any, title: string, langIn?: string): Promise<PdfOut> {
   const fonts = await getFonts(env);
+  const lang: Lang = langOf(langIn || planIn?.meta?.lang);
+  const plan = fixDeep({ ...(planIn || {}), meta: { ...(planIn?.meta || {}), lang } }, lang);
+  const L = R[lang];
   // Spec v3 §2: one fixed template, no leading search, no spacing stretch. The 20-page minimum comes from the
   // content budgets; when a plan is short, the deterministic section 7 (no model call) is added once.
   const build = (ext: boolean) => {
-    const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; compose(dry, plan, null, { extended: ext });
-    const e = new Eng(fonts.regular, fonts.bold);
+    const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; dry.lang = lang; compose(dry, plan, null, { extended: ext });
+    const e = new Eng(fonts.regular, fonts.bold); e.lang = lang;
     compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext });
     return e;
   };
@@ -51,14 +56,14 @@ export async function pdfFromPlan(env: Env, plan: any, title: string): Promise<P
   if (eng.pages.length < 20) eng = build(true);
   const composeMs = nowMs() - t0;
   eng.finish();
-  const r = await renderPdf(eng, fonts, { title: "Rapport d'entretien " + (plan?.meta?.company || ""), author: "AI Coach Entretien Cadre", subject: title });
+  const r = await renderPdf(eng, fonts, { title: `${L.reportLine}: ${plan?.meta?.company || ""}`.replace(/[.:]+$/, ""), author: "AI Coach Entretien Cadre", subject: title });
   return { bytes: r.bytes, pages: eng.pages.length, checks: { ...checkPdf(eng, r.sizes, r.fonts), ...eng.defects() } as any, fonts: r.fonts, sizes: r.sizes, ms: { compose: composeMs, render: nowMs() - t0 - composeMs } };
 }
 
 /** Full pipeline: model → plan → PDF. Throws when the plan cannot be produced. */
 export async function buildReportPdf(env: Env, ctx: PlanCtx): Promise<PdfOut & { plan: any }> {
   const plan = await generatePlan(env, ctx);
-  const out = await pdfFromPlan(env, plan, plan.meta.role);
+  const out = await pdfFromPlan(env, plan, plan.meta.role, ctx.lang || plan.meta?.lang);
   return { ...out, plan };
 }
 

@@ -1,6 +1,6 @@
 # Specification: detailed interview report (v4.0)
 
-Status: draft for approval, 2 January 2027. Replaces v3.0 (`rapport-detaille-v3.md`). This specification is written in English. The report itself is written in the language the visitor chose for the interview.
+Status: approved by Gilles Bonelli on 2 January 2027 (reply "Update the documentation for the report specification. When done redo the test end to end change the focus to be about the practice of English."). Replaces v3.0 (`rapport-detaille-v3.md`). This specification is written in English. The report itself is written in the language the visitor chose for the interview.
 
 ## 1. Purpose and fixed constraints
 

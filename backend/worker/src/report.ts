@@ -11,30 +11,20 @@ import { nowMs } from "./reportpdf";
 import { generatePlan, type PlanCtx } from "./reportplan";
 import { allow, companyInfo } from "./session";
 import { isAdmin } from "./minutes";
+import { E, langOf, LANG_NAME, type Lang } from "./pdf/strings";
+import { interviewLang } from "./session";
 
 export const DETAIL_URL = "https://ceofounder.github.io/liveavatar-office/fr/detail.html";
 export const DETAIL_PRICE = "83,30 €";
 export const DETAIL_PAGES = "20";
 const ttlMs = (env: Env) => Math.max(0.001, Number(env.FR_DETAIL_TTL_HOURS ?? 24) || 24) * 3600 * 1000;
 
-const SYSTEM =
-  "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance. Rédigez en français, vouvoiement (même si l'entretien s'est déroulé dans une autre langue), le compte rendu gratuit de cette pratique d'entretien d'embauche : bienveillant, direct et concret. " +
-  "N'évoquez jamais l'âge, le sexe, la famille, l'origine, la santé, la religion ou toute donnée discriminante. Ce n'est pas une décision de recrutement. " +
-  "Appuyez-vous sur les questions du recruteur ET les réponses du candidat (lignes « Recruteur : » et « Candidat : »). " +
-  "Format Markdown, 140 mots maximum, aucun titre principal : 1) une phrase d'ensemble ; 2) la ligne « **Vos 5 points prioritaires à travailler** » suivie d'EXACTEMENT cinq lignes commençant par « - », une seule action concrète par ligne, chacune citant entre guillemets un court extrait d'une vraie réponse du candidat " +
-  "(si la transcription est courte, complétez avec les réflexes attendus au niveau visé) ; 3) une courte phrase finale d'encouragement, concrète et liée au point le plus important de l'entretien (jamais de formule générale comme « Il est important de continuer à travailler sur ces points » ni « pour atteindre vos objectifs professionnels »). Pas de notes, pas de tableau, pas d'autres sections.";
-
-const SYSTEM_DETAIL =
-  "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance. Rédigez en français, vouvoiement (même si l'entretien s'est déroulé dans une autre langue), le rapport détaillé payant de cette pratique d'entretien d'embauche : bienveillant, direct, précis, 350 mots maximum. " +
-  "N'évoquez jamais l'âge, le sexe, la famille, l'origine, la santé, la religion ou toute donnée discriminante. Ce n'est pas une décision de recrutement. Appuyez-vous sur les questions du recruteur ET les réponses du candidat. " +
-  "Dans les versions proposées et les notes, n'invente aucun chiffre ni fait : reprends uniquement ceux dits par le candidat, sinon écris « [montant ou % à préciser] ». " +
-  "Format Markdown strict, aucun titre principal, dans cet ordre : 1) une phrase d'ensemble ; 2) un tableau Markdown à deux colonnes « Axe | Note /5 » avec EXACTEMENT ces cinq lignes : Clarté et concision, Réalisations chiffrées, Pertinence métier et financière, Posture et communication, Motivation et projet professionnel ; " +
-  "3) la ligne « **Vos points forts** » suivie de trois lignes commençant par « - » ; 4) la ligne « **Vos axes d'amélioration** » suivie de trois points numérotés « 1. », « 2. », « 3. », chacun expliquant en une phrase puis proposant une réécriture sur la forme « Version proposée : « … » » d'une vraie réponse du candidat ; " +
-  "5) la ligne « **La question à retravailler** » suivie d'une phrase et d'un exemple de bonne réponse ; 6) une phrase finale d'encouragement. Pas d'autres sections.";
-
 import { lastWebhookEvent } from "./resendwh";
-export function bilanMessages(wizard: any = {}, transcriptText: string, info = "") {
+export function bilanMessages(wizard: any = {}, transcriptText: string, info = "", langIn?: string) {
   const w = wizard || {};
+  const lang: Lang = langOf(langIn || w.language || w.lang);
+  const S = E[lang];
+  const fig = "d\u2019une vraie réponse du candidat";
   const ctx = [
     w.role && `Poste visé : ${clean(w.role, 80)}`,
     w.seniority && `Niveau : ${clean(w.seniority, 40)}`,
@@ -47,7 +37,7 @@ export function bilanMessages(wizard: any = {}, transcriptText: string, info = "
     w.job_description && `Fiche de poste fournie : ${clean(w.job_description, 600)}`,
   ].filter(Boolean).join(" · ");
   return [
-    { role: "system", content: SYSTEM },
+    { role: "system", content: S.sysShort(fig) },
     {
       role: "user",
       content: `Candidat : ${clean(w.first_name, 40) || "candidat"}. ${ctx || "Poste : cadre"}.\n\nÉchanges de l'entretien (chronologiques) :\n${transcriptText.slice(0, 14000)}`,
@@ -58,7 +48,7 @@ export function bilanMessages(wizard: any = {}, transcriptText: string, info = "
 /** Counts the priority bullets; the free report must always list exactly five. */
 export function priorityCount(md: string) {
   const lines = String(md || "").split(/\r?\n/);
-  const i = lines.findIndex((l) => /5 points prioritaires/i.test(l));
+  const i = lines.findIndex((l) => /5 (points prioritaires|priority points)/i.test(l));
   if (i < 0) return 0;
   let n = 0;
   for (const l of lines.slice(i + 1)) { if (/^\s*[-*•]\s+\S/.test(l)) n++; else if (l.trim() && n) break; }
@@ -99,45 +89,50 @@ async function writeReport(env: Env, messages: { role: string; content: string }
 }
 
 /** Writes the short report; if it does not hold exactly five priorities, asks once more, then keeps the better draft. */
-async function shortReport(env: Env, messages: { role: string; content: string }[]) {
+async function shortReport(env: Env, messages: { role: string; content: string }[], lang: Lang = "fr") {
   const first = await writeReport(env, messages);
   if (priorityCount(first) === 5) return first;
   const retry = await writeReport(env, [
     ...messages,
     { role: "assistant", content: first },
-    { role: "user", content: "Le compte rendu doit contenir EXACTEMENT cinq lignes commençant par « - » sous « Vos 5 points prioritaires à travailler ». Réécris-le entièrement en respectant ce format, 140 mots maximum, sans titre principal." },
+    { role: "user", content: lang === "fr" ? "Le compte rendu doit contenir EXACTEMENT cinq lignes commençant par « - » sous « Vos 5 points prioritaires à travailler ». Réécris-le entièrement en respectant ce format, 140 mots maximum, sans titre principal." : `The summary must contain EXACTLY five lines starting with "-" under "**${E[lang].head5}**". Rewrite it entirely in that format, 140 words at most, no main heading.` },
   ]).catch(() => "");
   return priorityCount(retry) === 5 || (retry && Math.abs(priorityCount(retry) - 5) < Math.abs(priorityCount(first) - 5)) ? retry : first;
 }
 
 /** The detailed report must hold the 5-axis table; one retry if the table is missing. */
-async function detailedReport(env: Env, messages: { role: string; content: string }[]) {
+async function detailedReport(env: Env, messages: { role: string; content: string }[], lang: Lang = "fr") {
   const ok = (md: string) => md.length > 400 && (md.match(/^\|/gm) || []).length >= 3 && /points forts/i.test(md);
-  const detail = messages.map((m, i) => (i === 0 ? { role: m.role, content: SYSTEM_DETAIL } : m));
+  const detail = messages.map((m, i) => (i === 0 ? { role: m.role, content: E[lang].sysDetail } : m));
   const first = await writeReport(env, detail);
   if (ok(first)) return first;
   const retry = await writeReport(env, [
     ...detail,
     { role: "assistant", content: first },
-    { role: "user", content: "Le rapport détaillé doit contenir le tableau « Axe | Note /5 » de cinq lignes, « Vos points forts » (3 lignes « - »), « Vos axes d'amélioration » (3 points numérotés avec « Version proposée : « … » »), « La question à retravailler » et une phrase finale. Réécris-le entièrement, 350 mots maximum, sans titre principal." },
+    { role: "user", content: lang === "fr" ? "Le rapport détaillé doit contenir le tableau « Axe | Note /5 » de cinq lignes, « Vos points forts » (3 lignes « - »), « Vos axes d'amélioration » (3 points numérotés avec « Version proposée : « … » »), « La question à retravailler » et une phrase finale. Réécris-le entièrement, 350 mots maximum, sans titre principal." : "The detailed report must contain the five-row table \"Criterion | Score /5\", \"Your strengths\" (3 lines \"-\"), \"Your areas for improvement\" (3 numbered points with \"Proposed version: \"...\"\"), \"The question to rework\" and a final sentence. Rewrite it entirely, 350 words at most, no main heading." },
   ]).catch(() => "");
   return ok(retry) || (retry && !ok(first) && retry.length > first.length) ? retry : first;
 }
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-/** Interview date/duration/language for the report plan (UTC, French). */
-export function interviewMeta(meta: any, wizard: any, token: string) {
+const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** Interview date/duration/language for the report plan (UTC), written in the language of the interview. */
+export function interviewMeta(meta: any, wizard: any, token: string, langIn?: string) {
+  const lang: Lang = langOf(langIn || wizard?.language || wizard?.lang);
+  const fr = lang === "fr";
+  const MO = fr ? MONTHS : MONTHS_EN, DA = fr ? DAYS : DAYS_EN;
   const started = Number(meta?.started_at) || Date.now();
   const sec = Number(meta?.seconds) || 0;
   const d = new Date(started);
   const hh = (n: number) => String(n).padStart(2, "0");
-  const date = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh(d.getUTCHours())}:${hh(d.getUTCMinutes())} UTC`;
-  const duration = sec >= 60 ? `${Math.max(1, Math.round(sec / 60))} minutes` : sec ? `${sec} secondes` : "entretien court";
+  const date = fr ? `${DA[d.getUTCDay()]} ${d.getUTCDate()} ${MO[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh(d.getUTCHours())}:${hh(d.getUTCMinutes())} UTC` : `${DA[d.getUTCDay()]}, ${MO[d.getUTCMonth()]} ${d.getUTCDate()} ${d.getUTCFullYear()}, ${hh(d.getUTCHours())}:${hh(d.getUTCMinutes())} UTC`;
+  const mins = Math.max(1, Math.round(sec / 60));
+  const duration = sec >= 60 ? (lang === "en" ? `${mins} minutes` : `${mins} minutes`) : sec ? (fr ? `${sec} secondes` : `${sec} seconds`) : fr ? "entretien court" : "short interview";
   const exp = new Date(Date.now() + 24 * 3600e3);
-  const reference = `Réf. ${token.slice(0, 8).toUpperCase()} · valable jusqu'au ${exp.getUTCDate()} ${MONTHS[exp.getUTCMonth()]}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC`;
-  const language = /^(en|es|de|it|pt)/i.test(String(wizard?.language || wizard?.lang || "fr")) ? "Français (rapport)" : "Français";
-  return { date, duration, language, reference };
+  const reference = fr ? `Réf. ${token.slice(0, 8).toUpperCase()}, valable jusqu'au ${exp.getUTCDate()} ${MO[exp.getUTCMonth()]}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC` : `Ref. ${token.slice(0, 8).toUpperCase()}, valid until ${MO[exp.getUTCMonth()]} ${exp.getUTCDate()}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC`;
+  return { date, duration, language: LANG_NAME[lang], reference, lang };
 }
 
 /** Public/admin: the detailed report PDF (paid report, or admin token). */
@@ -187,7 +182,7 @@ export async function adminReportPreview(req: Request, env: Env): Promise<Respon
   const t0 = Date.now();
   try {
     const info = typeof b.info === "string" ? b.info : await companyInfo(wizard.company_url);
-    const out = b.plan ? await pdfFromPlan(env, b.plan, "Rapport") : await buildReportPdf(env, { wizard, transcript: exchange, info, meta: { ...interviewMeta(b.meta, wizard, randomHex(16)), jdText: String(wizard.job_description || b.jd || "").slice(0, 4000) } });
+    const out = b.plan ? await pdfFromPlan(env, b.plan, "Rapport") : await buildReportPdf(env, { wizard, transcript: exchange, info, meta: { ...interviewMeta(b.meta, wizard, randomHex(16), langOf(interviewLang(wizard))), jdText: String(wizard.job_description || b.jd || "").slice(0, 4000) }, lang: langOf(interviewLang(wizard)) });
     let bin = ""; const u = new Uint8Array(out.bytes); for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192));
     const b64 = btoa(bin);
     return json({ code: 100, ms: Date.now() - t0, pages: out.pages, checks: out.checks, pdf_base64: b64 });
@@ -259,7 +254,9 @@ export function signatureHtml(sig: { title: string; subtitle: string }) {
   return `<hr style="border:0;border-top:1px solid #e2d6b8;margin:28px 0 14px"><div style="color:#222;font-size:15px;line-height:1.45">${t ? `<div style="font-weight:bold">${t}</div>` : ""}${s ? `<div style="color:#555">${s}</div>` : ""}</div>`;
 }
 
-export function bilanHtml(name: string, md: string, detailUrl?: string, sig: { title: string; subtitle: string } = DEFAULT_SIGNATURE) {
+export function bilanHtml(name: string, md: string, detailUrl?: string, sig: { title: string; subtitle: string } = DEFAULT_SIGNATURE, langIn?: string) {
+  const lang: Lang = langOf(langIn);
+  const S = E[lang];
   const rows: string[] = [];
   let h = escapeHtml(md);
   h = h.replace(/^\|(.+)\|\s*\n\|[-|: ]+\|\s*\n((?:\|.*\|\s*\n?)+)/gm, (_m, head: string, b: string) => {
@@ -275,12 +272,11 @@ export function bilanHtml(name: string, md: string, detailUrl?: string, sig: { t
     .replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>")
     .replace(/\n{2,}/g, "<p></p>");
   h = h.replace(/\u0000(\d+)\u0000/g, (_s, i: string) => rows[+i]).replace(/<p><\/p>/g, "</p><p>");
-  const note = "Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Aucune autre donnée n'est conservée : le compte rendu est rédigé puis envoyé ; seul le rapport détaillé est gardé 24 heures, puis supprimé.";
-  const more = detailUrl
-    ? `Pour aller plus loin, le rapport détaillé de cet entretien (${DETAIL_PAGES} pages au moins, résumé d'une page, PDF téléchargeable) est déjà rédigé et gardé 24 heures seulement, puis supprimé : <a href="${escapeHtml(detailUrl)}">page d'achat du rapport détaillé (${DETAIL_PRICE})</a>.`
-    : `Pour aller plus loin, le rapport détaillé de cet entretien (${DETAIL_PAGES} pages au moins, résumé d'une page, PDF téléchargeable) est rédigé à la fin de l'entretien et conservé 24 heures seulement.`;
-  return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
-<p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entraînement d'entretien de cadre :</p><div>${h}</div>
+  const note = S.note;
+  const PRICE = lang === "fr" ? DETAIL_PRICE : "\u20ac83.30";
+  const more = S.more(detailUrl ? escapeHtml(detailUrl) : undefined).replace(/\u20ac83,30/g, PRICE);
+  return `<!doctype html><html lang="${S.htmlLang}"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
+<p>${escapeHtml(S.hello(name))}</p><p>${escapeHtml(S.intro)}</p><div>${h}</div>
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
 ${signatureHtml(sig)}</body></html>`;
 }
@@ -299,11 +295,11 @@ export async function handleDetail(req: Request, env: Env): Promise<Response> {
   if (row.paid) return json({ ...base, markdown: md });
   // Purchase page before payment: overall sentence, the axes reviewed, what the report contains. Full text only once paid.
   const intro = md.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !/^\|/.test(s) && !/points forts/i.test(s)) || "";
-  const axes = md.split(/\r?\n/).filter((l) => /^\|\s*[^|:-]+\s*\|/.test(l) && !/axe|note\s*\/\s*5/i.test(l)).map((l) => l.trim().replace(/^\||\|$/g, "").split("|")[0].trim()).filter(Boolean).slice(0, 5);
+  const axes = md.split(/\r?\n/).filter((l) => /^\|\s*[^|:-]+\s*\|/.test(l) && !/axe|criterion|note\s*\/\s*5|score\s*\/\s*5/i.test(l)).map((l) => l.trim().replace(/^\||\|$/g, "").split("|")[0].trim()).filter(Boolean).slice(0, 5);
   // Fallback when the model opened the report with the table: first plain line, else a neutral sentence, so the page never shows "unavailable".
   let teaser = clean(intro.replace(/[*#_`]/g, ""), 400);
   if (!teaser) {
-    const line = md.split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^\|/.test(l) && !/^#/.test(l) && !/^\*\*points forts/i.test(l)) || "";
+    const line = md.split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^\|/.test(l) && !/^#/.test(l) && !/^\*\*(points forts|your strengths)/i.test(l)) || "";
     teaser = clean(line.replace(/[*#_`]/g, ""), 400);
   }
   if (!teaser) teaser = `Rapport détaillé de cet entretien${row.name ? " de " + row.name : ""} rédigé à la fin de l'entretien : notes par axe, points forts, axes d'amélioration et question à retravailler.`;
@@ -370,19 +366,20 @@ export async function handleReport(req: Request, env: Env, ctx?: ExecutionContex
     // The page's live transcript (recruiter + candidate) is richer than LiveAvatar's (candidate only); keep the best available.
     const full = exchange.split("\n").length >= 4 ? exchange : [exchange, text].filter(Boolean).join("\n");
     if (full.replace(/\s/g, "").length < 40) return json({ code: 409, message: "L'entretien était trop court pour rédiger un compte rendu." }, 409);
-    const md = await shortReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url)));
+    const md = await shortReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url), lang), lang);
     if (!md) return json({ code: 502, message: "Le compte rendu n'a pas pu être rédigé. Réessayez." }, 502);
-    const name = clean(b.wizard?.first_name, 40) || "vous";
+    const lang: Lang = langOf(interviewLang(b.wizard || {}));
+    const name = clean(b.wizard?.first_name, 40) || (lang === "fr" ? "vous" : "you");
     if (!env.RESEND_API_KEY || !t.e) return json({ code: 100, sent: false, markdown: md });
     // Detailed report (F13): written now, kept 24 hours, deleted after. Never blocks the free report.
     let detail: string = "";
-    try { detail = await detailedReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url))); } catch (e) { console.error("[frReport] detailed", (e as Error).message); }
+    try { detail = await detailedReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url), lang), lang); } catch (e) { console.error("[frReport] detailed", (e as Error).message); }
     const token = detail ? randomHex(16) : "";
     const detailUrl = token ? detailLink(env, token) : undefined;
     const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.REPORT_FROM || "AI Coach Entretien Cadre <coach@seethenextmove.ai>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md, detailUrl, signature(env)) }),
+      body: JSON.stringify({ from: env.REPORT_FROM || "AI Coach Entretien Cadre <coach@seethenextmove.ai>", to: [t.e], subject: lang === "fr" ? "Votre compte rendu d'entretien de cadre" : "Your executive interview summary", html: bilanHtml(name, md, detailUrl, signature(env), lang) }),
     });
     const body: any = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -393,14 +390,14 @@ export async function handleReport(req: Request, env: Env, ctx?: ExecutionContex
     const emailId = String(body?.id || "");
     let stored = false;
     if (token) {
-      try { await storeDetail(env, token, emailId, name === "vous" ? "" : name, detail); stored = true; } catch (e) { console.error("[frReport] storeDetail", (e as Error).message); }
+      try { await storeDetail(env, token, emailId, name === "vous" || name === "you" ? "" : name, detail); stored = true; } catch (e) { console.error("[frReport] storeDetail", (e as Error).message); }
     }
     // Detailed PDF (spec v2.0): plan → stored plan → deterministic layout → checks. Built after the e-mail so the
     // page answers at once; a browser closing its request no longer cancels the build (waitUntil keeps it alive).
     if (token && stored) {
       // Cloudflare ends waitUntil work 30 s after the response, and the plan takes 1-2 min: the build is queued in
       // `pdf_jobs` and run by the every-minute cron trigger (runPdfJobs), independently of the browser.
-      await enqueuePdf(env, token, { wizard: b.wizard || {}, transcript: full, meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } });
+      await enqueuePdf(env, token, { wizard: b.wizard || {}, transcript: full, lang, meta: { ...interviewMeta(b.meta, b.wizard || {}, token, lang), jdText: String(b.wizard?.job_description || "") } });
     }
     return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...(stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env), pdf: { status: "pending" } } : {}) });
   } catch (e) {
@@ -456,7 +453,7 @@ export async function adminReportQueue(req: Request, env: Env): Promise<Response
   const wizard = b.wizard && typeof b.wizard === "object" ? b.wizard : {};
   const token = randomHex(16);
   try { await storeDetail(env, token, "preview", "", ""); } catch (e) { return json({ code: 500, message: "Stockage impossible : " + String((e as Error).message).slice(0, 120) }, 500); }
-  await enqueuePdf(env, token, { wizard, transcript: exchange, meta: { ...interviewMeta(b.meta, wizard, token), jdText: String(wizard.job_description || b.jd || "").slice(0, 4000) } });
+  await enqueuePdf(env, token, { wizard, transcript: exchange, lang: langOf(interviewLang(wizard)), meta: { ...interviewMeta(b.meta, wizard, token, langOf(interviewLang(wizard))), jdText: String(wizard.job_description || b.jd || "").slice(0, 4000) } });
   return json({ code: 100, token });
 }
 

@@ -7,7 +7,7 @@ import type { Env } from "./util";
 import { json } from "./util";
 import { handleSession } from "./session";
 import { handleResendWebhook } from "./resendwh";
-import { handleReport, handleDetail, adminDetail, emailStatus, resendAdmin, handleDetailPdf, adminReportPreview, adminReportQueue, adminReportPlanPut, adminSrcUpdate, runPdfJobs } from "./report";
+import { handleReport, handleDetail, adminDetail, emailStatus, resendAdmin, handleDetailPdf, adminReportPreview, adminReportQueue, adminReportPlanPut, adminSrcUpdate, runPdfJobs, purgeExpired } from "./report";
 import { handleMinutes, isAdmin } from "./minutes";
 import { handleBank } from "./bank";
 import { adminPage, notAdminPage } from "./adminPage";
@@ -31,6 +31,7 @@ function cors(origin: string): Record<string, string> {
 export default {
   /** Cron trigger (every minute, wrangler.toml [triggers]): builds the queued detailed-report PDFs. */
   async scheduled(_c: any, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(purgeExpired(env).catch((e) => console.error("[frCron] purge", (e as Error).message)));
     ctx.waitUntil(runPdfJobs(env, 60000).then((s) => { if (s) console.log("[frPdf] cron", s); }));
   },
   async fetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {

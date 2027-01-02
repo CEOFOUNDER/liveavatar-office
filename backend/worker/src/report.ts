@@ -423,6 +423,16 @@ export async function enqueuePdf(env: Env, token: string, c: any) {
   } catch (e) { console.error("[frReport] enqueue", (e as Error).message); }
 }
 
+/** Cron purge: every expired report, plan, job and PDF row, and IP counters older than two days (data minimisation). */
+export async function purgeExpired(env: Env): Promise<void> {
+  const now = Date.now();
+  for (const t of ["report_pdfs", "detailed_reports", "report_plans", "pdf_jobs"]) try { await env.DB.prepare(`DELETE FROM ${t} WHERE expires_at < ?`).bind(now).run(); } catch {}
+  try { await env.DB.prepare("DELETE FROM daily WHERE day < ?").bind(new Date(now - 2 * 86400e3).toISOString().slice(0, 10)).run(); } catch {}
+  try { await env.DB.prepare("DELETE FROM email_events WHERE received_at < ?").bind(now - 30 * 86400e3).run(); } catch {}
+  try { await env.DB.prepare("DELETE FROM accounts WHERE updated_at < ?").bind(now - 365 * 86400e3).run(); } catch {} // RGPD: solde efface apres 12 mois sans utilisation
+  try { await env.DB.prepare("DELETE FROM grants WHERE email NOT IN (SELECT email FROM accounts)").run(); } catch {}
+}
+
 /** Cron (every minute): runs queued PDF builds, one job at a time, within the invocation's time budget. */
 export async function runPdfJobs(env: Env, budgetMs = 60000): Promise<string> {
   const t0 = Date.now(); const done: string[] = [];

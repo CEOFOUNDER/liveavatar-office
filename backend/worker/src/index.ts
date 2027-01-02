@@ -29,7 +29,7 @@ function cors(origin: string): Record<string, string> {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const origin = req.headers.get("origin") || "";
     const path = url.pathname;
@@ -50,7 +50,7 @@ export default {
 
     try {
       if (path === "/api/fr/session" && req.method === "POST") return wrap(await handleSession(req, env));
-      if (path === "/api/fr/report" && req.method === "POST") return wrap(await handleReport(req, env));
+      if (path === "/api/fr/report" && req.method === "POST") return wrap(await handleReport(req, env, ctx));
       if (path === "/api/fr/detail") return wrap(await handleDetail(req, env));
       if (path === "/api/fr/detail/pdf") return handleDetailPdf(req, env);
       if (path === "/api/fr/admin/report/preview" && req.method === "POST") {

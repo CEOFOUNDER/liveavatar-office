@@ -7,6 +7,7 @@ import type { Env } from "./util";
 import { LV, clean, clientIp, json, body, escapeHtml, randomHex } from "./util";
 import { readReportToken } from "./session";
 import { buildReportPdf, pdfFromPlan, storePdf } from "./reportpdf";
+import { generatePlan, type PlanCtx } from "./reportplan";
 import { allow, companyInfo } from "./session";
 import { isAdmin } from "./minutes";
 
@@ -147,8 +148,16 @@ export async function handleDetailPdf(req: Request, env: Env): Promise<Response>
   const admin = await isAdmin(env, url, req);
   const row: any = await env.DB.prepare("SELECT p.paid AS paid, d.name AS name FROM detailed_reports p WHERE p.token = ?").bind(t).first().catch(() => null);
   if (!admin && !row?.paid) return json({ code: 402, message: "Le PDF est disponible après l'achat du rapport détaillé." }, 402);
-  const pdf: any = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
-  if (!pdf?.bytes) return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conservé 24 heures)." }, 410);
+  let pdf: any = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+  if (!pdf?.bytes) {
+    try { await renderFromPlan(env, t); } catch (e) { console.error("[frPdf] on-demand", (e as Error).message); }
+    pdf = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+  }
+  if (!pdf?.bytes) {
+    const pending: any = await env.DB.prepare("SELECT 1 FROM report_plans WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+    if (pending) return new Response(JSON.stringify({ code: 202, message: "Le rapport détaillé est en cours de préparation, réessayez dans une minute." }), { status: 202, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60", "X-Robots-Tag": "noindex" } });
+    return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conservé 24 heures)." }, 410);
+  }
   const bytes: ArrayBuffer = pdf.bytes instanceof ArrayBuffer ? pdf.bytes : (pdf.bytes.buffer.slice(pdf.bytes.byteOffset, pdf.bytes.byteOffset + pdf.bytes.byteLength));
   const safe = String(row?.name || "candidat").normalize("NFD").replace(/[^A-Za-z0-9]/g, "") || "candidat";
   return new Response(bytes, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Rapport_Entretien_${safe}.pdf"`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
@@ -179,7 +188,7 @@ export function detailLink(env: Env, token: string) {
 
 /** Deletes expired detailed reports (called on every write and read). */
 async function purgeDetails(env: Env) {
-  try { await env.DB.prepare("DELETE FROM detailed_reports WHERE expires_at < ?").bind(Date.now()).run(); } catch (e) { console.error("[frDetail] purge", (e as Error).message); }
+  try { await env.DB.prepare("DELETE FROM detailed_reports WHERE expires_at < ?").bind(Date.now()).run(); await env.DB.prepare("DELETE FROM report_plans WHERE expires_at < ?").bind(Date.now()).run().catch(() => null); } catch (e) { console.error("[frDetail] purge", (e as Error).message); }
 }
 
 async function storeDetail(env: Env, token: string, emailId: string, name: string, md: string) {
@@ -304,7 +313,7 @@ export async function resendAdmin(env: Env, url: URL, req: Request) {
   return json({ code: r.ok ? 100 : 502, status: r.status, data: d }, r.ok ? 200 : 502);
 }
 
-export async function handleReport(req: Request, env: Env): Promise<Response> {
+export async function handleReport(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const b = await body(req);
   const t = await readReportToken(env, String(b.report_token || ""));
   if (!t || !Array.isArray(t.s)) return json({ code: 403, message: "Lien de compte rendu invalide ou expiré." }, 403);
@@ -336,22 +345,43 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
       return json({ code: 100, sent: false, markdown: md, email_error: why || "refusé" });
     }
     const emailId = String(body?.id || "");
-    let stored = false, pdf: any = null;
+    let stored = false;
     if (token) {
       try { await storeDetail(env, token, emailId, name === "vous" ? "" : name, detail); stored = true; } catch (e) { console.error("[frReport] storeDetail", (e as Error).message); }
-      // Detailed PDF (spec v2.0): plan → deterministic layout → checks. Never blocks the free report.
-      if (stored) {
-        try {
-          const out = await buildReportPdf(env, { wizard: b.wizard || {}, transcript: full, info: await companyInfo(b.wizard?.company_url), meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } });
-          await storePdf(env, token, out, ttlMs(env));
-          pdf = { pages: out.pages, checks: out.checks };
-          console.log("[frReport] pdf", JSON.stringify(pdf).slice(0, 300));
-        } catch (e) { console.error("[frReport] pdf", (e as Error).message); }
-      }
     }
-    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...(stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env), pdf: pdf || undefined } : {}) });
+    // Detailed PDF (spec v2.0): plan → stored plan → deterministic layout → checks. Built after the e-mail so the
+    // page answers at once; a browser closing its request no longer cancels the build (waitUntil keeps it alive).
+    if (token && stored) {
+      const job = () => buildPdfBg(env, token, { wizard: b.wizard || {}, transcript: full, meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } }).catch((e) => console.error("[frReport] pdf", (e as Error).message));
+      if (ctx?.waitUntil) ctx.waitUntil(job()); else void job();
+    }
+    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...(stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env), pdf: { status: "pending" } } : {}) });
   } catch (e) {
     console.error("[frReport] failed", (e as Error).message);
     return json({ code: 502, message: "Le compte rendu n'a pas pu être envoyé. Réessayez.", ...((env as any).FR_DEBUG ? { debug: String((e as Error).message).slice(0, 300) } : {}) }, 502);
   }
+}
+
+/** Background: writes the plan (kept as a fallback for on-demand rendering), renders the PDF and stores it 24 h. */
+async function buildPdfBg(env: Env, token: string, c: Omit<PlanCtx, "info">) {
+  const t0 = Date.now();
+  const info = await companyInfo(c.wizard?.company_url);
+  const plan = await generatePlan(env, { ...c, info } as PlanCtx);
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS report_plans (token TEXT PRIMARY KEY, plan TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO report_plans (token, plan, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(token, JSON.stringify(plan), Date.now(), Date.now() + ttlMs(env)).run();
+  } catch (e) { console.error("[frPdf] plan store", (e as Error).message); }
+  const out = await pdfFromPlan(env, plan, plan.meta.role);
+  await storePdf(env, token, out, ttlMs(env));
+  console.log("[frReport] pdf", token.slice(0, 6), out.pages, "pages", Date.now() - t0, "ms", JSON.stringify(out.checks).slice(0, 200));
+}
+
+/** Renders the PDF from a stored plan (no LLM call) when the background build has not finished yet. */
+async function renderFromPlan(env: Env, token: string): Promise<any | null> {
+  const row: any = await env.DB.prepare("SELECT plan FROM report_plans WHERE token = ? AND expires_at > ?").bind(token, Date.now()).first().catch(() => null);
+  if (!row?.plan) return null;
+  const plan = JSON.parse(String(row.plan));
+  const out = await pdfFromPlan(env, plan, plan?.meta?.role || "Rapport");
+  await storePdf(env, token, out, ttlMs(env));
+  return out;
 }

@@ -74,8 +74,10 @@ async function llmOnce(env: Env, messages: Msg[], maxTokens: number, json: boole
     return { text: String(ch?.message?.content ?? ""), finish: String(ch?.finish_reason || "") };
   }
   const model = env.REPORT_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-  const out: any = await env.AI.run(model as any, { messages, max_tokens: maxTokens, temperature: 0.45, ...(json ? { response_format: { type: "json_mode" } } : {}) } as any);
-  return { text: String(out?.response ?? out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.choices?.[0]?.finish_reason ?? "") };
+  const out: any = await env.AI.run(model as any, { messages, max_tokens: maxTokens, temperature: 0.45, ...(json ? { response_format: { type: "json_object" } } : {}) } as any);
+  // Workers AI may return response_format:json_object output as an already-parsed object.
+  const resp: any = out?.response;
+  return { text: typeof resp === "string" ? resp : resp && typeof resp === "object" ? JSON.stringify(resp) : String(out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.finish_reason ?? out?.choices?.[0]?.finish_reason ?? "") };
 }
 
 /** Calls the model, parses its JSON; one retry with a shorter answer if the JSON is absent or truncated. */

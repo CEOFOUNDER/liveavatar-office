@@ -70,3 +70,10 @@ CREATE TABLE IF NOT EXISTS report_pdfs (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS report_pdfs_exp ON report_pdfs(expires_at);
+CREATE TABLE IF NOT EXISTS report_plans (
+  token TEXT PRIMARY KEY,
+  plan TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS report_plans_exp ON report_plans(expires_at);

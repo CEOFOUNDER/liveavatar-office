@@ -1,52 +1,64 @@
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+
 // src/util.ts
 var LV = "https://api.liveavatar.com/v1";
 var DEFAULT_AGENT = "88861439-8322-4cee-a9ad-cb56c42c84c6";
 var DEFAULT_AVATAR = "ac68b98f-a2e8-45e2-b5a5-0867256b9695";
-var clean = (v, n = 1e3) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
-var cleanEmail = (v) => {
+var clean = /* @__PURE__ */ __name((v, n = 1e3) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n), "clean");
+var cleanEmail = /* @__PURE__ */ __name((v) => {
   const e = String(v ?? "").trim().toLowerCase().slice(0, 120);
   return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(e) ? e : "";
-};
-var firstName = (v) => clean(v, 40).replace(/[^\p{L}\s'-]/gu, "").split(" ")[0] || "";
-var toMin = (s) => Math.round(s / 60 * 10) / 10;
-var nowMs = () => Date.now();
+}, "cleanEmail");
+var firstName = /* @__PURE__ */ __name((v) => clean(v, 40).replace(/[^\p{L}\s'-]/gu, "").split(" ")[0] || "", "firstName");
+var toMin = /* @__PURE__ */ __name((s) => Math.round(s / 60 * 10) / 10, "toMin");
+var nowMs = /* @__PURE__ */ __name(() => Date.now(), "nowMs");
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers }
   });
 }
+__name(json, "json");
 function hex(buf) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+__name(hex, "hex");
 function b64urlFromBytes(bytes) {
   const b = typeof bytes === "string" ? bytes : String.fromCharCode(...new Uint8Array(bytes));
   return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+__name(b64urlFromBytes, "b64urlFromBytes");
 function b64urlEncode(text) {
   return b64urlFromBytes(new TextEncoder().encode(text));
 }
+__name(b64urlEncode, "b64urlEncode");
 function b64urlDecode(text) {
   const b = atob(text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4));
   return new TextDecoder().decode(Uint8Array.from(b, (c) => c.charCodeAt(0)));
 }
+__name(b64urlDecode, "b64urlDecode");
 async function hmac(secret, text) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
 }
+__name(hmac, "hmac");
 function sameText(a, b) {
   if (a.length !== b.length || !a) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+__name(sameText, "sameText");
 function randomHex(n = 12) {
   return hex(crypto.getRandomValues(new Uint8Array(n)).buffer);
 }
+__name(randomHex, "randomHex");
 function clientIp(req) {
   return String(req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
 }
-var csrfOk = (req) => req.headers.get("x-fr-csrf") === "1";
+__name(clientIp, "clientIp");
+var csrfOk = /* @__PURE__ */ __name((req) => req.headers.get("x-fr-csrf") === "1", "csrfOk");
 async function body(req) {
   try {
     const t = await req.text();
@@ -55,7 +67,8 @@ async function body(req) {
     return {};
   }
 }
-var escapeHtml = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+__name(body, "body");
+var escapeHtml = /* @__PURE__ */ __name((t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]), "escapeHtml");
 
 // src/minutes.ts
 var MAX_GRANT_S = 1200;
@@ -65,11 +78,13 @@ function defaultSeconds(env) {
   const v = Number(env.FR_DEFAULT_MINUTES ?? 3);
   return Number.isFinite(v) && v > 0 ? Math.round(v * 60) : 0;
 }
+__name(defaultSeconds, "defaultSeconds");
 function trialSeconds(env) {
   const v = Number(env.FR_TRIAL_MINUTES ?? 2);
   return Number.isFinite(v) && v > 0 ? Math.round(v * 60) : 0;
 }
-var OPEN = (alias) => `(SELECT COALESCE(SUM(g.grant_seconds),0) FROM grants g WHERE g.email = ${alias}.email AND g.used_seconds = -1)`;
+__name(trialSeconds, "trialSeconds");
+var OPEN = /* @__PURE__ */ __name((alias) => `(SELECT COALESCE(SUM(g.grant_seconds),0) FROM grants g WHERE g.email = ${alias}.email AND g.used_seconds = -1)`, "OPEN");
 var LEFT = `(a.limit_seconds - a.used_seconds - ${OPEN("a")})`;
 async function ensureAccount(env, email) {
   const t = nowMs();
@@ -77,6 +92,7 @@ async function ensureAccount(env, email) {
     "INSERT INTO accounts(email,limit_seconds,used_seconds,sessions,created_at,updated_at) VALUES(?,?,0,0,?,?) ON CONFLICT(email) DO NOTHING"
   ).bind(email, defaultSeconds(env), t, t).run();
 }
+__name(ensureAccount, "ensureAccount");
 async function settleStale(env, email) {
   const cutoff = nowMs() - STALE_MS;
   const r = await env.DB.batch([
@@ -88,9 +104,11 @@ async function settleStale(env, email) {
   ]);
   return r[1]?.meta?.changes ?? 0;
 }
+__name(settleStale, "settleStale");
 async function readAccount(env, email) {
   return env.DB.prepare(`SELECT a.limit_seconds l, a.used_seconds u, a.sessions s, ${OPEN("a")} h FROM accounts a WHERE a.email = ?`).bind(email).first();
 }
+__name(readAccount, "readAccount");
 async function remainingSeconds(env, email, create = true) {
   if (create) await ensureAccount(env, email);
   await settleStale(env, email);
@@ -98,6 +116,7 @@ async function remainingSeconds(env, email, create = true) {
   if (!a) return { found: false, remaining: 0, limit: 0, used: 0 };
   return { found: true, remaining: Math.max(0, a.l - a.u - a.h), limit: a.l, used: a.u };
 }
+__name(remainingSeconds, "remainingSeconds");
 async function reserveMinutes(env, email, cap = MAX_GRANT_S, want = 0) {
   await ensureAccount(env, email);
   await settleStale(env, email);
@@ -123,12 +142,15 @@ async function reserveMinutes(env, email, cap = MAX_GRANT_S, want = 0) {
   if (!g) return { ok: false, remaining, limit: a?.l ?? 0, trialDone, short: false };
   return { ok: true, grant: g.grant_seconds, remaining, limit: a?.l ?? 0, email, reservation };
 }
+__name(reserveMinutes, "reserveMinutes");
 async function attachSession(env, reservation, sessionId) {
   await env.DB.prepare("UPDATE grants SET session_id = ? WHERE session_id = ? AND used_seconds = -1").bind(sessionId, reservation).run();
 }
+__name(attachSession, "attachSession");
 async function releaseReservation(env, reservation) {
   await env.DB.prepare("DELETE FROM grants WHERE session_id = ? AND used_seconds = -1").bind(reservation).run();
 }
+__name(releaseReservation, "releaseReservation");
 async function settleGrant(env, sessionId, elapsedSeconds, status = "closed") {
   const g = await env.DB.prepare("SELECT email, grant_seconds, used_seconds, created_at FROM grants WHERE session_id = ?").bind(sessionId).first();
   if (!g) return { ok: false };
@@ -150,6 +172,7 @@ async function settleGrant(env, sessionId, elapsedSeconds, status = "closed") {
   const a = await readAccount(env, g.email);
   return { ok: true, used, remaining: a ? Math.max(0, a.l - a.u - a.h) : 0 };
 }
+__name(settleGrant, "settleGrant");
 var derived = "";
 async function isAdmin(env, url, req) {
   let want = env.ADMIN_TOKEN && env.ADMIN_TOKEN.length >= 12 ? env.ADMIN_TOKEN : "";
@@ -165,6 +188,7 @@ async function isAdmin(env, url, req) {
   const got = url.searchParams.get("token") || req.headers.get("x-admin-token") || "";
   return sameText(want, got);
 }
+__name(isAdmin, "isAdmin");
 async function handleMinutes(req, env, url, path) {
   if (path === "/api/fr/allowance" && req.method === "GET") {
     const email = cleanEmail(url.searchParams.get("email"));
@@ -255,6 +279,7 @@ async function handleMinutes(req, env, url, path) {
   }
   return null;
 }
+__name(handleMinutes, "handleMinutes");
 
 // src/session.ts
 var LANGS = { fr: "Fran\xE7ais", en: "English", es: "Espa\xF1ol", de: "Deutsch", it: "Italiano" };
@@ -266,19 +291,21 @@ var LANGUAGE_LOCK = {
   it: "Every word you say is in Italiano, from the first to the last. The candidate may answer in French or any other language: NEVER answer in it. Start each reply by restating the candidate's answer in one short Italiano sentence, then ask the next question in Italiano. If the candidate keeps speaking another language, say \xAB Continuiamo il colloquio in italiano, per favore. \xBB"
 };
 var OPENINGS = {
-  fr: (n) => `Bonjour ${n}, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?`,
-  en: (n) => `Hello ${n}, I'm your AI Executive Interview Coach. Welcome, and thank you for making the time. Before we start, how are you today?`,
-  es: (n) => `Hola ${n}, soy su AI Coach de Entrevista para Ejecutivos. Gracias por su tiempo. Antes de empezar, \xBFc\xF3mo est\xE1 usted hoy?`,
-  de: (n) => `Guten Tag ${n}, ich bin Ihr KI-Interview-Coach f\xFCr F\xFChrungskr\xE4fte. Willkommen und danke f\xFCr Ihre Zeit. Bevor wir beginnen: Wie geht es Ihnen heute?`,
-  it: (n) => `Buongiorno ${n}, sono il suo AI Coach per i Colloqui dei Dirigenti. Grazie per il tempo. Prima di iniziare, come sta oggi?`
+  fr: /* @__PURE__ */ __name((n) => `Bonjour ${n}, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?`, "fr"),
+  en: /* @__PURE__ */ __name((n) => `Hello ${n}, I'm your AI Executive Interview Coach. Welcome, and thank you for making the time. Before we start, how are you today?`, "en"),
+  es: /* @__PURE__ */ __name((n) => `Hola ${n}, soy su AI Coach de Entrevista para Ejecutivos. Gracias por su tiempo. Antes de empezar, \xBFc\xF3mo est\xE1 usted hoy?`, "es"),
+  de: /* @__PURE__ */ __name((n) => `Guten Tag ${n}, ich bin Ihr KI-Interview-Coach f\xFCr F\xFChrungskr\xE4fte. Willkommen und danke f\xFCr Ihre Zeit. Bevor wir beginnen: Wie geht es Ihnen heute?`, "de"),
+  it: /* @__PURE__ */ __name((n) => `Buongiorno ${n}, sono il suo AI Coach per i Colloqui dei Dirigenti. Grazie per il tempo. Prima di iniziare, come sta oggi?`, "it")
 };
 function openingLine(wizard = {}) {
   return (OPENINGS[interviewLang(wizard)] || OPENINGS.fr)(firstName(wizard.first_name) || (interviewLang(wizard) === "fr" ? "et bienvenue" : "there"));
 }
+__name(openingLine, "openingLine");
 function interviewLang(wizard = {}) {
   const l = String(wizard.language || "fr").toLowerCase().slice(0, 2);
   return Object.prototype.hasOwnProperty.call(LANGS, l) ? l : "fr";
 }
+__name(interviewLang, "interviewLang");
 async function companyInfo(raw) {
   let u;
   try {
@@ -290,20 +317,20 @@ async function companyInfo(raw) {
   const host = u.hostname.replace(/^www\./, "");
   const seg = host.split(".")[0].replace(/^(groupe|group|www|mon|ma|le|la|les)-/i, "");
   const name = seg.replace(/[^a-z0-9-]/gi, "").replace(/-/g, " ");
-  const dec = (t) => t.replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, "&").replace(/&quot;|&#039;/g, "").replace(/\s+/g, " ").trim();
-  const site = async () => {
+  const dec = /* @__PURE__ */ __name((t) => t.replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, "&").replace(/&quot;|&#039;/g, "").replace(/\s+/g, " ").trim(), "dec");
+  const site = /* @__PURE__ */ __name(async () => {
     try {
       const r = await fetch(u.toString(), { signal: AbortSignal.timeout(8e3), headers: { "user-agent": "Mozilla/5.0 (compatible; AI-Coach-Entretien/1.0)", accept: "text/html" } });
       const h = (await r.text()).slice(0, 3e5);
-      const pick = (re) => (h.match(re) || [])[1] || "";
+      const pick = /* @__PURE__ */ __name((re) => (h.match(re) || [])[1] || "", "pick");
       const title = pick(/<title[^>]*>([^<]{1,160})/i);
       const desc = pick(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']{1,300})/i) || pick(/<meta[^>]+property=["']og:description["'][^>]*content=["']([^"']{1,300})/i);
       return { title: dec(title), desc: dec(desc) };
     } catch {
       return { title: "", desc: "" };
     }
-  };
-  const wiki = async () => {
+  }, "site");
+  const wiki = /* @__PURE__ */ __name(async () => {
     if (name.length < 3) return { title: "", extract: "" };
     const hdr = { "user-agent": "AI-Coach-Entretien/1.0 (https://ceofounder.github.io)" };
     try {
@@ -315,13 +342,14 @@ async function companyInfo(raw) {
     } catch {
       return { title: "", extract: "" };
     }
-  };
+  }, "wiki");
   const [a, b] = await Promise.all([site(), wiki()]);
   const parts = [];
   if (a.title || a.desc) parts.push(`${host} : ${a.title}${a.desc ? (a.title ? " \u2014 " : "") + a.desc : ""}`);
   if (b.extract) parts.push(`${b.title} : ${b.extract}`);
   return clean(parts.join(" | "), 900) || host;
 }
+__name(companyInfo, "companyInfo");
 function fitDv(v, max = 980) {
   const s = String(v ?? "").replace(/\s+/g, " ").trim();
   if (s.length <= max) return s;
@@ -329,6 +357,7 @@ function fitDv(v, max = 980) {
   const tail = s.slice(-Math.round(max * 0.32)).replace(/^\S*\s+/, "");
   return head + " [\u2026] " + tail;
 }
+__name(fitDv, "fitDv");
 function frVars(env, wizard = {}, prior = {}, capMinutes = 30, info = "") {
   const cap = Math.max(1, Math.min(Number(capMinutes) || 30, 30));
   const dur = Math.max(1, Math.min(Number(wizard.duration_minutes) || cap, cap, 30));
@@ -366,12 +395,14 @@ function frVars(env, wizard = {}, prior = {}, capMinutes = 30, info = "") {
   for (const k of Object.keys(vars)) vars[k] = fitDv(vars[k]);
   return vars;
 }
-var reportSecret = (env) => env.REPORT_SECRET || env.LIVEAVATAR_API_KEY || "";
+__name(frVars, "frVars");
+var reportSecret = /* @__PURE__ */ __name((env) => env.REPORT_SECRET || env.LIVEAVATAR_API_KEY || "", "reportSecret");
 async function makeReportToken(env, payload) {
   const b = b64urlEncode(JSON.stringify(payload));
   const sig = b64urlFromBytes(await hmac(reportSecret(env), "report:" + b));
   return `${b}.${sig}`;
 }
+__name(makeReportToken, "makeReportToken");
 async function readReportToken(env, token) {
   if (!reportSecret(env)) return null;
   const [b, sig] = String(token || "").split(".");
@@ -385,6 +416,7 @@ async function readReportToken(env, token) {
     return null;
   }
 }
+__name(readReportToken, "readReportToken");
 async function allow(env, ip, cap, kind, perIp = 10) {
   const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   try {
@@ -397,6 +429,7 @@ async function allow(env, ip, cap, kind, perIp = 10) {
   }
   return "ok";
 }
+__name(allow, "allow");
 async function handleSession(req, env) {
   const key = env.LIVEAVATAR_API_KEY;
   const agent = env.FR_CADRES_AGENT || DEFAULT_AGENT;
@@ -466,6 +499,7 @@ async function handleSession(req, env) {
     return json({ code: 502, message: "LiveAvatar est injoignable pour le moment. Votre cr\xE9dit de minutes n'a pas \xE9t\xE9 d\xE9bit\xE9." }, 502);
   }
 }
+__name(handleSession, "handleSession");
 
 // src/resendwh.ts
 var TOLERANCE_S = 5 * 60;
@@ -475,17 +509,20 @@ function b64ToBytes(s) {
   for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
   return out;
 }
+__name(b64ToBytes, "b64ToBytes");
 function bytesToB64(bytes) {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s);
 }
+__name(bytesToB64, "bytesToB64");
 function sameText2(a, b) {
   if (a.length !== b.length) return false;
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
+__name(sameText2, "sameText");
 async function verifySvix(secret, headers, body2) {
   const id = headers.get("svix-id") || headers.get("webhook-id") || "";
   const ts = headers.get("svix-timestamp") || headers.get("webhook-timestamp") || "";
@@ -502,6 +539,7 @@ async function verifySvix(secret, headers, body2) {
     return v === "v1" && !!s && sameText2(s, expected);
   });
 }
+__name(verifySvix, "verifySvix");
 async function handleResendWebhook(req, env) {
   if (!env.RESEND_WEBHOOK_SECRET) return json({ code: 503, message: "Webhook non configur\xE9 (RESEND_WEBHOOK_SECRET)." }, 503);
   if (req.method !== "POST") return json({ code: 405, message: "M\xE9thode non autoris\xE9e." }, 405);
@@ -523,6 +561,7 @@ async function handleResendWebhook(req, env) {
   await env.DB.prepare("INSERT OR IGNORE INTO email_events(id,email_id,type,recipient,created_at,received_at) VALUES(?,?,?,?,?,?)").bind(id, emailId, type, to, String(d.created_at || "").slice(0, 40), Date.now()).run();
   return json({ code: 100, stored: true });
 }
+__name(handleResendWebhook, "handleResendWebhook");
 async function lastWebhookEvent(env, emailId) {
   try {
     const rows = await env.DB.prepare("SELECT type, recipient, created_at FROM email_events WHERE email_id = ? ORDER BY received_at DESC LIMIT 5").bind(emailId).all();
@@ -533,6 +572,7 @@ async function lastWebhookEvent(env, emailId) {
     return { last_event: null, events: [] };
   }
 }
+__name(lastWebhookEvent, "lastWebhookEvent");
 
 // src/reportplan.ts
 var FORBID = /(expérience enrichissante|moment agréable|belle expérience|bonne prestation dans l'ensemble|n'hésitez pas)/i;
@@ -555,6 +595,7 @@ function ctxText(c) {
     `Date de l'entretien : ${c.meta.date} \xB7 Dur\xE9e : ${c.meta.duration} \xB7 Langue : ${c.meta.language}`
   ].filter(Boolean).join("\n");
 }
+__name(ctxText, "ctxText");
 var SCHEMA_OVERVIEW = `{"meta":{"role":"intitul\xE9 du poste pr\xE9par\xE9","company":"nom de la soci\xE9t\xE9","location":"soci\xE9t\xE9, lieu ou \xAB poste \xE0 distance \xBB","candidate":"pr\xE9nom","seniority":"...","company_type":"...","stage":"...","skills":"...","focus":"...","interview_date":"...","duration":"...","language":"...","reference":"..."},
 "summary":{"level":"phrase de niveau, 6 mots max","sentence":"3 phrases : niveau atteint et preuve","demands":["3 exigences du poste, 1 ligne"],"strengths":["3 forces, 1 ligne, avec preuve"],"priorities":["3 priorit\xE9s, 1 ligne"],"axes":[{"name":"Clart\xE9 et concision","score":2.0},{"name":"Preuves chiffr\xE9es","score":2.0},{"name":"Pertinence m\xE9tier","score":2.0},{"name":"R\xF4le personnel et diff\xE9renciation","score":2.0},{"name":"Alignement avec l'entreprise","score":2.0}],"message":"60 mots max, le conseil cl\xE9 \xE0 appliquer"},
 "role_data":{"company_synthesis":"2 paragraphes (220 mots) sur l'entreprise et le poste vus de l'ext\xE9rieur, [[fiche]]/[[typique]]/[[hypoth\xE8se]]","jd_summary":"la fiche reformul\xE9e en 180 \xE0 260 mots (missions, responsabilit\xE9s, profil) ; si absente : 120 mots sur le poste type","jd_note":"une phrase si la fiche est incompl\xE8te ou absente, sinon cha\xEEne vide","cross":["3 points de lecture crois\xE9e fiche + entretien + soci\xE9t\xE9, 30 mots chacun"]},
@@ -567,14 +608,15 @@ var SCHEMA_QUESTION = `{"q":{"kind":"real" ou "implicit","title":"Question 1 \u2
 function runLimited(fns) {
   const out = new Array(fns.length);
   let i = 0;
-  const worker = async () => {
+  const worker = /* @__PURE__ */ __name(async () => {
     while (i < fns.length) {
       const k = i++;
       out[k] = await fns[k]();
     }
-  };
+  }, "worker");
   return Promise.all(Array.from({ length: Math.min(3, fns.length) }, worker)).then(() => out);
 }
+__name(runLimited, "runLimited");
 async function llmOnce(env, messages, maxTokens, json2) {
   if (env.REPORT_API_URL) {
     const r = await fetch(env.REPORT_API_URL.replace(/\/+$/, "") + "/chat/completions", {
@@ -594,9 +636,11 @@ async function llmOnce(env, messages, maxTokens, json2) {
     return { text: String(ch?.message?.content ?? ""), finish: String(ch?.finish_reason || "") };
   }
   const model = env.REPORT_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-  const out = await env.AI.run(model, { messages, max_tokens: maxTokens, temperature: 0.45, ...json2 ? { response_format: { type: "json_mode" } } : {} });
-  return { text: String(out?.response ?? out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.choices?.[0]?.finish_reason ?? "") };
+  const out = await env.AI.run(model, { messages, max_tokens: maxTokens, temperature: 0.45, ...json2 ? { response_format: { type: "json_object" } } : {} });
+  const resp = out?.response;
+  return { text: typeof resp === "string" ? resp : resp && typeof resp === "object" ? JSON.stringify(resp) : String(out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.finish_reason ?? out?.choices?.[0]?.finish_reason ?? "") };
 }
+__name(llmOnce, "llmOnce");
 async function llm(env, sys, user, maxTokens, json2 = true) {
   let messages = [{ role: "system", content: sys }, { role: "user", content: user }];
   let last = "";
@@ -614,12 +658,13 @@ async function llm(env, sys, user, maxTokens, json2 = true) {
   }
   throw new Error("plan: JSON absent (" + last.slice(0, 60).replace(/\s+/g, " ") + ")");
 }
-var arr = (v, n) => (Array.isArray(v) ? v : []).map((x) => clean(typeof x === "string" ? x : x?.text ?? "", 600)).filter(Boolean).slice(0, n);
-var txt = (v, n = 1500) => clean(typeof v === "string" ? v : "", n);
-var score = (v) => {
+__name(llm, "llm");
+var arr = /* @__PURE__ */ __name((v, n) => (Array.isArray(v) ? v : []).map((x) => clean(typeof x === "string" ? x : x?.text ?? "", 600)).filter(Boolean).slice(0, n), "arr");
+var txt = /* @__PURE__ */ __name((v, n = 1500) => clean(typeof v === "string" ? v : "", n), "txt");
+var score = /* @__PURE__ */ __name((v) => {
   const n = Number(String(v).replace(",", "."));
   return Math.max(1, Math.min(5, Number.isFinite(n) ? Math.round(n * 2) / 2 : 2.5));
-};
+}, "score");
 function normalizeQuestion(q, i) {
   if (!q || typeof q !== "object") return null;
   const quote = txt(q.quote, 500);
@@ -643,9 +688,11 @@ function normalizeQuestion(q, i) {
     if_returns: Array.isArray(q.if_returns) ? q.if_returns.slice(0, 4).map((x) => txt(x, 300)) : []
   };
 }
+__name(normalizeQuestion, "normalizeQuestion");
 function paragraphs(t) {
   return t.split(/\n\s*\n/).map((s) => clean(s, 4e3)).filter(Boolean);
 }
+__name(paragraphs, "paragraphs");
 async function generatePlan(env, c) {
   const ctx = ctxText(c);
   const tr = c.transcript.slice(0, 16e3);
@@ -653,20 +700,20 @@ async function generatePlan(env, c) {
 
 \xC9changes de l'entretien (chronologiques, horodat\xE9s) :
 ${tr}`;
-  const pA = () => llm(env, SYS, `${base}
+  const pA = /* @__PURE__ */ __name(() => llm(env, SYS, `${base}
 
 T\xE2che A. Produis l'overview du rapport. Sch\xE9ma (cl\xE9s exactes, texte simple) :
 ${SCHEMA_OVERVIEW}
-Exigences de volume : role_data.company_synthesis 220 mots ; context.wants 280 mots ; context.kpis 4 \xE0 6 lignes ; context.stakes 4 \xE0 6 lignes ; pitfalls 4 \xE0 6 lignes. summary.axes reprend les 5 axes dans l'ordre, notes coh\xE9rentes avec les questions (niveau r\xE9ellement observ\xE9, de 1 \xE0 5 par pas de 0,5). ${c.wizard?.first_name ? "Pr\xE9nom du candidat : " + clean(c.wizard.first_name, 40) + "." : ""}`, 3800);
-  const pD = () => llm(env, SYS, `${base}
+Exigences de volume : role_data.company_synthesis 220 mots ; context.wants 280 mots ; context.kpis 4 \xE0 6 lignes ; context.stakes 4 \xE0 6 lignes ; pitfalls 4 \xE0 6 lignes. summary.axes reprend les 5 axes dans l'ordre, notes coh\xE9rentes avec les questions (niveau r\xE9ellement observ\xE9, de 1 \xE0 5 par pas de 0,5). ${c.wizard?.first_name ? "Pr\xE9nom du candidat : " + clean(c.wizard.first_name, 40) + "." : ""}`, 3800), "pA");
+  const pD = /* @__PURE__ */ __name(() => llm(env, SYS, `${base}
 
 T\xE2che D. 4 questions probables pour ce poste qui n'ont PAS \xE9t\xE9 pos\xE9es pendant l'entretien (max 70 mots par champ \xAB why \xBB, 100 mots \xAB base_answer \xBB, 140 mots \xAB strong_answer \xBB). Sch\xE9ma :
-${SCHEMA_PREPARE}`, 3200);
-  const pE = () => llm(env, SYS, `${base}
+${SCHEMA_PREPARE}`, 3200), "pD");
+  const pE = /* @__PURE__ */ __name(() => llm(env, SYS, `${base}
 
 T\xE2che E. Conclusion du rapport. Sch\xE9ma :
 ${SCHEMA_CLOSE}
-Exigences : plan sur 7 jours, J1 \xE0 J7.`, 2e3);
+Exigences : plan sur 7 jours, J1 \xE0 J7.`, 2e3), "pE");
   const idx = await llm(env, SYS, `${base}
 
 T\xE2che B. Liste d'abord, sans analyse, les questions \xE0 analyser : {"real":[{"title":"Question 1 \u2014 intitul\xE9 court","time":"mm:ss","quote":"question exacte du recruteur"}],"implicit":[{"title":"Sujet implicite \u2014 intitul\xE9 court","time":"mm:ss","quote":"phrase exacte du candidat qui ouvre le sujet"}]}. \xAB real \xBB = questions r\xE9ellement pos\xE9es par le recruteur (au plus 3, y compris l'ouverture) ; \xAB implicit \xBB = jusqu'\xE0 4 sujets importants trait\xE9s par le candidat sans question, un par sujet : pr\xE9sentation ou parcours, r\xE9alisation chiffr\xE9e, \xE9chec ou apprentissage, projet ou motivation. Horodatage mm:ss depuis le d\xE9but de l'entretien.`, 1200);
@@ -675,9 +722,9 @@ T\xE2che B. Liste d'abord, sans analyse, les questions \xE0 analyser : {"real":[
     ...(Array.isArray(idx?.implicit) ? idx.implicit.slice(0, 4) : []).map((q) => ({ kind: "implicit", title: txt(q?.title, 110), time: txt(q?.time, 10), quote: txt(q?.quote, 400) }))
   ].filter((q) => q.quote.length > 5);
   if (!list.length) throw new Error("plan: aucune question");
-  const qreq = (q) => `Sch\xE9ma :
+  const qreq = /* @__PURE__ */ __name((q) => `Sch\xE9ma :
 ${SCHEMA_QUESTION}
-kind \xAB ${q.kind} \xBB, title \xAB ${q.title} \xBB, time \xAB ${q.time} \xBB, quote = \xAB ${q.quote} \xBB. Exigences : 430 \xE0 560 mots au total ; scores = 5 notes de 1 \xE0 5 par pas de 0,5 dans l'ordre : Clart\xE9 et concision, Preuves chiffr\xE9es, Pertinence m\xE9tier, R\xF4le personnel et diff\xE9renciation, Alignement avec l'entreprise ; sois exigeant et coh\xE9rent (une r\xE9ponse sans chiffre ne d\xE9passe pas 2,5 en Preuves chiffr\xE9es).`;
+kind \xAB ${q.kind} \xBB, title \xAB ${q.title} \xBB, time \xAB ${q.time} \xBB, quote = \xAB ${q.quote} \xBB. Exigences : 430 \xE0 560 mots au total ; scores = 5 notes de 1 \xE0 5 par pas de 0,5 dans l'ordre : Clart\xE9 et concision, Preuves chiffr\xE9es, Pertinence m\xE9tier, R\xF4le personnel et diff\xE9renciation, Alignement avec l'entreprise ; sois exigeant et coh\xE9rent (une r\xE9ponse sans chiffre ne d\xE9passe pas 2,5 en Preuves chiffr\xE9es).`, "qreq");
   const [a, d, e, ...rawQ] = await runLimited([pA, pD, pE, ...list.map((q) => () => llm(env, SYS, `${base}
 
 T\xE2che C. Analyse UNIQUEMENT ${q.kind === "real" ? "la question pos\xE9e par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : \xAB ${q.quote} \xBB. ${qreq(q)}`, 1800))]);
@@ -736,6 +783,7 @@ T\xE2che C. Analyse UNIQUEMENT ${q.kind === "real" ? "la question pos\xE9e par l
   plan.conclusion.message = plan.conclusion.message.replace(FORBID, "").trim() || plan.conclusion.message;
   return plan;
 }
+__name(generatePlan, "generatePlan");
 function annexOf(t) {
   return t.split(/\r?\n/).map((l) => {
     const m = /^\[?(\d{1,2}:\d{2})\]?\s*(Recruteur|Candidat)\s*:\s*(.+)$/.exec(l.trim());
@@ -744,9 +792,10 @@ function annexOf(t) {
     return m2 ? { time: "\u2014", who: m2[1], text: clean(m2[2], 1500) } : null;
   }).filter(Boolean).slice(0, 80);
 }
+__name(annexOf, "annexOf");
 
 // src/pdf/ttf.ts
-var dv = (d) => new DataView(d.buffer, d.byteOffset, d.byteLength);
+var dv = /* @__PURE__ */ __name((d) => new DataView(d.buffer, d.byteOffset, d.byteLength), "dv");
 function parseTtf(data) {
   const v = dv(data);
   const n = v.getUint16(4);
@@ -773,7 +822,7 @@ function parseTtf(data) {
     if (ver >= 2) capHeight = v.getInt16(os2 + 88);
   }
   if (!capHeight) capHeight = Math.round(ascent * 0.7);
-  const loca = (g) => longLoca ? v.getUint32(tables.loca.off + g * 4) : v.getUint16(tables.loca.off + g * 2) * 2;
+  const loca = /* @__PURE__ */ __name((g) => longLoca ? v.getUint32(tables.loca.off + g * 4) : v.getUint16(tables.loca.off + g * 2) * 2, "loca");
   const cm = tables.cmap.off, nt = v.getUint16(cm + 2);
   let best = 0, bestScore = -1;
   for (let i = 0; i < nt; i++) {
@@ -813,13 +862,15 @@ function parseTtf(data) {
     }
   }
   const hm = tables.hmtx.off;
-  const advance = (g) => g < numberOfHMetrics ? v.getUint16(hm + g * 4) : v.getUint16(hm + (numberOfHMetrics - 1) * 4);
+  const advance = /* @__PURE__ */ __name((g) => g < numberOfHMetrics ? v.getUint16(hm + g * 4) : v.getUint16(hm + (numberOfHMetrics - 1) * 4), "advance");
   return { data, tables, upem, ascent, descent, lineGap, bbox, capHeight, numberOfHMetrics, numGlyphs, longLoca, cmap, advance, loca };
 }
+__name(parseTtf, "parseTtf");
 function gidOf(f, cp) {
   return f.cmap.get(cp) ?? f.cmap.get(63) ?? 0;
 }
-var pad4 = (n) => n + 3 & ~3;
+__name(gidOf, "gidOf");
+var pad4 = /* @__PURE__ */ __name((n) => n + 3 & ~3, "pad4");
 function checksum(b, start = 0, end = b.length) {
   let sum = 0;
   for (let i = start; i < end; i += 4) {
@@ -828,6 +879,7 @@ function checksum(b, start = 0, end = b.length) {
   }
   return sum >>> 0;
 }
+__name(checksum, "checksum");
 function compositeComponents(f, g) {
   const v = dv(f.data);
   const g0 = f.loca(g), g1 = f.loca(g + 1);
@@ -845,6 +897,7 @@ function compositeComponents(f, g) {
   }
   return out;
 }
+__name(compositeComponents, "compositeComponents");
 function remapComposite(f, g, map) {
   const v = dv(f.data);
   const g0 = f.loca(g), g1 = f.loca(g + 1);
@@ -864,6 +917,7 @@ function remapComposite(f, g, map) {
   void v;
   return out;
 }
+__name(remapComposite, "remapComposite");
 function subsetTtf(f, text) {
   const chars = [];
   const seen = /* @__PURE__ */ new Set();
@@ -1007,8 +1061,8 @@ function subsetTtf(f, text) {
   ov.setUint32(headOff + 8, adj);
   return {
     font: out,
-    gid: (cp) => cpOf.get(cp) ?? cpOf.get(63) ?? 0,
-    width: (cp) => f.advance(gidOf(f, cp)),
+    gid: /* @__PURE__ */ __name((cp) => cpOf.get(cp) ?? cpOf.get(63) ?? 0, "gid"),
+    width: /* @__PURE__ */ __name((cp) => f.advance(gidOf(f, cp)), "width"),
     gwidths: gids.map((g) => f.advance(g)),
     chars,
     upem: f.upem,
@@ -1019,6 +1073,7 @@ function subsetTtf(f, text) {
     bbox: f.bbox
   };
 }
+__name(subsetTtf, "subsetTtf");
 
 // src/pdf/pdf.ts
 var A4 = { w: 595.28, h: 841.89 };
@@ -1027,6 +1082,7 @@ function hex2(c) {
   const n = m ? parseInt(m[1], 16) : 0;
   return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map((x) => x.toFixed(4));
 }
+__name(hex2, "hex2");
 function utf16hex(s) {
   let h = "";
   for (const ch of s) {
@@ -1038,6 +1094,7 @@ function utf16hex(s) {
   }
   return h;
 }
+__name(utf16hex, "utf16hex");
 function toUnicodeCMap(sub) {
   let s = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
   const pairs = [];
@@ -1050,6 +1107,7 @@ function toUnicodeCMap(sub) {
   s += "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
   return s;
 }
+__name(toUnicodeCMap, "toUnicodeCMap");
 async function deflate(b) {
   const cs = new CompressionStream("deflate");
   const w = cs.writable.getWriter();
@@ -1058,7 +1116,8 @@ async function deflate(b) {
   const buf = new Uint8Array(await new Response(cs.readable).arrayBuffer());
   return buf;
 }
-var enc = (s) => new TextEncoder().encode(s);
+__name(deflate, "deflate");
+var enc = /* @__PURE__ */ __name((s) => new TextEncoder().encode(s), "enc");
 async function buildPdf(fontBytes, pages, meta) {
   const reg = parseTtf(fontBytes.regular), bold = parseTtf(fontBytes.bold);
   const all = pages.map((p) => p.ops.filter((o2) => o2.k === "t").map((o2) => o2.text).join(" ")).join(" ");
@@ -1067,11 +1126,11 @@ async function buildPdf(fontBytes, pages, meta) {
   const subs = [sR, sB];
   const sizes = /* @__PURE__ */ new Set();
   const fonts = /* @__PURE__ */ new Set(["Liberation Sans"]);
-  const gidHex = (sub, s) => {
+  const gidHex = /* @__PURE__ */ __name((sub, s) => {
     let h = "";
     for (const ch of s) h += sub.gid(ch.codePointAt(0)).toString(16).padStart(4, "0");
     return h;
-  };
+  }, "gidHex");
   const streams = [];
   for (const p of pages) {
     const out = [];
@@ -1115,19 +1174,19 @@ async function buildPdf(fontBytes, pages, meta) {
   const chunks = [];
   let pos = 0;
   const offsets = [];
-  const push = (b) => {
+  const push = /* @__PURE__ */ __name((b) => {
     const u = typeof b === "string" ? enc(b) : b;
     chunks.push(u);
     pos += u.length;
-  };
-  const obj = (n, body2) => {
+  }, "push");
+  const obj = /* @__PURE__ */ __name((n, body2) => {
     offsets[n] = pos;
     push(`${n} 0 obj
 ${body2}
 endobj
 `);
-  };
-  const objS = (n, dict, data) => {
+  }, "obj");
+  const objS = /* @__PURE__ */ __name((n, dict, data) => {
     offsets[n] = pos;
     push(`${n} 0 obj
 << ${dict} /Length ${data.length} >>
@@ -1135,12 +1194,12 @@ stream
 `);
     push(data);
     push("\nendstream\nendobj\n");
-  };
+  }, "objS");
   push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
   const nPages = pages.length;
   const F = { F1: { d: 3, ff: 6, tu: 7 }, F2: { d: 4, ff: 9, tu: 10 } };
   const firstPage = 11;
-  const pid = (i) => firstPage + i * 2;
+  const pid = /* @__PURE__ */ __name((i) => firstPage + i * 2, "pid");
   const total = firstPage + nPages * 2 + 1;
   obj(1, `<< /Type /Catalog /Pages 2 0 R >>`);
   obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${pid(i)} 0 R`).join(" ")}] /Count ${nPages} >>`);
@@ -1181,6 +1240,7 @@ ${xrefPos}
   }
   return { bytes, fonts: [...fonts], sizes: [...sizes].sort((a, b) => a - b) };
 }
+__name(buildPdf, "buildPdf");
 function widthArray(sub) {
   const scale = 1e3 / sub.upem;
   const ws = [];
@@ -1195,6 +1255,7 @@ function widthArray(sub) {
   }
   return parts.join(" ");
 }
+__name(widthArray, "widthArray");
 
 // src/pdf/layout.ts
 var C = { accent: "#1B2A4A", text: "#111111", sec: "#6B7280", rule: "#D1D5DB", boxGrey: "#F3F4F6", boxBlue: "#E8EDF6", actionBg: "#F3F7EF", actionBd: "#9DBF8F", actionTx: "#2E5D1F", tagFiche: "#1B2A4A", tagTyp: "#C77700", tagHyp: "#C62828", white: "#FFFFFF" };
@@ -1205,16 +1266,16 @@ var TOP = M;
 var BOTTOM = A4.h - M;
 var W = A4.w - 2 * M;
 var LH = 1.42;
-var scoreColor = (v) => v >= 3.5 ? "#2E7D32" : v >= 2.5 ? "#C77700" : "#C62828";
-var fr1 = (v) => v.toFixed(1).replace(".", ",");
+var scoreColor = /* @__PURE__ */ __name((v) => v >= 3.5 ? "#2E7D32" : v >= 2.5 ? "#C77700" : "#C62828", "scoreColor");
+var fr1 = /* @__PURE__ */ __name((v) => v.toFixed(1).replace(".", ","), "fr1");
 function parseInline(s) {
   const out = [];
   const re = /\[\[(fiche|typique|hypothèse)\]\]|\*\*([^*]+)\*\*/g;
   let last = 0;
   let m;
-  const push = (t, bold = false) => {
+  const push = /* @__PURE__ */ __name((t, bold = false) => {
     if (t) out.push({ text: t, bold });
-  };
+  }, "push");
   while (m = re.exec(s)) {
     push(s.slice(last, m.index));
     if (m[1]) out.push({ text: m[1], bold: false, tag: m[1] });
@@ -1224,7 +1285,11 @@ function parseInline(s) {
   push(s.slice(last));
   return out;
 }
+__name(parseInline, "parseInline");
 var Eng = class {
+  static {
+    __name(this, "Eng");
+  }
   pages = [];
   y = TOP;
   maxY = [TOP];
@@ -1275,7 +1340,7 @@ var Eng = class {
     const lines = [];
     let cur = [];
     let cw = 0;
-    const tagW = (t) => this.width(t, S.small) + 10;
+    const tagW = /* @__PURE__ */ __name((t) => this.width(t, S.small) + 10, "tagW");
     for (const run of parseInline(s)) {
       if (run.tag) {
         const w = tagW(run.tag) + 3;
@@ -1445,13 +1510,13 @@ var Eng = class {
     if (this.y + h > BOTTOM && h < (BOTTOM - TOP) * 0.6) this.newPage();
     this.y += gap;
     let yy = this.y;
-    const drawBox = (hAt) => {
+    const drawBox = /* @__PURE__ */ __name((hAt) => {
       if (kind === "quote") {
         this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.boxBlue });
         this.op({ k: "r", x: M, y: yy, w: 3, h: hAt, fill: C.accent });
       } else if (kind === "info") this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.boxGrey, stroke: C.rule, lw: 0.5, radius: 4 });
       else this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.actionBg, stroke: C.actionBd, lw: 0.6, radius: 4 });
-    };
+    }, "drawBox");
     drawBox(h);
     let cy = yy + pad + S.small * 0.95;
     this.op({ k: "t", x: M + pad + (kind === "quote" ? 3 : 0), y: cy, size: S.small, bold: true, color: kind === "action" ? C.actionTx : kind === "quote" ? C.accent : C.sec, text: label });
@@ -1466,17 +1531,17 @@ var Eng = class {
   /** Table with header row, repeated on page breaks; cols in pt. Cells may contain **bold** and [[tag]]. */
   table(cols, header, rows, o = {}) {
     const size = o.size ?? S.small, padX = 5, padY = 4.5;
-    const rowH = (r) => Math.max(...r.map((c, i) => this.wrap(typeof c === "string" ? c : c.text, size, cols[i] - padX * 2).length * size * 1.32)) + padY * 2;
+    const rowH = /* @__PURE__ */ __name((r) => Math.max(...r.map((c, i) => this.wrap(typeof c === "string" ? c : c.text, size, cols[i] - padX * 2).length * size * 1.32)) + padY * 2, "rowH");
     const hh = header.length ? rowH(header.map((h) => `**${h}**`)) : 0;
     const hs = rows.map(rowH);
     if (o.gap) {
       this.ensure(o.gap + hh + (hs[0] || 0));
       this.y += o.gap;
     }
-    const room = () => BOTTOM - this.y;
+    const room = /* @__PURE__ */ __name(() => BOTTOM - this.y, "room");
     if (hh + hs.slice(0, 3).reduce((a, b) => a + b, 0) > room() && hh + hs.reduce((a, b) => a + b, 0) <= BOTTOM - TOP) this.newPage();
     let onPage = 0;
-    const drawHead = () => {
+    const drawHead = /* @__PURE__ */ __name(() => {
       if (!header.length) return;
       this.op({ k: "r", x: M, y: this.y, w: W, h: hh, fill: C.accent });
       let x = M;
@@ -1485,7 +1550,7 @@ var Eng = class {
         x += cols[i];
       });
       this.y += hh;
-    };
+    }, "drawHead");
     if (hh) drawHead();
     rows.forEach((r, ri) => {
       const h = hs[ri];
@@ -1539,13 +1604,14 @@ async function renderPdf(eng, fonts, meta) {
   const r = await buildPdf(fonts, eng.pages, meta);
   return r;
 }
+__name(renderPdf, "renderPdf");
 
 // src/pdf/compose.ts
-var qMean = (q) => q.scores.reduce((a, b) => a + b, 0) / Math.max(1, q.scores.length);
-var overall = (p) => {
+var qMean = /* @__PURE__ */ __name((q) => q.scores.reduce((a, b) => a + b, 0) / Math.max(1, q.scores.length), "qMean");
+var overall = /* @__PURE__ */ __name((p) => {
   const qs = p.questions.filter((q) => q.scores.length === 5);
   return qs.length ? qs.reduce((a, q) => a + qMean(q), 0) / qs.length : p.summary.overall;
-};
+}, "overall");
 function tocLabels(p) {
   const l = [
     { level: 0, label: "R\xE9sum\xE9" },
@@ -1560,6 +1626,7 @@ function tocLabels(p) {
   ];
   return l;
 }
+__name(tocLabels, "tocLabels");
 function compose(e, p, tocPages) {
   const m = p.meta;
   e.headerLeft = `Rapport d'entretien \xB7 ${m.company}`;
@@ -1584,11 +1651,11 @@ function compose(e, p, tocPages) {
   e.y += 18;
   const rows = [["Candidat", m.candidate], ["S\xE9niorit\xE9 vis\xE9e", m.seniority], ["Type d'entreprise", m.company_type], ["\xC9tape de recrutement", m.stage], ["Comp\xE9tences \xE0 valoriser", m.skills], ["Point \xE0 travailler", m.focus], ["Date de l'entretien", m.interview_date], ["Dur\xE9e", m.duration], ["Langue", m.language], ["R\xE9f\xE9rence", m.reference]].filter((r) => r[1]);
   e.table([150, W - 150], [], rows, { size: S.body, firstColBold: true });
-  const bottomBlock = () => {
+  const bottomBlock = /* @__PURE__ */ __name(() => {
     e.box("info", "Retour de pratique", "Ce document ne constitue pas une d\xE9cision de recrutement. Il est construit \xE0 partir de la transcription de l'entretien, des informations partag\xE9es et de la fiche de poste. Il est conserv\xE9 24 heures, puis supprim\xE9.", 10);
     e.label("Comment lire ce rapport", 12);
     e.para(p.reading_guide, { size: S.body, color: C.text });
-  };
+  }, "bottomBlock");
   const need = e.measure(bottomBlock);
   e.y = Math.min(BOTTOM - need, Math.max(e.y + 60, TOP + 560));
   bottomBlock();
@@ -1653,7 +1720,7 @@ function compose(e, p, tocPages) {
   e.label("Comment lire vos notes", 12);
   e.table([W * 0.3, W * 0.7], ["Crit\xE8re", "Niveau attendu pour ce poste"], CRITERIA.map((c, i) => [c, ["R\xE9ponse structur\xE9e, 60 \xE0 90 secondes, sans d\xE9tour", "Chiffres r\xE9els, contexte, r\xE9sultat, dur\xE9e", "Vocabulaire m\xE9tier de l'entreprise, cas comparable", "Votre contribution pr\xE9cise, ce qui vous distingue", "Lien explicite avec les enjeux de l'entreprise"][i]]), { size: S.small, firstColBold: true });
   p.questions.forEach((q, qi) => {
-    const draw = () => {
+    const draw = /* @__PURE__ */ __name(() => {
       e.h2(q.title);
       e.box("quote", `${q.kind === "implicit" ? "Sujet abord\xE9 de vous-m\xEAme" : "Recruteur"} \xB7 ${q.time}`, q.quote);
       e.label("Pourquoi cette question est pos\xE9e", 6);
@@ -1672,7 +1739,7 @@ function compose(e, p, tocPages) {
       e.table([W * 0.28, 52, W * 0.72 - 52], ["Crit\xE8re", "Note", "Justification"], rows2, { size: S.small });
       e.label("Si la question revient, comment r\xE9pondre", 12);
       e.bullets(q.if_returns.slice(0, 4));
-    };
+    }, "draw");
     const h = e.measure(draw);
     const remaining = BOTTOM - e.y;
     if (remaining < h && e.fill >= 0.4) e.newPage();
@@ -1714,7 +1781,7 @@ function compose(e, p, tocPages) {
   e.y += 6;
   const colW = (W - 18) / 2;
   let col = 0, colTop = 0;
-  const colX = () => M + col * (colW + 18);
+  const colX = /* @__PURE__ */ __name(() => M + col * (colW + 18), "colX");
   e.op({ k: "l", x1: M + colW + 9, y1: TOP, x2: M + colW + 9, y2: BOTTOM, color: C.rule, lw: 0.5 });
   const blocks = p.annex.map((a) => {
     const who = a.who === "Candidat" ? "Candidat" : "Recruteur";
@@ -1756,6 +1823,7 @@ function compose(e, p, tocPages) {
   }
   return e.tocs;
 }
+__name(compose, "compose");
 var SIG = { title: "AI Coach Entretien Cadre", subtitle: "Entra\xEEnement d'entretien pour cadres" };
 function fixFills(e, minFill = 0.65, maxShift = 6) {
   const H = BOTTOM - TOP;
@@ -1769,7 +1837,7 @@ function fixFills(e, minFill = 0.65, maxShift = 6) {
     if (f >= minFill || used <= 0) return;
     const delta = Math.min((minFill - f) * H, shift0 * Math.max(1, used / (S.body * 1.42)));
     for (const op of pg.ops) {
-      const shift = (y) => delta * Math.max(0, Math.min(1, (y - TOP) / used));
+      const shift = /* @__PURE__ */ __name((y) => delta * Math.max(0, Math.min(1, (y - TOP) / used)), "shift");
       if (op.k === "t") op.y += shift(op.y);
       else if (op.k === "r") op.y += shift(op.y);
       else {
@@ -1783,6 +1851,7 @@ function fixFills(e, minFill = 0.65, maxShift = 6) {
   });
   return fixed;
 }
+__name(fixFills, "fixFills");
 function checkPdf(e, sizes, fonts) {
   const fills = e.fills();
   const skip = /* @__PURE__ */ new Set([0, fills.length - 1, ...e.annexPages]);
@@ -1797,6 +1866,7 @@ function checkPdf(e, sizes, fonts) {
     fills: fills.map((f) => Math.round(f * 100))
   };
 }
+__name(checkPdf, "checkPdf");
 
 // src/reportpdf.ts
 var FONT_BASE = "https://ceofounder.github.io/liveavatar-office/fr/fonts/";
@@ -1804,7 +1874,7 @@ var fontCache = null;
 async function getFonts(env) {
   if (fontCache) return fontCache;
   const base = env.FR_FONT_BASE || FONT_BASE;
-  const get = async (f) => {
+  const get = /* @__PURE__ */ __name(async (f) => {
     const c = caches.default;
     const key = new Request(base + f);
     const hit = await c.match(key);
@@ -1815,11 +1885,12 @@ async function getFonts(env) {
     if (b.length < 1e5 || b[0] !== 0 || b[1] !== 1) throw new Error("font " + f + " invalide");
     await c.put(key, new Response(b, { headers: { "Cache-Control": "public, max-age=604800" } }));
     return b;
-  };
+  }, "get");
   const [regular, bold] = await Promise.all([get("LiberationSans-Regular.ttf"), get("LiberationSans-Bold.ttf")]);
   fontCache = { regular, bold };
   return fontCache;
 }
+__name(getFonts, "getFonts");
 async function pdfFromPlan(env, plan, title) {
   const fonts = await getFonts(env);
   const dry = new Eng(fonts.regular, fonts.bold);
@@ -1832,11 +1903,13 @@ async function pdfFromPlan(env, plan, title) {
   const r = await renderPdf(eng, fonts, { title: "Rapport d'entretien " + (plan?.meta?.company || ""), author: "AI Coach Entretien Cadre", subject: title });
   return { bytes: r.bytes, pages: eng.pages.length, checks: checkPdf(eng, r.sizes, r.fonts), fonts: r.fonts, sizes: r.sizes };
 }
+__name(pdfFromPlan, "pdfFromPlan");
 async function buildReportPdf(env, ctx) {
   const plan = await generatePlan(env, ctx);
   const out = await pdfFromPlan(env, plan, plan.meta.role);
   return { ...out, plan };
 }
+__name(buildReportPdf, "buildReportPdf");
 async function storePdf(env, token, out, ttlMs2) {
   const now = Date.now();
   try {
@@ -1847,12 +1920,13 @@ async function storePdf(env, token, out, ttlMs2) {
   const info = JSON.stringify({ pages: out.pages, minFillOk: out.checks.minFillOk, sizes: out.checks.sizes, fonts: out.checks.fonts, shortPages: out.checks.shortPages }).slice(0, 1e3);
   await env.DB.prepare("INSERT OR REPLACE INTO report_pdfs (token, bytes, pages, info, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, out.bytes, out.pages, info, now, now + ttlMs2).run();
 }
+__name(storePdf, "storePdf");
 
 // src/report.ts
 var DETAIL_URL = "https://ceofounder.github.io/liveavatar-office/fr/detail.html";
 var DETAIL_PRICE = "83,30 \u20AC";
 var DETAIL_PAGES = "20";
-var ttlMs = (env) => Math.max(1e-3, Number(env.FR_DETAIL_TTL_HOURS ?? 24) || 24) * 3600 * 1e3;
+var ttlMs = /* @__PURE__ */ __name((env) => Math.max(1e-3, Number(env.FR_DETAIL_TTL_HOURS ?? 24) || 24) * 3600 * 1e3, "ttlMs");
 var SYSTEM = "Vous \xEAtes un coach de recrutement pour cadres, form\xE9 sur 30 ans de direction en finance. R\xE9digez en fran\xE7ais, vouvoiement (m\xEAme si l'entretien s'est d\xE9roul\xE9 dans une autre langue), le compte rendu gratuit de cette pratique d'entretien d'embauche : bienveillant, direct et concret. N'\xE9voquez jamais l'\xE2ge, le sexe, la famille, l'origine, la sant\xE9, la religion ou toute donn\xE9e discriminante. Ce n'est pas une d\xE9cision de recrutement. Appuyez-vous sur les questions du recruteur ET les r\xE9ponses du candidat (lignes \xAB Recruteur : \xBB et \xAB Candidat : \xBB). Format Markdown, 140 mots maximum, aucun titre principal : 1) une phrase d'ensemble ; 2) la ligne \xAB **Vos 5 points prioritaires \xE0 travailler** \xBB suivie d'EXACTEMENT cinq lignes commen\xE7ant par \xAB - \xBB, une seule action concr\xE8te par ligne, chacune citant entre guillemets un court extrait d'une vraie r\xE9ponse du candidat (si la transcription est courte, compl\xE9tez avec les r\xE9flexes attendus au niveau vis\xE9) ; 3) une courte phrase finale d'encouragement, concr\xE8te et li\xE9e au point le plus important de l'entretien (jamais de formule g\xE9n\xE9rale comme \xAB Il est important de continuer \xE0 travailler sur ces points \xBB ni \xAB pour atteindre vos objectifs professionnels \xBB). Pas de notes, pas de tableau, pas d'autres sections.";
 var SYSTEM_DETAIL = "Vous \xEAtes un coach de recrutement pour cadres, form\xE9 sur 30 ans de direction en finance. R\xE9digez en fran\xE7ais, vouvoiement (m\xEAme si l'entretien s'est d\xE9roul\xE9 dans une autre langue), le rapport d\xE9taill\xE9 payant de cette pratique d'entretien d'embauche : bienveillant, direct, pr\xE9cis, 350 mots maximum. N'\xE9voquez jamais l'\xE2ge, le sexe, la famille, l'origine, la sant\xE9, la religion ou toute donn\xE9e discriminante. Ce n'est pas une d\xE9cision de recrutement. Appuyez-vous sur les questions du recruteur ET les r\xE9ponses du candidat. Dans les versions propos\xE9es et les notes, n'invente aucun chiffre ni fait : reprends uniquement ceux dits par le candidat, sinon \xE9cris \xAB [montant ou % \xE0 pr\xE9ciser] \xBB. Format Markdown strict, aucun titre principal, dans cet ordre : 1) une phrase d'ensemble ; 2) un tableau Markdown \xE0 deux colonnes \xAB Axe | Note /5 \xBB avec EXACTEMENT ces cinq lignes : Clart\xE9 et concision, R\xE9alisations chiffr\xE9es, Pertinence m\xE9tier et financi\xE8re, Posture et communication, Motivation et projet professionnel ; 3) la ligne \xAB **Vos points forts** \xBB suivie de trois lignes commen\xE7ant par \xAB - \xBB ; 4) la ligne \xAB **Vos axes d'am\xE9lioration** \xBB suivie de trois points num\xE9rot\xE9s \xAB 1. \xBB, \xAB 2. \xBB, \xAB 3. \xBB, chacun expliquant en une phrase puis proposant une r\xE9\xE9criture sur la forme \xAB Version propos\xE9e : \xAB \u2026 \xBB \xBB d'une vraie r\xE9ponse du candidat ; 5) la ligne \xAB **La question \xE0 retravailler** \xBB suivie d'une phrase et d'un exemple de bonne r\xE9ponse ; 6) une phrase finale d'encouragement. Pas d'autres sections.";
 function bilanMessages(wizard = {}, transcriptText2, info = "") {
@@ -1879,6 +1953,7 @@ ${transcriptText2.slice(0, 14e3)}`
     }
   ];
 }
+__name(bilanMessages, "bilanMessages");
 function priorityCount(md) {
   const lines = String(md || "").split(/\r?\n/);
   const i = lines.findIndex((l) => /5 points prioritaires/i.test(l));
@@ -1890,6 +1965,7 @@ function priorityCount(md) {
   }
   return n;
 }
+__name(priorityCount, "priorityCount");
 async function transcriptText(env, ids) {
   const parts = [];
   for (const id of ids.slice(0, 4)) {
@@ -1904,6 +1980,7 @@ async function transcriptText(env, ids) {
   }
   return parts.join("\n");
 }
+__name(transcriptText, "transcriptText");
 async function writeReport(env, messages) {
   if (env.REPORT_API_URL) {
     const r = await fetch(env.REPORT_API_URL.replace(/\/+$/, "") + "/chat/completions", {
@@ -1920,6 +1997,7 @@ async function writeReport(env, messages) {
   const out = await env.AI.run(model, { messages, max_tokens: 900, temperature: 0.4 });
   return String(out?.response ?? out?.choices?.[0]?.message?.content ?? "").trim();
 }
+__name(writeReport, "writeReport");
 async function shortReport(env, messages) {
   const first = await writeReport(env, messages);
   if (priorityCount(first) === 5) return first;
@@ -1930,8 +2008,9 @@ async function shortReport(env, messages) {
   ]).catch(() => "");
   return priorityCount(retry) === 5 || retry && Math.abs(priorityCount(retry) - 5) < Math.abs(priorityCount(first) - 5) ? retry : first;
 }
+__name(shortReport, "shortReport");
 async function detailedReport(env, messages) {
-  const ok = (md) => md.length > 400 && (md.match(/^\|/gm) || []).length >= 3 && /points forts/i.test(md);
+  const ok = /* @__PURE__ */ __name((md) => md.length > 400 && (md.match(/^\|/gm) || []).length >= 3 && /points forts/i.test(md), "ok");
   const detail = messages.map((m, i) => i === 0 ? { role: m.role, content: SYSTEM_DETAIL } : m);
   const first = await writeReport(env, detail);
   if (ok(first)) return first;
@@ -1942,13 +2021,14 @@ async function detailedReport(env, messages) {
   ]).catch(() => "");
   return ok(retry) || retry && !ok(first) && retry.length > first.length ? retry : first;
 }
+__name(detailedReport, "detailedReport");
 var MONTHS = ["janvier", "f\xE9vrier", "mars", "avril", "mai", "juin", "juillet", "ao\xFBt", "septembre", "octobre", "novembre", "d\xE9cembre"];
 var DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 function interviewMeta(meta, wizard, token) {
   const started = Number(meta?.started_at) || Date.now();
   const sec = Number(meta?.seconds) || 0;
   const d = new Date(started);
-  const hh = (n) => String(n).padStart(2, "0");
+  const hh = /* @__PURE__ */ __name((n) => String(n).padStart(2, "0"), "hh");
   const date = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh(d.getUTCHours())}:${hh(d.getUTCMinutes())} UTC`;
   const duration = sec >= 60 ? `${Math.max(1, Math.round(sec / 60))} minutes` : sec ? `${sec} secondes` : "entretien court";
   const exp = new Date(Date.now() + 24 * 36e5);
@@ -1956,6 +2036,7 @@ function interviewMeta(meta, wizard, token) {
   const language = /^(en|es|de|it|pt)/i.test(String(wizard?.language || wizard?.lang || "fr")) ? "Fran\xE7ais (rapport)" : "Fran\xE7ais";
   return { date, duration, language, reference };
 }
+__name(interviewMeta, "interviewMeta");
 async function handleDetailPdf(req, env) {
   const url = new URL(req.url);
   const t = url.searchParams.get("t") || "";
@@ -1964,12 +2045,25 @@ async function handleDetailPdf(req, env) {
   const admin = await isAdmin(env, url, req);
   const row = await env.DB.prepare("SELECT p.paid AS paid, d.name AS name FROM detailed_reports p WHERE p.token = ?").bind(t).first().catch(() => null);
   if (!admin && !row?.paid) return json({ code: 402, message: "Le PDF est disponible apr\xE8s l'achat du rapport d\xE9taill\xE9." }, 402);
-  const pdf = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
-  if (!pdf?.bytes) return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conserv\xE9 24 heures)." }, 410);
+  let pdf = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+  if (!pdf?.bytes) {
+    try {
+      await renderFromPlan(env, t);
+    } catch (e) {
+      console.error("[frPdf] on-demand", e.message);
+    }
+    pdf = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+  }
+  if (!pdf?.bytes) {
+    const pending = await env.DB.prepare("SELECT 1 FROM report_plans WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+    if (pending) return new Response(JSON.stringify({ code: 202, message: "Le rapport d\xE9taill\xE9 est en cours de pr\xE9paration, r\xE9essayez dans une minute." }), { status: 202, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60", "X-Robots-Tag": "noindex" } });
+    return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conserv\xE9 24 heures)." }, 410);
+  }
   const bytes = pdf.bytes instanceof ArrayBuffer ? pdf.bytes : pdf.bytes.buffer.slice(pdf.bytes.byteOffset, pdf.bytes.byteOffset + pdf.bytes.byteLength);
   const safe = String(row?.name || "candidat").normalize("NFD").replace(/[^A-Za-z0-9]/g, "") || "candidat";
   return new Response(bytes, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Rapport_Entretien_${safe}.pdf"`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
+__name(handleDetailPdf, "handleDetailPdf");
 async function adminReportPreview(req, env) {
   const b = await req.json().catch(() => ({}));
   const exchange = String(b.exchange || "").slice(0, 16e3);
@@ -1988,37 +2082,44 @@ async function adminReportPreview(req, env) {
     return json({ code: 502, ms: Date.now() - t0, message: String(e.message).slice(0, 300) }, 502);
   }
 }
+__name(adminReportPreview, "adminReportPreview");
 function detailLink(env, token) {
   const base = env.FR_DETAIL_URL || DETAIL_URL;
   return base + (base.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(token);
 }
+__name(detailLink, "detailLink");
 async function purgeDetails(env) {
   try {
     await env.DB.prepare("DELETE FROM detailed_reports WHERE expires_at < ?").bind(Date.now()).run();
+    await env.DB.prepare("DELETE FROM report_plans WHERE expires_at < ?").bind(Date.now()).run().catch(() => null);
   } catch (e) {
     console.error("[frDetail] purge", e.message);
   }
 }
+__name(purgeDetails, "purgeDetails");
 async function storeDetail(env, token, emailId, name, md) {
   await purgeDetails(env);
   const now = Date.now();
   await env.DB.prepare("INSERT INTO detailed_reports (token, email_id, name, markdown, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, emailId, name, md, now, now + ttlMs(env)).run();
 }
+__name(storeDetail, "storeDetail");
 var DEFAULT_SIGNATURE = { title: "AI Coach Entretien Cadre", subtitle: "Entra\xEEnement d'entretien pour cadres" };
 function signature(env) {
-  const pick = (v, d) => v === void 0 || v === null ? d : clean(v, 80);
+  const pick = /* @__PURE__ */ __name((v, d) => v === void 0 || v === null ? d : clean(v, 80), "pick");
   return { title: pick(env?.REPORT_SIGNATURE_TITLE, DEFAULT_SIGNATURE.title), subtitle: pick(env?.REPORT_SIGNATURE_SUBTITLE, DEFAULT_SIGNATURE.subtitle) };
 }
+__name(signature, "signature");
 function signatureHtml(sig) {
   const t = escapeHtml(sig.title);
   const s = escapeHtml(sig.subtitle);
   return `<hr style="border:0;border-top:1px solid #e2d6b8;margin:28px 0 14px"><div style="color:#222;font-size:15px;line-height:1.45">${t ? `<div style="font-weight:bold">${t}</div>` : ""}${s ? `<div style="color:#555">${s}</div>` : ""}</div>`;
 }
+__name(signatureHtml, "signatureHtml");
 function bilanHtml(name, md, detailUrl, sig = DEFAULT_SIGNATURE) {
   const rows = [];
   let h = escapeHtml(md);
   h = h.replace(/^\|(.+)\|\s*\n\|[-|: ]+\|\s*\n((?:\|.*\|\s*\n?)+)/gm, (_m, head, b) => {
-    const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => `<td style="padding:6px 10px;border:1px solid #e2d6b8">${c.trim()}</td>`).join("");
+    const cells = /* @__PURE__ */ __name((l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => `<td style="padding:6px 10px;border:1px solid #e2d6b8">${c.trim()}</td>`).join(""), "cells");
     rows.push(`<table style="border-collapse:collapse;margin:8px 0"><tr style="background:#f2b544;color:#1a1a1a">${cells(head)}</tr>${b.trim().split("\n").map((r) => `<tr>${cells(r)}</tr>`).join("")}</table>`);
     return `\0${rows.length - 1}\0`;
   });
@@ -2031,6 +2132,7 @@ function bilanHtml(name, md, detailUrl, sig = DEFAULT_SIGNATURE) {
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
 ${signatureHtml(sig)}</body></html>`;
 }
+__name(bilanHtml, "bilanHtml");
 async function handleDetail(req, env) {
   if (req.method !== "GET") return json({ code: 405, message: "M\xE9thode non autoris\xE9e." }, 405);
   const t = new URL(req.url).searchParams.get("t") || "";
@@ -2052,6 +2154,7 @@ async function handleDetail(req, env) {
   if (!teaser) teaser = `Rapport d\xE9taill\xE9 de cet entretien${row.name ? " de " + row.name : ""} r\xE9dig\xE9 \xE0 la fin de l'entretien : notes par axe, points forts, axes d'am\xE9lioration et question \xE0 retravailler.`;
   return json({ ...base, teaser, axes });
 }
+__name(handleDetail, "handleDetail");
 async function adminDetail(env, url) {
   const t = url.searchParams.get("t") || "", id = url.searchParams.get("id") || "";
   if (t && !/^[a-f0-9]{32}$/.test(t)) return json({ code: 400, message: "Jeton invalide." }, 400);
@@ -2061,18 +2164,21 @@ async function adminDetail(env, url) {
   if (!row) return json({ code: 100, exists: false });
   return json({ code: 100, exists: true, token: row.token, email_id: row.email_id, created_at: row.created_at, expires_at: row.expires_at, paid: !!row.paid, chars: String(row.markdown || "").length, ...t ? { name: row.name, markdown: row.markdown } : {} });
 }
+__name(adminDetail, "adminDetail");
 async function emailStatus(env, id) {
   if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ code: 400, message: "Identifiant invalide." }, 400);
   const wh = await lastWebhookEvent(env, id);
   if (!env.RESEND_API_KEY) return json({ code: 100, id, last_event: wh.last_event, events: wh.events, source: "webhook" });
   return statusFromResend(env, id, wh);
 }
+__name(emailStatus, "emailStatus");
 async function statusFromResend(env, id, wh) {
   const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` } });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) return json({ code: wh.last_event ? 100 : 502, id, to: null, last_event: wh.last_event, events: wh.events, source: "webhook", message: wh.last_event ? null : String(d?.message || "Resend indisponible").slice(0, 200) });
   return json({ code: 100, id: d.id, to: d.to, last_event: d.last_event, events: wh.events, created_at: d.created_at, source: "resend" });
 }
+__name(statusFromResend, "statusFromResend");
 async function resendAdmin(env, url, req) {
   if (!env.RESEND_API_KEY) return json({ code: 400, message: "RESEND_API_KEY absent." }, 400);
   const base = env.RESEND_API_URL || "https://api.resend.com";
@@ -2094,7 +2200,8 @@ async function resendAdmin(env, url, req) {
   const d = await r.json().catch(() => ({}));
   return json({ code: r.ok ? 100 : 502, status: r.status, data: d }, r.ok ? 200 : 502);
 }
-async function handleReport(req, env) {
+__name(resendAdmin, "resendAdmin");
+async function handleReport(req, env, ctx) {
   const b = await body(req);
   const t = await readReportToken(env, String(b.report_token || ""));
   if (!t || !Array.isArray(t.s)) return json({ code: 403, message: "Lien de compte rendu invalide ou expir\xE9." }, 403);
@@ -2128,7 +2235,7 @@ async function handleReport(req, env) {
       return json({ code: 100, sent: false, markdown: md, email_error: why || "refus\xE9" });
     }
     const emailId = String(body2?.id || "");
-    let stored = false, pdf = null;
+    let stored = false;
     if (token) {
       try {
         await storeDetail(env, token, emailId, name === "vous" ? "" : name, detail);
@@ -2136,23 +2243,43 @@ async function handleReport(req, env) {
       } catch (e) {
         console.error("[frReport] storeDetail", e.message);
       }
-      if (stored) {
-        try {
-          const out = await buildReportPdf(env, { wizard: b.wizard || {}, transcript: full, info: await companyInfo(b.wizard?.company_url), meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } });
-          await storePdf(env, token, out, ttlMs(env));
-          pdf = { pages: out.pages, checks: out.checks };
-          console.log("[frReport] pdf", JSON.stringify(pdf).slice(0, 300));
-        } catch (e) {
-          console.error("[frReport] pdf", e.message);
-        }
-      }
     }
-    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env), pdf: pdf || void 0 } : {} });
+    if (token && stored) {
+      const job = /* @__PURE__ */ __name(() => buildPdfBg(env, token, { wizard: b.wizard || {}, transcript: full, meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } }).catch((e) => console.error("[frReport] pdf", e.message)), "job");
+      if (ctx?.waitUntil) ctx.waitUntil(job());
+      else void job();
+    }
+    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env), pdf: { status: "pending" } } : {} });
   } catch (e) {
     console.error("[frReport] failed", e.message);
     return json({ code: 502, message: "Le compte rendu n'a pas pu \xEAtre envoy\xE9. R\xE9essayez.", ...env.FR_DEBUG ? { debug: String(e.message).slice(0, 300) } : {} }, 502);
   }
 }
+__name(handleReport, "handleReport");
+async function buildPdfBg(env, token, c) {
+  const t0 = Date.now();
+  const info = await companyInfo(c.wizard?.company_url);
+  const plan = await generatePlan(env, { ...c, info });
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS report_plans (token TEXT PRIMARY KEY, plan TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO report_plans (token, plan, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(token, JSON.stringify(plan), Date.now(), Date.now() + ttlMs(env)).run();
+  } catch (e) {
+    console.error("[frPdf] plan store", e.message);
+  }
+  const out = await pdfFromPlan(env, plan, plan.meta.role);
+  await storePdf(env, token, out, ttlMs(env));
+  console.log("[frReport] pdf", token.slice(0, 6), out.pages, "pages", Date.now() - t0, "ms", JSON.stringify(out.checks).slice(0, 200));
+}
+__name(buildPdfBg, "buildPdfBg");
+async function renderFromPlan(env, token) {
+  const row = await env.DB.prepare("SELECT plan FROM report_plans WHERE token = ? AND expires_at > ?").bind(token, Date.now()).first().catch(() => null);
+  if (!row?.plan) return null;
+  const plan = JSON.parse(String(row.plan));
+  const out = await pdfFromPlan(env, plan, plan?.meta?.role || "Rapport");
+  await storePdf(env, token, out, ttlMs(env));
+  return out;
+}
+__name(renderFromPlan, "renderFromPlan");
 
 // src/bank.ts
 var FIELDS = ["holder", "bankName", "iban", "bic", "country", "currency", "vatStatus", "vatNumber", "payoutSchedule", "notes"];
@@ -2180,10 +2307,11 @@ function ibanValid(iban) {
   }
   return rem === 1;
 }
-var maskIban = (iban) => {
+__name(ibanValid, "ibanValid");
+var maskIban = /* @__PURE__ */ __name((iban) => {
   const v = iban.replace(/\s+/g, "");
   return v.length > 8 ? `${v.slice(0, 4)} \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 ${v.slice(-4)}` : v;
-};
+}, "maskIban");
 function normalise(b) {
   const upper = ["iban", "bic", "country", "currency", "vatNumber"];
   const out = {};
@@ -2196,6 +2324,7 @@ function normalise(b) {
   if (!out.currency) out.currency = "EUR";
   return out;
 }
+__name(normalise, "normalise");
 async function load(env) {
   const r = await env.DB.prepare("SELECT * FROM bank_details WHERE id = 1").first();
   if (!r) return null;
@@ -2203,6 +2332,7 @@ async function load(env) {
   for (const f of FIELDS) out[f] = r[COLUMN[f]] ?? "";
   return out;
 }
+__name(load, "load");
 async function handleBank(req, env, url) {
   if (url.pathname !== "/api/fr/admin/bank") return null;
   if (!await isAdmin(env, url, req)) return json({ code: 403, message: "R\xE9serv\xE9 \xE0 l'administrateur." }, 403);
@@ -2210,13 +2340,13 @@ async function handleBank(req, env, url) {
     try {
       const d = await load(env);
       const history = (await env.DB.prepare("SELECT id, actor, method, after_json, created_at FROM bank_history ORDER BY id DESC LIMIT 20").all()).results || [];
-      const pick = (s) => {
+      const pick = /* @__PURE__ */ __name((s) => {
         try {
           return JSON.parse(s || "{}");
         } catch {
           return {};
         }
-      };
+      }, "pick");
       return json({
         code: 100,
         method: "token",
@@ -2275,6 +2405,7 @@ async function handleBank(req, env, url) {
   }
   return null;
 }
+__name(handleBank, "handleBank");
 
 // src/adminPage.ts
 function adminPage() {
@@ -2371,8 +2502,9 @@ async function loadBank(){try{const d=await api("bank");for(const f of BF)docume
 }catch(e){show(e.message);}}
 document.getElementById("bank").addEventListener("submit",async(ev)=>{ev.preventDefault();const f=new FormData(ev.target);const b={};BF.forEach(k=>b[k]=String(f.get(k)||"").trim());try{await api("bank",b);show("Coordonn\xE9es enregistr\xE9es.",true);await loadBank();}catch(e){show(e.message);}});
 loadMinutes();setInterval(()=>{if(document.getElementById("p-minutes").classList.contains("on")&&!document.hidden)loadMinutes();},15000);
-</script></body></html>`;
+<\/script></body></html>`;
 }
+__name(adminPage, "adminPage");
 function notAdminPage() {
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Administration \xB7 AI Coach Entretien Cadre</title>
@@ -2380,6 +2512,7 @@ function notAdminPage() {
 main{max-width:520px;padding:28px}.box{background:#162033;border:1px solid #ffffff1f;border-radius:14px;padding:22px 24px}h1{font-size:20px;margin:0 0 6px}p{margin:8px 0;color:#c9d5e5}a{color:#f2b544}</style></head>
 <body><main><div class="box"><h1>Administration</h1><p>Espace r\xE9serv\xE9 \xE0 l'administrateur.</p><p>Ouvrez cette page avec votre lien administrateur priv\xE9.</p><p><a href="../fr/">Retour au site</a></p></div></main></body></html>`;
 }
+__name(notAdminPage, "notAdminPage");
 
 // src/index.ts
 var ALLOWED = [
@@ -2397,8 +2530,9 @@ function cors(origin) {
     Vary: "Origin"
   };
 }
+__name(cors, "cors");
 var index_default = {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const origin = req.headers.get("origin") || "";
     const path = url.pathname;
@@ -2406,16 +2540,16 @@ var index_default = {
     if (!path.startsWith("/api/fr/")) return json({ code: 404, message: "Introuvable." }, 404);
     if (origin && !ALLOWED.some((r) => r.test(origin))) return json({ code: 403, message: "Cette page n'est pas autoris\xE9e." }, 403);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
-    const wrap = async (r) => {
+    const wrap = /* @__PURE__ */ __name(async (r) => {
       if (!r) return json({ code: 404, message: "Introuvable." }, 404);
       if (!origin) return r;
       const h = new Headers(r.headers);
       for (const [k, v] of Object.entries(cors(origin))) h.set(k, v);
       return new Response(r.body, { status: r.status, headers: h });
-    };
+    }, "wrap");
     try {
       if (path === "/api/fr/session" && req.method === "POST") return wrap(await handleSession(req, env));
-      if (path === "/api/fr/report" && req.method === "POST") return wrap(await handleReport(req, env));
+      if (path === "/api/fr/report" && req.method === "POST") return wrap(await handleReport(req, env, ctx));
       if (path === "/api/fr/detail") return wrap(await handleDetail(req, env));
       if (path === "/api/fr/detail/pdf") return handleDetailPdf(req, env);
       if (path === "/api/fr/admin/report/preview" && req.method === "POST") {
@@ -2455,3 +2589,4 @@ var index_default = {
 export {
   index_default as default
 };
+//# sourceMappingURL=index.js.map

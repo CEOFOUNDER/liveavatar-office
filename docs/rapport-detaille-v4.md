@@ -1,6 +1,18 @@
-# Specification: detailed interview report (v4.0)
+# Specification: detailed interview report (v4.28)
 
-Status: approved by Gilles Bonelli on 2 January 2027 (reply "Update the documentation for the report specification. When done redo the test end to end change the focus to be about the practice of English."). Replaces v3.0 (`rapport-detaille-v3.md`). This specification is written in English. The report itself is written in the language the visitor chose for the interview. Revision of 2 January 2027, 17:00 UTC (Gilles: « Les deux dernière pages sont particulièrement mal présentées car la ligne verticale du milieu coupe le texte. Adopter la couleur bleu sobre uniquement pour les titres du document et de chaque page ainsi que les notes données. Les notes doivent être encadrées avec un cadre à angle droit proportionné à la largeur. »): section 5.3 (sober blue), section 6.6 (boxed scores), section 4 (annex). Bilingual mode (section 2.1, Gilles, 2 January 2027, 16:11 UTC: « il s'agissait d'un entretien ayant pour but d'évaluer le niveau d'anglais … l'entretien se déroule en français et en anglais »; 16:13 UTC: « le retour portera donc sur une évaluation du niveau »).
+Status: approved by Gilles Bonelli on 2 January 2027 (v4.0, reply "Update the documentation for the report specification. When done redo the test end to end change the focus to be about the practice of English."), completed with bilingual mode (v4.27, 2 January 2027, 16:11 UTC) and the presentation revision (v4.28, 2 January 2027, 17:00 UTC). This specification is written in English. The report is written in the language the visitor chose for the interview.
+
+## 0. What changed in v4.28
+
+Gilles, 2 January 2027, 17:00 UTC: « Les deux dernière pages sont particulièrement mal présentées car la ligne verticale du milieu coupe le texte. Adopter la couleur bleu sobre uniquement pour les titres du document et de chaque page ainsi que les notes données. Les notes doivent être encadrées avec un cadre à angle droit proportionné à la largeur. Refaire la specification et la mettre à jour puis refaire aussi le même test de bout en bout. »
+
+| Problem seen | Fix in v4.28 | Section |
+| --- | --- | --- |
+| The grey vertical rule of the annex started at the top of the page and crossed the part title; the columns sat 3 mm from it | rule removed; two columns with a 24 mm gutter; text wrapped 6 mm short of the column edge | 4, 6.7 |
+| All text in ink, scores indistinguishable | sober blue #1F4E79, and only there, for the document title, every part title and every score | 5.3 |
+| Scores were plain bold text | every score inside a square 0.8 pt blue frame, width proportional to the score text | 6.6 |
+| The check accepted ink only | the check accepts ink and sober blue; any other colour blocks the report | 9 |
+| French space missing before « : » when the model wrote none; square bullet drawn between two lines; table headers running into the next column | `frSpacing` adds it (URLs and times untouched); bullet on the first line; header cells wrap inside their column | 8 |
 
 ## 1. Purpose and fixed constraints
 
@@ -22,11 +34,13 @@ The report gives the candidate a precise, usable review of one practice intervie
 The interview language is the language chosen on page 2 (French, English, or any other language the product offers). Every word of the report follows that rule:
 
 1. The model writes every content field in the interview language, whatever the language of the transcript or of the job description.
-2. The template writes every fixed string in the interview language: part titles, table headers, labels, the reading guide, the disclaimer, the signature line, the page numbers. A dictionary holds these strings per language (French and English at first; a new language is added to the dictionary before it is offered).
+2. The template writes every fixed string in the interview language: part titles, table headers, labels, the reading guide, the disclaimer, the signature line, the page numbers. A dictionary holds these strings per language (French, English, Spanish, German, Italian).
 3. The writing rules of section 10 apply in the interview language, with the examples of that language.
 4. The automated check rejects a report whose fixed strings are not in the interview language (for example an English report containing « Pourquoi cette question est posée »).
 
 ### 2.1 Bilingual mode: interview to assess the level of English
+
+Gilles, 2 January 2027, 16:11 UTC: « il s'agissait d'un entretien ayant pour but d'évaluer le niveau d'anglais » ; « l'entretien se déroule en français et en anglais » ; 16:13 UTC: « le retour portera donc sur une évaluation du niveau ».
 
 On page 2 the visitor can choose « Entretien en français et en… » (none, English, Spanish, German, Italian). When a foreign language is chosen, the interview has one purpose: to assess the candidate's level of English. The interview runs in French and in English. The report is written entirely in French and gives a centred assessment of the English level.
 
@@ -36,86 +50,87 @@ On page 2 the visitor can choose « Entretien en français et en… » (none, En
 | Conduct | French first; in the first third the recruiter asks in French; then at least two behavioural questions in English (one-minute self-presentation, a difficult decision, the first 90 days), answered fully in English, one short comment in English, then back to French. The recruiter speaks only French or English. |
 | Content language | Every model-written field in French, whatever the language of a turn. Exact quotations of the recruiter and of the candidate stay in their original language. |
 | Summary line | The summary sentence starts with « Niveau d'anglais estimé : B2 » (A2 to C2), followed by a 20-word justification. |
-| Fixed strings | French dictionary, including the new part title « Niveau d'anglais estimé ». |
+| Fixed strings | French dictionary, including the part title « Niveau d'anglais estimé ». |
 | Free e-mail | French; starts with the line « Niveau d'anglais estimé : X ». |
 | Facts table | Language field: « Français et anglais ». |
 
-New part « Niveau d'anglais estimé » (section number 4 when present; later parts shift by one; « Profile by criterion » part becomes 8 and is still added only under 20 pages):
+Part « Niveau d'anglais estimé » (number 4 when present; later parts shift by one; « Profile by criterion » becomes 8 and is still added only under 20 pages):
 
 | Block | Content | Budget |
 | --- | --- | --- |
-| Level table | CEFR level with one-sentence estimate, and the level a recruiter would expect for the role | 40 words |
+| Level table | CEFR level with a one-sentence estimate, and the level a recruiter would expect for the role | 40 words |
 | Summary | Overall oral impression, fluency, confidence in English | 120 words |
 | Five criteria | Grammatical accuracy, vocabulary, fluency and pronunciation, ability to argue in a professional setting, comprehension of questions; each with a CEFR level and one exact candidate quote in English | 25 words per quote |
 | Three priorities | What to work on, in order | 40 words each |
 | Key phrases | Five sentences a candidate for this role should be able to say in English, French version and English version ready to say | 20 and 25 words |
 
-The evaluation rests only on the candidate's English turns, measured against an executive presenting himself or herself internationally; an average French speaker sits between B1 and B2. The question analysis, base answers, differentiating answers and advice stay in French; English quotes from the candidate may appear in the question part where they show the actual level. When more than 30 % of the plan is written in English, one translation task rewrites every non-quoted field in French before layout. The automated language check (section 9) applies to the French dictionary. Acceptance checks 1 to 7 of section 13 also apply to a bilingual report, plus: the summary and the e-mail contain the level line, the new part is present with a CEFR level A2 to C2, and the facts table says « Français et anglais ».
+The evaluation rests only on the candidate's English turns, measured against an executive presenting himself or herself internationally; an average French speaker sits between B1 and B2. The question analysis, base answers, differentiating answers and advice stay in French; English quotes from the candidate may appear in the question part where they show the actual level. When more than 30 % of the plan is written in English, one translation task rewrites every non-quoted field in French before layout.
 
-## 3. Changes from v3, and why
+## 3. Changes from v3 to v4.0, and why
 
 | Gilles' remark (2 January 2027, 15:52 UTC) | Decision in v4.0 |
 | --- | --- |
 | « trop de variétés de tailles et de types de fontes sur une même page » | exactly three text styles in the whole document: Title, Body, Body bold (section 5) |
-| « des fontes qui sont petites et grises, qui rentrent en concurrence » | no text below 11 pt; every text in ink (#111111); grey kept only for rules (section 5.3) |
+| « des fontes qui sont petites et grises, qui rentrent en concurrence » | no text below 11 pt; no grey text; grey kept only for rules (section 5.3) |
 | « pas plus de trois types de fontes, que toutes soient lisibles » | one font family (Liberation Sans), three styles, minimum 11 pt (section 5) |
-| « les cadres avec des angles ronds … comme des étiquettes » | no rounded corner anywhere; no pill or label shape; boxes are square-cornered or removed (section 6) |
+| « les cadres avec des angles ronds … comme des étiquettes » | no rounded corner anywhere; no pill or label shape; frames are square-cornered or removed (section 6) |
 | « des éléments qui ne sont pas des éléments de ponctuation, comme … des flèches » | forbidden glyph list and mechanical replacement; arrows become commas or « puis » (section 7) |
 | « des espaces qui sont aussi irréguliers » | spacing normalization of French and English punctuation, single spaces between words (section 8) |
-| « refaire toute la spécification … la langue de la spécification doit être l'anglais, mais la restitution se fera dans la langue demandée de l'entretien » | this document; section 2 |
+| « la langue de la spécification doit être l'anglais, mais la restitution se fera dans la langue demandée de l'entretien » | this document; section 2 |
 
 ## 4. Document structure and page budget
 
 | # | Part | Content | Pages (target) |
 | --- | --- | --- | --- |
-| cover | Title page | product line, title (role), company and place, candidate, facts table, disclaimer, reading guide | 1 |
-| | Summary | level, one-sentence judgement, key advice, three demands, three strengths, three priorities, five scores | 1 |
+| cover | Title page | product line, title (role) in sober blue, company and place, facts table, disclaimer, reading guide | 1 |
+| | Summary | overall score in a blue frame, level, one-sentence judgement, key advice, three demands, three strengths, three priorities, five boxed scores | 1 |
 | | Table of contents | numbered parts and every question, page numbers | 1 |
 | 1 | Role and shared data | facts table, origin of the information, company and role seen from outside, job description summary, three cross readings | 2 to 3 |
 | 2 | The company's view | what the company looks for and why the role matters, 4 to 6 indicators with the reason they are followed, 4 to 6 market issues and what they impose on the role | 2 to 3 |
-| 3 | Question-by-question analysis | how to read the scores, then for each question: heading, the question quoted with time, why it is asked, base answer, differentiating answer, the candidate's answer, reading of the answer, score table, advice if the question comes back | 10 to 12 |
-| 4 | Questions to prepare | 4 likely questions: why, base answer, differentiating answer | 2 to 3 |
+| 3 | Question-by-question analysis | how to read the scores, then for each question: heading, the question quoted with time, why it is asked, base answer, differentiating answer, the candidate's answer, reading of the answer, score grid, advice if the question comes back | 10 to 12 |
 | 3b | Level of English estimated | bilingual mode only, after the question analysis (section 2.1) | 2 to 3 |
+| 4 | Questions to prepare | 4 likely questions: why, base answer, differentiating answer | 2 to 3 |
 | 5 | Pitfalls to avoid | table: pitfall observed, what to do instead (4 to 6 rows) | 1 |
-| 6 | Conclusion | synthesis, three strengths, three actions, seven-day plan, disclaimer, signature | 1 to 2 |
+| 6 | Conclusion | synthesis, three strengths, three actions, score table, seven-day plan, disclaimer, signature | 1 to 2 |
 | 7 | Profile by criterion and training plan | added once, without any model call, only when parts 1 to 6 end under 20 pages | 0 to 1 |
-| annex | Interview transcript | recruiter and candidate turns with time, two columns separated by a 24 mm gutter, no vertical rule (the rule crossed the text), speaker and time in Body bold | 1 to 2 |
+| annex | Interview transcript | recruiter and candidate turns with time, two columns, no vertical rule | 1 to 2 |
 
 Question headings are written by the template: « Question 1 · Ouverture » for a question asked by the recruiter, « Sujet implicite · Réalisation chiffrée » for a topic opened by the candidate (« Question 1 · Opening », « Implicit topic · … » in English). The model gives a short noun phrase without number or type.
 
-## 5. Typography: three text styles
+## 5. Typography
 
-### 5.1 The three styles
+### 5.1 The three text styles
 
 | Style | Used for | Font | Size | Weight | Line height |
 | --- | --- | --- | --- | --- | --- |
-| Title | cover title, part headings, question headings, names of the main blocks on the cover | Liberation Sans | 16 pt | Bold | 1.2 × size |
+| Title | cover title, part headings, question headings, names of the main blocks on the cover, overall score of the summary | Liberation Sans | 16 pt | Bold | 1.2 × size |
 | Body | every sentence: paragraphs, tables, boxes, annex, page numbers, reading guide, disclaimer | Liberation Sans | 11 pt | Regular | 1.5 × size |
-| Body bold | labels of blocks, table header cells, first column of tables, candidate and recruiter names, scores, key advice, page number of the current part in the table of contents | Liberation Sans | 11 pt | Bold | 1.5 × size |
+| Body bold | labels of blocks, table header cells, first column of tables, candidate and recruiter names, scores, key advice, table of contents | Liberation Sans | 11 pt | Bold | 1.5 × size |
 
-That is one family, three styles, two weights, three sizes. No other size or weight is drawn anywhere in the document.
+That is one family, three styles, two weights, two sizes (16 and 11 pt). No other size or weight is drawn anywhere in the document.
 
 ### 5.2 Spacing
 
 Paragraph spacing is fixed: 6 pt before a paragraph that follows another paragraph, 10 pt between a paragraph and a table, 14 pt above a Title that follows text. The line height never changes inside a style. Leading is never stretched or reduced to fill a page.
 
-### 5.3 Colours
+### 5.3 Colours (v4.28)
 
 | Element | Colour |
 | --- | --- |
-| Document title (role on the cover) and every part title | sober blue #1F4E79 |
-| Scores (figure and frame of every score) | sober blue #1F4E79 |
+| Document title (role on the cover page) | sober blue #1F4E79 |
+| Title of each part (cover blocks excluded, except the cover title) | sober blue #1F4E79 |
+| Every score: figure and frame | sober blue #1F4E79 |
 | All other text | ink #111111 |
-| Rules (table lines, under a part heading, left rule of a quote) | rule grey #6B7280 |
+| Rules (table lines, under a part title, left rule of a quote) | rule grey #6B7280 |
 | Everything else | white |
 
-No grey text, no other colour, no filled background behind text. The automated check accepts exactly two text colours, ink and sober blue, and any other colour fails the report.
+No grey text, no other colour, no filled background behind text. The automated check accepts exactly two text colours, ink and sober blue; any other colour blocks the report. Question headings inside part 3 are sub-headings and stay in ink; the blue marks the title of each page (part) and the scores.
 
 ### 5.4 Layout
 
 A4, 20 mm margins on all four sides, text column 481.9 pt wide. Fonts are embedded; the PDF never relies on a system font.
 
-## 6. Page furniture, boxes, lists and tables
+## 6. Page furniture, boxes, lists, tables, scores and annex
 
 ### 6.1 Header and footer
 
@@ -123,31 +138,40 @@ The cover has no header or footer. Every other page carries one page number at t
 
 ### 6.2 Boxes
 
-There is one box type: the quote. It holds the question as the recruiter asked it and the candidate's answer, with a Body bold label above it (« Recruteur · 00:21 », « Candidat · 00:45 »). The quote is indented 12 pt from the text column and marked by a 2 pt ink rule on its left; no fill, no border on the other sides.
-
-All other boxes of v3 (grey information box, action box, coloured boxes) are removed. Their content becomes a normal paragraph introduced by a Body bold label, for example « Retour de pratique », « À retenir ».
+There is one box type: the quote. It holds the question as the recruiter asked it and the candidate's answer, with a Body bold label above it (« Recruteur · 00:21 », « Candidat · 00:45 »). The quote is indented 12 pt from the text column and marked by a 2 pt ink rule on its left; no fill, no border on the other sides. Other content (practice note, key advice, actions) is a normal paragraph introduced by a Body bold label.
 
 ### 6.3 Corners
 
-No shape in the document has rounded corners. No pill, no label shape, no tag, no badge. If a background or border is ever used, its corners are square.
+No shape in the document has rounded corners: not the boxes, not the tables, not the score frames. No pill, no label shape, no tag, no badge. Every frame or border has square corners.
 
 ### 6.4 Lists
 
-A list item starts with a 3 × 3 pt square in ink, aligned on the first line, 6 pt after the left edge of the column, with the text starting 16 pt from that edge and hanging-indented. No round bullets, no dashes used as bullets, no numbered lists other than the part numbers and the question numbers drawn by the template.
+A list item starts with a 3 × 3 pt square in ink, on the first line of the item, 1 mm after the left edge of the column; the first line of the text starts 13 pt from that edge and continuation lines 26 pt, so the text never wraps under the square. Numbered lists (three priorities, seven-day plan) use « 1. » in Body bold on the same grid. No round bullets, no dashes used as bullets.
 
 ### 6.5 Tables
 
-Table header row in Body bold with a 0.8 pt rule above and below; rows separated by a 0.3 pt rule; no background fill, no zebra stripes. The first column is Body bold. Column widths are fixed per table type. A table header repeats on the next page when a table breaks. Cell padding: 4 pt left and right, 5 pt top and bottom.
+Table header row in Body bold with a 0.8 pt rule above and below; rows separated by a 0.3 pt rule; no background fill, no zebra stripes. The first column is Body bold. Column widths are fixed per table type. A header cell that is longer than its column wraps inside the column, never into the next one. A table header repeats on the next page when a table breaks. Cell padding: 5 pt left and right, 4.5 pt top and bottom.
 
-### 6.6 Scores
+### 6.6 Scores (v4.28)
 
-A score is written in Body bold, sober blue, as « 3.3 / 5 » and framed by a square-cornered rectangle with a 0.8 pt sober blue outline, no radius, white inside. The frame is proportional to the score: its width is the text width plus 5.2 mm, its height one line plus 1.2 mm; the text is indented 2.6 mm inside the frame.
+A score is written in Body bold, sober blue, as « 3,3 / 5 » (French decimal comma) or « 3.3 / 5 » (English decimal point), inside a square frame with a 0.8 pt sober blue outline, no radius, white inside. The frame is proportional to the score:
 
-- Grid of a question, score table of the conclusion, criterion table of the profile and the five scores of the summary: one frame per score.
-- Mean row (« Note de la question ») and global score: framed in the same way.
-- Summary: the overall score stands alone above the level sentence in Title (16 pt) bold blue inside a frame 10 mm wider than the text and 1.55 lines high; the text column below it is shifted by the frame height.
+| Score | Frame width | Frame height | Text inset |
+| --- | --- | --- | --- |
+| Every score in a table (question grid, conclusion score table, profile table, five scores of the summary) | score text width + 5.2 mm | one line + 1.2 mm | 2.6 mm |
+| Mean row « Note de la question » and global score « Note globale » | same as above | same | same |
+| Overall score of the summary (Title 16 pt) | text width + 10 mm | 1.55 lines | 5 mm |
 
-The level text (« Niveau attendu ») stays in ink after the score.
+The overall score of the summary stands alone above the level sentence, and the text below it starts under the frame. The level text (« Niveau attendu ») stays in ink after a score.
+
+### 6.7 Annex (v4.28)
+
+The annex is the interview transcript. It starts on a new page, title « Annexe : transcription de l'entretien » in sober blue.
+
+- Two columns of equal width; the gutter between them is 24 mm. There is no vertical rule between the columns: the v4.0 rule crossed the part title and crowded the text.
+- Each turn is a block: the speaker and the time in Body bold (« Recruteur, 00:10 », « Candidat, 00:18 »), then the text in Body.
+- The text of a column is wrapped 6 mm short of the column edge, so no line can touch or cross the next column.
+- Blocks flow down the first column, then the second, then the next page. A block never splits between two pages or two columns.
 
 ## 7. Prohibited elements
 
@@ -157,8 +181,8 @@ The level text (« Niveau attendu ») stays in ink after the score.
 | Non-punctuation symbols used as signs | •, ✓, ★, ►, ⇒, ✔, ☐, › | none |
 | Emoji | any | none |
 | Em dash and en dash | « — », « – » | comma or full stop |
-| Rounded corners, pills, tags, badges | blue label « Fish » | removed (v3 already) |
-| Text under 11 pt, grey text, coloured text | grey 9 pt header, grey labels | Body or Body bold in ink |
+| Rounded corners, pills, tags, badges | blue label « Fish » | square frames only (section 6) |
+| Text under 11 pt, grey text, coloured text other than sober blue on titles and scores | grey 9 pt header, grey labels, coloured body text | Body or Body bold in ink |
 | Markdown, HTML, brackets used as markup | `**`, `##`, `<b>` | plain text |
 | Repeated spaces, space before a comma or a full stop, no space after a comma or a full stop | « chiffres , projets » | single spaces, regular punctuation (section 8) |
 
@@ -166,11 +190,13 @@ The level text (« Niveau attendu ») stays in ink after the score.
 
 Every string passes through `normalizeText()` before layout. The function is mechanical and language-aware:
 
-1. Non-breaking space before « ; », « : », « ? », « ! » and inside « « » in French; a normal space in English.
+1. French: non-breaking space before « ; », « : », « ? », « ! » and inside « « »; the space is added even when the model wrote « estimé: » without it. A colon of a URL (« https:// ») and a time (« 10:30 ») are left untouched. English: no space before « , », « . », « ; », « : ».
 2. No space before « , », « . », « ) »; exactly one space after « , », « . », « ; », « : ».
 3. Single spaces between words; no space at the start or end of a line or paragraph.
 4. Forbidden glyphs of section 7 replaced as listed.
 5. Apostrophes: one form (’ or ') per language, the same everywhere.
+
+The same French punctuation rule is applied to the free e-mail when it is written in French.
 
 The check reports any string still containing a prohibited glyph, two consecutive spaces, a space before a comma or a full stop, or a line that begins with a punctuation mark other than an opening quote. A report that fails this check is not sent; the failing fields are rewritten once by the model, then the report is regenerated.
 
@@ -184,16 +210,17 @@ Every PDF is checked before storage; the results are stored with the PDF (`repor
 | Font family | Liberation Sans only, embedded | yes |
 | Text styles | at most 3 distinct (size, weight) pairs drawn | yes |
 | Smallest text | 11 pt or more | yes |
-| Text colour | ink only | yes |
+| Text colours | ink #111111 and sober blue #1F4E79 only; any other colour fails | yes |
 | Rounded shapes | none | yes |
+| Scores | every score inside its square blue frame | yes |
 | Prohibited glyphs and spacing | section 8 clean | yes |
 | Overlaps | no two text boxes overlap | yes |
-| Overflow | no text outside the text column | yes |
+| Overflow | no text outside the text column (+1.2 mm tolerance for right-aligned page numbers) | yes |
 | Short pages | no page under 65 % (cover, table of contents, last content page and annex excepted) | yes |
-| Colours | ink and sober blue only; blue only on titles and scores | yes |
-| Annex | no vertical rule between the columns; text width = column width − 6 mm | yes |
+| Annex | no vertical rule; text width = column width − 6 mm | yes |
 | Last content page | at least 40 % | yes |
-| Language of fixed strings | all fixed strings in the interview language | yes |
+| Language of fixed strings | all fixed strings in the interview language (French in bilingual mode) | yes |
+| Bilingual mode | summary and e-mail start with « Niveau d'anglais estimé : » (A2 to C2); part « Niveau d'anglais estimé » present; facts table says « Français et anglais » | yes |
 | Table of contents | every entry and page number correct | yes |
 | Timing | content and total times logged | no |
 
@@ -236,6 +263,8 @@ Stage 1, content. The model writes structured JSON only; it never writes layout,
 | C1 to C6 | one question each, analysed on its own | 800 to 950 each | 3 000 |
 | D | 5 likely questions: why, base answer, differentiating answer | 1 600 | 3 400 |
 | E | conclusion, strengths, actions, seven-day plan, key advice | 900 | 2 600 |
+| F | level of English (bilingual mode only): CEFR level, five criteria with a quote, three priorities, five key phrases | 700 | 2 200 |
+| G | translation of a plan that came back in English (bilingual mode, more than 30 % English) | same | 12 000 |
 | repair | defective passages of an answer | same | same + 200 |
 
 Total: 8 500 to 10 000 words. At Body 11 pt, 1.5 line height, this fills 20 pages or more with the page budget of section 4.
@@ -248,26 +277,26 @@ Target: the PDF link is ready within 6 minutes after the interview ends. Content
 
 ## 13. Change control and acceptance
 
-The template lives in code, not in prompts. A change to the grid, the checks or the writing rules requires a change to this specification and a regression run on the reference plans (`backend/worker/test/fillcheck.ts`): 20 pages or more, overlaps 0, overflow 0, at most 3 text styles, smallest text 11 pt, no grey text, no rounded shape, no prohibited glyph, table of contents correct. Reports are never adjusted by hand.
+The template lives in code, not in prompts. A change to the grid, the colours, the checks or the writing rules requires a change to this specification and a regression run on the reference plans (`backend/worker/test/fillcheck.ts`): 20 pages or more, overlaps 0, overflow 0, at most 3 text styles, smallest text 11 pt, no rounded shape, no prohibited glyph, ink and sober blue only, table of contents correct. Reports are never adjusted by hand.
 
-Acceptance of v4.0 (all must hold on the new test report):
+Acceptance of v4.28 (all must hold on the new test report):
 
-1. A reader finds at most three text styles on any page, all clearly legible.
-2. No text is grey or under 11 pt.
-3. No rounded corner, pill or tag.
-4. No arrow, bullet sign, check mark or emoji in the text; lists use the square bullet of section 6.4.
-5. Spacing is regular everywhere: single spaces, French punctuation spacing in French, English punctuation spacing in English.
-6. The report is written in the interview language, fixed strings included.
-7. All blocking checks of section 9 pass on the PDF actually delivered.
+1. A reader finds at most three text styles on any page, all clearly legible, 11 pt minimum.
+2. The only colours are ink and sober blue; the blue appears only on the cover title, the part titles and the scores.
+3. Every score is inside a square blue frame proportional to the score text.
+4. No rounded corner, pill or tag.
+5. No arrow, bullet sign, check mark or emoji in the text; lists use the square bullet of section 6.4, aligned on the first line.
+6. Spacing is regular everywhere: single spaces, French punctuation spacing in French (including before « : »), English punctuation spacing in English.
+7. The annex has no vertical rule; no transcript line touches the other column or the page margin.
+8. The report is written in the interview language, fixed strings included; in bilingual mode entirely in French with the part « Niveau d'anglais estimé ».
+9. All blocking checks of section 9 pass on the PDF actually delivered.
 
-## 14. Implementation notes (2 January 2027, release v4.26)
+## 14. Implementation notes
 
-Files: `backend/worker/src/pdf/layout.ts` (template, `Eng.defects()`), `pdf/compose.ts` (document from the plan, `checkPdf`), `pdf/strings.ts` (fixed strings `R` for the report, `E` for the free e-mail, fr/en/es/de/it; `fmt1`, `langOf`, `LANG_NAME`), `langfr.ts` (`normalizeText(lang)`, `lintDeep(v, lang)`, `RULES_PROMPT(lang)`), `reportplan.ts` (language of the plan in `meta.lang`, budgets of section 11, criteria names from the dictionary), `report.ts` (e-mail in the interview language, subject « Votre compte rendu d'entretien de cadre » / "Your executive interview summary", date, duration and reference written in that language) and `reportpdf.ts` (normalisation before layout, `blocking()` checks, results stored in `report_pdfs.info`).
+Files: `backend/worker/src/pdf/layout.ts` (template, colours `C` ink/rule/blue, `Eng.defects()`, `scoreFrame()`, `scoreBadge()`), `pdf/compose.ts` (document from the plan, `checkPdf`), `pdf/strings.ts` (fixed strings `R` for the report, `E` for the free e-mail, `LR_FR` for the bilingual part, fr/en/es/de/it; `fmt1`, `langOf`, `LANG_NAME`), `langfr.ts` (`normalizeText(lang)`, exported `frSpacing`, `lintDeep(v, lang)`, `RULES_PROMPT(lang)`), `session.ts` (`FOREIGN`, `isBilingual`, `OPENINGS_BILINGUAL`, `LOCK_BI`), `reportplan.ts` (plan language in `meta.lang`, budgets of section 11, task F « Évaluation du niveau », `SCHEMA_LANG`, `normalizeLang`, `englishShare` > 0.3 triggers task G `mergeFr`, `meta.language` « Français et anglais »), `report.ts` (e-mail in the interview language, `frSpacing` on the French e-mail, `biLine` level line, subject « Votre compte rendu d'entretien de cadre » / "Your executive interview summary") and `reportpdf.ts` (normalisation before layout, `blocking()` checks, results stored in `report_pdfs.info`). Page 2 offers the bilingual choice in `fr/index.html` (`#lang`).
 
-Layout choices: each section heading flows with at least three following lines instead of forcing a page break; only the annex starts on a new page. Questions start on a new page only when their title, quotation and first paragraph do not fit. Lists keep a hanging indent. Annex speakers are recognised in the five languages. Annex: two columns with a 24 mm gutter, no vertical rule, text wrapped 6 mm short of the column edge. 2 January 2027, 17:00 UTC: sober blue #1F4E79 for the cover title, part titles and scores; every score inside a square 0.8 pt blue frame proportional to the text; overall score of the summary in a 16 pt frame.
+Layout choices: each part heading flows with at least three following lines instead of forcing a page break; only the annex starts on a new page. Questions start on a new page only when their title, quotation and first paragraph do not fit. Lists keep a hanging indent. Annex speakers are recognised in the five languages.
 
-Blocking checks of section 9 are evaluated before storage. The template checks (styles, size, ink, corners, glyphs) are deterministic; when a blocking check fails on a model-built plan, the plan is regenerated once and the version with fewer failures is kept. `report_pdfs.info.blocked` lists the failures, empty when the report passes.
+Blocking checks of section 9 are evaluated before storage. The template checks (styles, size, colours, corners, glyphs) are deterministic; when a blocking check fails on a model-built plan, the plan is regenerated once and the version with fewer failures is kept. `report_pdfs.info.blocked` lists the failures, empty when the report passes.
 
-Reference run, English interview (SaxeCap, Vice President, AI Deployment and Strategy), plan written by the model, template run on the Worker: 24 pages, 3 text styles, smallest text 11 pt, ink only, no rounded shape, 0 prohibited glyph, overlaps 0, overflow 0, no short page, last content page 67 % full, total 0.3 s for the layout.
-
-Bilingual mode (release v4.27, 2 January 2027): `session.ts` (`FOREIGN`, `isBilingual`, `OPENINGS_BILINGUAL`, language lock `LOCK_BI` per language), `reportplan.ts` (task F « Évaluation du niveau », `SCHEMA_LANG`, `normalizeLang`, `englishShare` > 0.3 triggers task G translation `mergeFr`, `meta.language` « Français et anglais »), `report.ts` (`biLine` in the free e-mail, PDF language « fr »), `pdf/compose.ts` (part `lr`, `secNum`, page-break keep rules) and `pdf/strings.ts` (`LR_FR`). Page 2 offers the choice in `fr/index.html` (`#lang`). Typography fixes found on the first bilingual report: `frSpacing` inserts the French space before « : » and « ; » even when the model wrote none (URLs untouched, times such as 10:30 untouched), the square bullet sits on the first line of the item, and table header cells wrap inside their column. Reference plan: `plan/v5_body_bi.json` (simulated French-speaking candidate with a good but imperfect English level).
+Reference runs on the production Worker (2 January 2027): bilingual report on the SaxeCap plan (`plan_bi_v4.json`, simulated French-speaking candidate with a good but imperfect English level): 25 pages, 3 text styles, 11 pt, ink and sober blue, frames on every score, no vertical rule in the annex, 0 prohibited glyph, overlaps 0, overflow 0, `blocked` empty, layout 0.32 s. French reference plan (`plan_v5_new.json`): 23 pages. English reference plan (`plan_en_v4.json`): 24 pages. Both pass every blocking check.

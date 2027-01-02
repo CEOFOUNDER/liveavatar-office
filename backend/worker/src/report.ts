@@ -1,3 +1,4 @@
+import { frSpacing } from "./langfr";
 /**
  * E-mail compte rendu: reads the LiveAvatar transcripts, writes the free top-5 report and the detailed report
  * (F13) with Cloudflare Workers AI and sends the free report with Resend. Only the detailed report is stored,
@@ -371,7 +372,8 @@ export async function handleReport(req: Request, env: Env, ctx?: ExecutionContex
     if (full.replace(/\s/g, "").length < 40) return json({ code: 409, message: "L'entretien était trop court pour rédiger un compte rendu." }, 409);
     const bi = isBilingual(b.wizard || {});
     const lang: Lang = bi ? "fr" : langOf(interviewLang(b.wizard || {}));
-    const md = await shortReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url), lang), lang);
+    const mdRaw = await shortReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url), lang), lang);
+  const md = lang === "fr" ? frSpacing(mdRaw) : mdRaw;
     if (!md) return json({ code: 502, message: "Le compte rendu n'a pas pu être rédigé. Réessayez." }, 502);
     const name = clean(b.wizard?.first_name, 40) || (lang === "fr" ? "vous" : "you");
     if (!env.RESEND_API_KEY || !t.e) return json({ code: 100, sent: false, markdown: md });

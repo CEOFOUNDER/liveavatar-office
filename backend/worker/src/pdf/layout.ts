@@ -149,7 +149,7 @@ export class Eng {
       const lines = this.wrapHang(it, S.body, w, w - 13);
       if (this.y + lines.length * S.body * LH > BOTTOM + 0.01) this.newPage();
       this.y += S.body * LH * 0.78;
-      this.op({ k: "r", x: M + 1, y: this.y + S.body * 0.28, w: 3.2, h: 3.2, fill: C.ink }); // square bullet, no radius
+      this.op({ k: "r", x: M + 1, y: this.y - S.body * 0.27, w: 3.2, h: 3.2, fill: C.ink }); // square bullet, no radius
       lines.forEach((l, i) => { if (i) this.y += S.body * LH; this.line(l, i ? x + 13 : x, this.y, S.body); });
       this.y += S.body * LH * 0.22 + 2;
     }
@@ -213,7 +213,7 @@ export class Eng {
       if (!header.length) return;
       this.op({ k: "l", x1: M, y1: this.y, x2: M + W, y2: this.y, color: C.rule, lw: 0.8 });
       let x = M;
-      header.forEach((h, i) => { this.op({ k: "t", x: x + padX, y: this.y + padY + size * 0.95, size, bold: true, color: C.ink, text: h }); x += cols[i]; });
+      header.forEach((h, i) => { this.wrap(`**${h}**`, size, cols[i] - padX * 2).forEach((l, li) => this.line(l.map((q) => ({ ...q, bold: true })), x + padX, this.y + padY + size * 0.95 + li * lh, size)); x += cols[i]; });
       this.y += hh;
       this.op({ k: "l", x1: M, y1: this.y, x2: M + W, y2: this.y, color: C.rule, lw: 0.8 });
     };

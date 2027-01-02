@@ -44,7 +44,7 @@ const RULES: Record<"fr" | "other", Rules> = {
 
 const NBSP = "\u00A0";
 /** French punctuation spacing (narrow no-break space before ; : ? ! and inside guillemets). */
-const frSpacing = (s: string) => s.replace(/\s+([;:?!])/g, NBSP + "$1").replace(/«\s*/g, "«" + NBSP).replace(/\s*»/g, NBSP + "»");
+export const frSpacing = (s: string) => s.replace(/(\p{L}) *(?!:\/)([:;])/gu, "$1" + NBSP + "$2").replace(/([^\s]) *([?!])/g, "$1" + NBSP + "$2").replace(/«\s*/g, "«" + NBSP).replace(/\s*»/g, NBSP + "»");
 
 /** Mechanical typography (spec v4.0 §6), language-aware. */
 export function normalizeText(t: string, lang: Lang = "fr"): string {

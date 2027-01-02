@@ -1,6 +1,6 @@
 # Specification: detailed interview report (v4.0)
 
-Status: approved by Gilles Bonelli on 2 January 2027 (reply "Update the documentation for the report specification. When done redo the test end to end change the focus to be about the practice of English."). Replaces v3.0 (`rapport-detaille-v3.md`). This specification is written in English. The report itself is written in the language the visitor chose for the interview.
+Status: approved by Gilles Bonelli on 2 January 2027 (reply "Update the documentation for the report specification. When done redo the test end to end change the focus to be about the practice of English."). Replaces v3.0 (`rapport-detaille-v3.md`). This specification is written in English. The report itself is written in the language the visitor chose for the interview. Bilingual mode (section 2.1, Gilles, 2 January 2027, 16:11 UTC: « il s'agissait d'un entretien ayant pour but d'évaluer le niveau d'anglais … l'entretien se déroule en français et en anglais »; 16:13 UTC: « le retour portera donc sur une évaluation du niveau »).
 
 ## 1. Purpose and fixed constraints
 
@@ -26,6 +26,32 @@ The interview language is the language chosen on page 2 (French, English, or any
 3. The writing rules of section 10 apply in the interview language, with the examples of that language.
 4. The automated check rejects a report whose fixed strings are not in the interview language (for example an English report containing « Pourquoi cette question est posée »).
 
+### 2.1 Bilingual mode: interview to assess the level of English
+
+On page 2 the visitor can choose « Entretien en français et en… » (none, English, Spanish, German, Italian). When a foreign language is chosen, the interview has one purpose: to assess the candidate's level of English. The interview runs in French and in English. The report is written entirely in French and gives a centred assessment of the English level.
+
+| Element | Rule |
+| --- | --- |
+| Opening | In French, states the purpose: « Aujourd'hui, l'entretien se déroule en français et en anglais, pour évaluer votre niveau d'anglais. » |
+| Conduct | French first; in the first third the recruiter asks in French; then at least two behavioural questions in English (one-minute self-presentation, a difficult decision, the first 90 days), answered fully in English, one short comment in English, then back to French. The recruiter speaks only French or English. |
+| Content language | Every model-written field in French, whatever the language of a turn. Exact quotations of the recruiter and of the candidate stay in their original language. |
+| Summary line | The summary sentence starts with « Niveau d'anglais estimé : B2 » (A2 to C2), followed by a 20-word justification. |
+| Fixed strings | French dictionary, including the new part title « Niveau d'anglais estimé ». |
+| Free e-mail | French; starts with the line « Niveau d'anglais estimé : X ». |
+| Facts table | Language field: « Français et anglais ». |
+
+New part « Niveau d'anglais estimé » (section number 4 when present; later parts shift by one; « Profile by criterion » part becomes 8 and is still added only under 20 pages):
+
+| Block | Content | Budget |
+| --- | --- | --- |
+| Level table | CEFR level with one-sentence estimate, and the level a recruiter would expect for the role | 40 words |
+| Summary | Overall oral impression, fluency, confidence in English | 120 words |
+| Five criteria | Grammatical accuracy, vocabulary, fluency and pronunciation, ability to argue in a professional setting, comprehension of questions; each with a CEFR level and one exact candidate quote in English | 25 words per quote |
+| Three priorities | What to work on, in order | 40 words each |
+| Key phrases | Five sentences a candidate for this role should be able to say in English, French version and English version ready to say | 20 and 25 words |
+
+The evaluation rests only on the candidate's English turns, measured against an executive presenting himself or herself internationally; an average French speaker sits between B1 and B2. The question analysis, base answers, differentiating answers and advice stay in French; English quotes from the candidate may appear in the question part where they show the actual level. When more than 30 % of the plan is written in English, one translation task rewrites every non-quoted field in French before layout. The automated language check (section 9) applies to the French dictionary. Acceptance checks 1 to 7 of section 13 also apply to a bilingual report, plus: the summary and the e-mail contain the level line, the new part is present with a CEFR level A2 to C2, and the facts table says « Français et anglais ».
+
 ## 3. Changes from v3, and why
 
 | Gilles' remark (2 January 2027, 15:52 UTC) | Decision in v4.0 |
@@ -49,6 +75,7 @@ The interview language is the language chosen on page 2 (French, English, or any
 | 2 | The company's view | what the company looks for and why the role matters, 4 to 6 indicators with the reason they are followed, 4 to 6 market issues and what they impose on the role | 2 to 3 |
 | 3 | Question-by-question analysis | how to read the scores, then for each question: heading, the question quoted with time, why it is asked, base answer, differentiating answer, the candidate's answer, reading of the answer, score table, advice if the question comes back | 10 to 12 |
 | 4 | Questions to prepare | 4 likely questions: why, base answer, differentiating answer | 2 to 3 |
+| 3b | Level of English estimated | bilingual mode only, after the question analysis (section 2.1) | 2 to 3 |
 | 5 | Pitfalls to avoid | table: pitfall observed, what to do instead (4 to 6 rows) | 1 |
 | 6 | Conclusion | synthesis, three strengths, three actions, seven-day plan, disclaimer, signature | 1 to 2 |
 | 7 | Profile by criterion and training plan | added once, without any model call, only when parts 1 to 6 end under 20 pages | 0 to 1 |
@@ -233,3 +260,4 @@ Blocking checks of section 9 are evaluated before storage. The template checks (
 
 Reference run, English interview (SaxeCap, Vice President, AI Deployment and Strategy), plan written by the model, template run on the Worker: 24 pages, 3 text styles, smallest text 11 pt, ink only, no rounded shape, 0 prohibited glyph, overlaps 0, overflow 0, no short page, last content page 67 % full, total 0.3 s for the layout.
 
+Bilingual mode (release v4.27, 2 January 2027): `session.ts` (`FOREIGN`, `isBilingual`, `OPENINGS_BILINGUAL`, language lock `LOCK_BI` per language), `reportplan.ts` (task F « Évaluation du niveau », `SCHEMA_LANG`, `normalizeLang`, `englishShare` > 0.3 triggers task G translation `mergeFr`, `meta.language` « Français et anglais »), `report.ts` (`biLine` in the free e-mail, PDF language « fr »), `pdf/compose.ts` (part `lr`, `secNum`, page-break keep rules) and `pdf/strings.ts` (`LR_FR`). Page 2 offers the choice in `fr/index.html` (`#lang`). Typography fixes found on the first bilingual report: `frSpacing` inserts the French space before « : » and « ; » even when the model wrote none (URLs untouched, times such as 10:30 untouched), the square bullet sits on the first line of the item, and table header cells wrap inside their column. Reference plan: `plan/v5_body_bi.json` (simulated French-speaking candidate with a good but imperfect English level).

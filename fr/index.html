@@ -420,8 +420,9 @@ async function fetchAllowance() {
 function startClock() {
   clearInterval(clockTimer);
   // One time origin for the countdown and the minutes debited: the LiveAvatar session start.
+  // The countdown follows the granted session (LiveAvatar stops at max_session_duration = grant), not the whole balance.
   legStart = Date.now();
-  endAt = legStart + remainingSec * 1000;
+  endAt = legStart + (legGrantSec > 0 ? legGrantSec : (remainingSec || TRIAL_MIN * 60)) * 1000;
   clockEl.hidden = false;
   const tick = () => {
     const left = (endAt - Date.now()) / 1000;

@@ -593,7 +593,14 @@ async function llmOnce(env, messages, maxTokens, json2) {
     return { text: String(ch?.message?.content ?? ""), finish: String(ch?.finish_reason || "") };
   }
   const model = env.REPORT_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-  const out = await env.AI.run(model, { messages, max_tokens: maxTokens, temperature: 0.45, ...json2 ? { response_format: { type: "json_object" } } : {} });
+  let out;
+  try {
+    out = await env.AI.run(model, { messages, max_tokens: maxTokens, temperature: 0.45, ...json2 ? { response_format: { type: "json_object" } } : {} });
+  } catch (e) {
+    const m = String(e.message || e);
+    if (/\b4006\b|used up your daily free allocation/.test(m)) throw new Error("Quota Workers AI du plan gratuit \xE9puis\xE9 (10 000 neurons/jour) : passer le compte Cloudflare au plan Workers Paid (5 $/mois) ou configurer REPORT_API_URL + REPORT_API_KEY (fournisseur compatible OpenAI).");
+    throw e;
+  }
   const resp = out?.response;
   return { text: typeof resp === "string" ? resp : resp && typeof resp === "object" ? JSON.stringify(resp) : String(out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.finish_reason ?? out?.choices?.[0]?.finish_reason ?? "") };
 }
@@ -721,8 +728,8 @@ T\xE2che C. Analyse UNIQUEMENT ${q.kind === "real" ? "la question pos\xE9e par l
     role_data: { company_synthesis: paragraphs(txt(a2?.role_data?.company_synthesis, 2500)).join("\n\n"), jd_summary: txt(a2?.role_data?.jd_summary, 2e3), jd_note: txt(a2?.role_data?.jd_note, 300), cross: arr(a2?.role_data?.cross, 3) },
     context: {
       wants: paragraphs(txt(a2?.context?.wants, 2500)).join("\n\n"),
-      kpis: (Array.isArray(a2?.context?.kpis) ? a.context.kpis : []).slice(0, 6).map((k) => ({ kpi: txt(k?.kpi, 160), why: txt(k?.why, 300) })).filter((k) => k.kpi),
-      stakes: (Array.isArray(a2?.context?.stakes) ? a.context.stakes : []).slice(0, 6).map((k) => ({ stake: txt(k?.stake, 160), happening: txt(k?.happening, 300), imposed: txt(k?.imposed, 300) })).filter((k) => k.stake),
+      kpis: (Array.isArray(a2?.context?.kpis) ? a2.context.kpis : []).slice(0, 6).map((k) => ({ kpi: txt(k?.kpi, 160), why: txt(k?.why, 300) })).filter((k) => k.kpi),
+      stakes: (Array.isArray(a2?.context?.stakes) ? a2.context.stakes : []).slice(0, 6).map((k) => ({ stake: txt(k?.stake, 160), happening: txt(k?.happening, 300), imposed: txt(k?.imposed, 300) })).filter((k) => k.stake),
       fit: txt(a2?.context?.fit, 700)
     },
     reading_guide: "La note globale est la moyenne des notes obtenues sur chaque question analys\xE9e. Les 5 parties suivent l'ordre de l'entretien : donn\xE9es partag\xE9es, contexte de l'entreprise, questions analys\xE9es une par une, pr\xE9paration de l'entretien r\xE9el, puis conclusion et plan d'action. Les \xE9tiquettes [fiche], [typique] et [hypoth\xE8se] indiquent l'origine de chaque information.",
@@ -2007,6 +2014,25 @@ async function adminReportPreview(req, env) {
     return json({ code: 502, ms: Date.now() - t0, message: String(e.message).slice(0, 300) }, 502);
   }
 }
+async function adminReportPlanPut(req, env) {
+  const b = await req.json().catch(() => ({}));
+  const plan = b.plan && typeof b.plan === "object" ? b.plan : null;
+  if (!plan || !plan.meta || !Array.isArray(plan.questions)) return json({ code: 400, message: "plan invalide (meta, questions)." }, 400);
+  const token = /^[0-9a-f]{32}$/.test(String(b.token || "")) ? String(b.token) : randomHex(16);
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS report_plans (token TEXT PRIMARY KEY, plan TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO report_plans (token, plan, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(token, JSON.stringify(plan), Date.now(), Date.now() + ttlMs(env)).run();
+  } catch (e) {
+    return json({ code: 500, message: String(e.message).slice(0, 160) }, 500);
+  }
+  try {
+    await storeDetail(env, token, "preview", "", "");
+  } catch (e) {
+    return json({ code: 500, message: String(e.message).slice(0, 160) }, 500);
+  }
+  await enqueuePdf(env, token, { plan, wizard: {}, transcript: "", meta: {}, jdText: "" });
+  return json({ code: 100, token });
+}
 async function adminSrcUpdate(req, env, url) {
   const u = String(url.searchParams.get("src") || "");
   if (!/^https:\/\/ceofounder\.github\.io\/liveavatar-office\/fr\/deploy\//.test(u)) return json({ code: 400, message: "src doit \xEAtre sous fr/deploy/." }, 400);
@@ -2239,8 +2265,7 @@ async function adminReportQueue(req, env) {
 }
 async function buildPdfBg(env, token, c) {
   const t0 = Date.now();
-  const info = await companyInfo(c.wizard?.company_url);
-  const plan = await generatePlan(env, { ...c, info });
+  const plan = c.plan || await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) });
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS report_plans (token TEXT PRIMARY KEY, plan TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
     await env.DB.prepare("INSERT OR REPLACE INTO report_plans (token, plan, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(token, JSON.stringify(plan), Date.now(), Date.now() + ttlMs(env)).run();
@@ -2541,6 +2566,10 @@ var index_default = {
       if (path === "/api/fr/admin/src" && req.method === "GET") {
         if (!await isAdmin(env, url, req)) return json({ code: 403, message: "Acc\xE8s refus\xE9." }, 403);
         return wrap(await adminSrcUpdate(req, env, url));
+      }
+      if (path === "/api/fr/admin/report/plan" && req.method === "POST") {
+        if (!await isAdmin(env, url, req)) return json({ code: 403, message: "Acc\xE8s refus\xE9." }, 403);
+        return wrap(await adminReportPlanPut(req, env));
       }
       if (path === "/api/fr/resend/webhook") return handleResendWebhook(req, env);
       if (path === "/api/fr/admin/detail" && req.method === "GET") {

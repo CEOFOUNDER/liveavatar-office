@@ -182,6 +182,21 @@ export async function adminReportPreview(req: Request, env: Env): Promise<Respon
   }
 }
 
+/** Admin only: stores a plan JSON (generated elsewhere) for a token and queues its PDF render. Body: {token?, plan}. */
+export async function adminReportPlanPut(req: Request, env: Env): Promise<Response> {
+  const b: any = await req.json().catch(() => ({}));
+  const plan = b.plan && typeof b.plan === "object" ? b.plan : null;
+  if (!plan || !plan.meta || !Array.isArray(plan.questions)) return json({ code: 400, message: "plan invalide (meta, questions)." }, 400);
+  const token = /^[0-9a-f]{32}$/.test(String(b.token || "")) ? String(b.token) : randomHex(16);
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS report_plans (token TEXT PRIMARY KEY, plan TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO report_plans (token, plan, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(token, JSON.stringify(plan), Date.now(), Date.now() + ttlMs(env)).run();
+  } catch (e) { return json({ code: 500, message: String((e as Error).message).slice(0, 160) }, 500); }
+  try { await storeDetail(env, token, "preview", "", ""); } catch (e) { return json({ code: 500, message: String((e as Error).message).slice(0, 160) }, 500); }
+  await enqueuePdf(env, token, { plan, wizard: {}, transcript: "", meta: {}, jdText: "" });
+  return json({ code: 100, token });
+}
+
 /** Admin only: stores a deployment bundle published on GitHub Pages into D1 `_src` (rows of 40 000 chars) so it can be redeployed without copy/paste. */
 export async function adminSrcUpdate(req: Request, env: Env, url: URL): Promise<Response> {
   const u = String(url.searchParams.get("src") || "");
@@ -434,8 +449,8 @@ export async function adminReportQueue(req: Request, env: Env): Promise<Response
 /** Background: writes the plan (kept as a fallback for on-demand rendering), renders the PDF and stores it 24 h. */
 async function buildPdfBg(env: Env, token: string, c: Omit<PlanCtx, "info">) {
   const t0 = Date.now();
-  const info = await companyInfo(c.wizard?.company_url);
-  const plan = await generatePlan(env, { ...c, info } as PlanCtx);
+  // An injected plan (admin recovery/tests) skips the model entirely: the cron only renders the PDF.
+  const plan: any = (c as any).plan || await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) } as PlanCtx);
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS report_plans (token TEXT PRIMARY KEY, plan TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
     await env.DB.prepare("INSERT OR REPLACE INTO report_plans (token, plan, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(token, JSON.stringify(plan), Date.now(), Date.now() + ttlMs(env)).run();

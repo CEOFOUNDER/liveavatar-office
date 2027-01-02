@@ -73,7 +73,11 @@ async function llmOnce(env: Env, messages: Msg[], maxTokens: number, json: boole
     return { text: String(ch?.message?.content ?? ""), finish: String(ch?.finish_reason || "") };
   }
   const model = env.REPORT_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-  const out: any = await env.AI.run(model as any, { messages, max_tokens: maxTokens, temperature: 0.45, ...(json ? { response_format: { type: "json_object" } } : {}) } as any);
+  let out: any; try { out = await env.AI.run(model as any, { messages, max_tokens: maxTokens, temperature: 0.45, ...(json ? { response_format: { type: "json_object" } } : {}) } as any); } catch (e) {
+    const m = String((e as Error).message || e);
+    if (/\b4006\b|used up your daily free allocation/.test(m)) throw new Error("Quota Workers AI du plan gratuit épuisé (10 000 neurons/jour) : passer le compte Cloudflare au plan Workers Paid (5 $/mois) ou configurer REPORT_API_URL + REPORT_API_KEY (fournisseur compatible OpenAI).");
+    throw e;
+  }
   // Workers AI may return response_format:json_object output as an already-parsed object.
   const resp: any = out?.response;
   return { text: typeof resp === "string" ? resp : resp && typeof resp === "object" ? JSON.stringify(resp) : String(out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.finish_reason ?? out?.choices?.[0]?.finish_reason ?? "") };
@@ -161,8 +165,8 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
     role_data: { company_synthesis: paragraphs(txt(a2?.role_data?.company_synthesis, 2500)).join("\n\n"), jd_summary: txt(a2?.role_data?.jd_summary, 2000), jd_note: txt(a2?.role_data?.jd_note, 300), cross: arr(a2?.role_data?.cross, 3) },
     context: {
       wants: paragraphs(txt(a2?.context?.wants, 2500)).join("\n\n"),
-      kpis: (Array.isArray(a2?.context?.kpis) ? a.context.kpis : []).slice(0, 6).map((k: any) => ({ kpi: txt(k?.kpi, 160), why: txt(k?.why, 300) })).filter((k: any) => k.kpi),
-      stakes: (Array.isArray(a2?.context?.stakes) ? a.context.stakes : []).slice(0, 6).map((k: any) => ({ stake: txt(k?.stake, 160), happening: txt(k?.happening, 300), imposed: txt(k?.imposed, 300) })).filter((k: any) => k.stake),
+      kpis: (Array.isArray(a2?.context?.kpis) ? a2.context.kpis : []).slice(0, 6).map((k: any) => ({ kpi: txt(k?.kpi, 160), why: txt(k?.why, 300) })).filter((k: any) => k.kpi),
+      stakes: (Array.isArray(a2?.context?.stakes) ? a2.context.stakes : []).slice(0, 6).map((k: any) => ({ stake: txt(k?.stake, 160), happening: txt(k?.happening, 300), imposed: txt(k?.imposed, 300) })).filter((k: any) => k.stake),
       fit: txt(a2?.context?.fit, 700),
     },
     reading_guide: "La note globale est la moyenne des notes obtenues sur chaque question analysée. Les 5 parties suivent l'ordre de l'entretien : données partagées, contexte de l'entreprise, questions analysées une par une, préparation de l'entretien réel, puis conclusion et plan d'action. Les étiquettes [fiche], [typique] et [hypothèse] indiquent l'origine de chaque information.",

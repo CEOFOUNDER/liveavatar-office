@@ -197,7 +197,7 @@
     </div>
     <span class="minNote" id="minNote" hidden></span>
     <p class="offer" id="planOffer" hidden>Pour aller plus loin, ajoutez des minutes : la formule <b>Membre</b> inclut <b>200 min par mois</b> pour <b>149 €/mois</b>, sans engagement, <b>annulable à tout moment</b> (au-delà : 0,51 €/min). Ou à l'unité : 15 min 7,65 € · 30 min 15,30 € · 60 min 30,60 €. <a id="planBtn" href="#" target="_blank" rel="noopener"><b>Demander mes minutes</b></a></p>
-    <p class="offer" id="offer" hidden>Aller plus loin : le <b>rapport détaillé</b> de votre entretien (notes par axe, réponses réécrites) est disponible sur demande auprès de <a href="https://www.linkedin.com/in/gilles-bonelli-fcca-7181b12/" target="_blank" rel="noopener">Gilles Bonelli</a>.</p>
+    <p class="offer" id="offer" hidden>Aller plus loin : le <b>rapport détaillé</b> de votre entretien (notes par axe, réponses réécrites) est rédigé à la fin de l'entretien ; son lien arrive par e-mail. Il est conservé 24 heures seulement, puis supprimé.</p>
   </form>
 </section>
 </div>
@@ -662,7 +662,7 @@ async function sendReport(tok, w, em) {
     const exchangeText = exchange.join("\n").slice(-14000); exchange = [];
     const r = await fetch(`${WORKER}/api/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report_token: tok, wizard: w, exchange: exchangeText }) });
     const d = await r.json().catch(() => ({}));
-    if (r.ok && d.sent) setStatus(`Entretien terminé. Votre compte rendu a été envoyé à ${masked}. Pensez à vérifier vos spams.${minSummary()} Vous pouvez recommencer quand vous voulez : rien n'a été conservé.`);
+    if (r.ok && d.sent) { setStatus(`Entretien terminé. Votre compte rendu a été envoyé à ${masked}. Pensez à vérifier vos spams.${minSummary()} Seul le rapport détaillé est gardé 24 heures, puis supprimé.`); if (d.detail_url) offerEl.innerHTML = `Aller plus loin : le <b>rapport détaillé</b> de votre entretien (notes par axe, réponses réécrites) est déjà rédigé : <a href="${d.detail_url}">voir le rapport détaillé (83,30 €)</a>. Il est conservé 24 heures seulement, puis supprimé.`; }
     else if (r.ok && d.markdown) { showReport(d.markdown, masked); setStatus(`Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à ${masked} dès que l'envoi sera activé.${minSummary()} Vous pouvez recommencer quand vous voulez : rien n'a été conservé.`); }
     else setStatus(`Entretien terminé. Le compte rendu n'a pas pu être rédigé (${d.message || "erreur"}).${minSummary()} Recommencez l'entretien quand vous voulez.`);
   } catch { setStatus(`Entretien terminé. Le compte rendu n'a pas pu partir.${minSummary()} Recommencez l'entretien quand vous voulez.`); }

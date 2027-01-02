@@ -44,3 +44,17 @@ CREATE TABLE IF NOT EXISTS email_events (
   received_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS email_events_email ON email_events(email_id);
+
+-- Detailed report written at the end of the interview (F13): report text and first name only, never the transcript.
+-- Kept FR_DETAIL_TTL_HOURS (default 24) hours, then deleted (on read after expiry and on every new report).
+CREATE TABLE IF NOT EXISTS detailed_reports (
+  token TEXT PRIMARY KEY,
+  email_id TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT '',
+  markdown TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  paid INTEGER NOT NULL DEFAULT 0 -- 1 once paid (Stripe, to build): the page then shows the full text
+);
+CREATE INDEX IF NOT EXISTS detailed_reports_exp ON detailed_reports(expires_at);
+CREATE INDEX IF NOT EXISTS detailed_reports_email ON detailed_reports(email_id);

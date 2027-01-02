@@ -1,11 +1,16 @@
 /**
- * E-mail compte rendu (zero retention): reads the LiveAvatar transcripts, writes the free top-5 report
- * with Cloudflare Workers AI and sends it with Resend. Nothing is stored.
+ * E-mail compte rendu: reads the LiveAvatar transcripts, writes the free top-5 report and the detailed report
+ * (F13) with Cloudflare Workers AI and sends the free report with Resend. Only the detailed report is stored,
+ * for 24 hours (FR_DETAIL_TTL_HOURS), then deleted.
  */
 import type { Env } from "./util";
-import { LV, clean, clientIp, json, body, escapeHtml } from "./util";
+import { LV, clean, clientIp, json, body, escapeHtml, randomHex } from "./util";
 import { readReportToken } from "./session";
 import { allow, companyInfo } from "./session";
+
+export const DETAIL_URL = "https://ceofounder.github.io/liveavatar-office/fr/detail.html";
+export const DETAIL_PRICE = "83,30 €";
+const ttlMs = (env: Env) => Math.max(0.001, Number(env.FR_DETAIL_TTL_HOURS ?? 24) || 24) * 3600 * 1000;
 
 const SYSTEM =
   "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance. Rédigez en français, vouvoiement (même si l'entretien s'est déroulé dans une autre langue), le compte rendu gratuit de cette pratique d'entretien d'embauche : bienveillant, direct et concret. " +
@@ -13,6 +18,14 @@ const SYSTEM =
   "Appuyez-vous sur les questions du recruteur ET les réponses du candidat (lignes « Recruteur : » et « Candidat : »). " +
   "Format Markdown, 140 mots maximum, aucun titre principal : 1) une phrase d'ensemble ; 2) la ligne « **Vos 5 points prioritaires à travailler** » suivie d'EXACTEMENT cinq lignes commençant par « - », une seule action concrète par ligne, chacune citant entre guillemets un court extrait d'une vraie réponse du candidat " +
   "(si la transcription est courte, complétez avec les réflexes attendus au niveau visé) ; 3) une phrase finale d'encouragement. Pas de notes, pas de tableau, pas d'autres sections.";
+
+const SYSTEM_DETAIL =
+  "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance. Rédigez en français, vouvoiement (même si l'entretien s'est déroulé dans une autre langue), le rapport détaillé payant de cette pratique d'entretien d'embauche : bienveillant, direct, précis, 350 mots maximum. " +
+  "N'évoquez jamais l'âge, le sexe, la famille, l'origine, la santé, la religion ou toute donnée discriminante. Ce n'est pas une décision de recrutement. Appuyez-vous sur les questions du recruteur ET les réponses du candidat. " +
+  "Dans les versions proposées et les notes, n'invente aucun chiffre ni fait : reprends uniquement ceux dits par le candidat, sinon écris « [montant ou % à préciser] ». " +
+  "Format Markdown strict, aucun titre principal, dans cet ordre : 1) une phrase d'ensemble ; 2) un tableau Markdown à deux colonnes « Axe | Note /5 » avec EXACTEMENT ces cinq lignes : Clarté et concision, Réalisations chiffrées, Pertinence métier et financière, Posture et communication, Motivation et projet professionnel ; " +
+  "3) la ligne « **Vos points forts** » suivie de trois lignes commençant par « - » ; 4) la ligne « **Vos axes d'amélioration** » suivie de trois points numérotés « 1. », « 2. », « 3. », chacun expliquant en une phrase puis proposant une réécriture sur la forme « Version proposée : « … » » d'une vraie réponse du candidat ; " +
+  "5) la ligne « **La question à retravailler** » suivie d'une phrase et d'un exemple de bonne réponse ; 6) une phrase finale d'encouragement. Pas d'autres sections.";
 
 import { lastWebhookEvent } from "./resendwh";
 export function bilanMessages(wizard: any = {}, transcriptText: string, info = "") {
@@ -92,7 +105,38 @@ async function shortReport(env: Env, messages: { role: string; content: string }
   return priorityCount(retry) === 5 || (retry && Math.abs(priorityCount(retry) - 5) < Math.abs(priorityCount(first) - 5)) ? retry : first;
 }
 
-export function bilanHtml(name: string, md: string) {
+/** The detailed report must hold the 5-axis table; one retry if the table is missing. */
+async function detailedReport(env: Env, messages: { role: string; content: string }[]) {
+  const ok = (md: string) => md.length > 400 && (md.match(/^\|/gm) || []).length >= 3 && /points forts/i.test(md);
+  const detail = messages.map((m, i) => (i === 0 ? { role: m.role, content: SYSTEM_DETAIL } : m));
+  const first = await writeReport(env, detail);
+  if (ok(first)) return first;
+  const retry = await writeReport(env, [
+    ...detail,
+    { role: "assistant", content: first },
+    { role: "user", content: "Le rapport détaillé doit contenir le tableau « Axe | Note /5 » de cinq lignes, « Vos points forts » (3 lignes « - »), « Vos axes d'amélioration » (3 points numérotés avec « Version proposée : « … » »), « La question à retravailler » et une phrase finale. Réécris-le entièrement, 350 mots maximum, sans titre principal." },
+  ]).catch(() => "");
+  return ok(retry) || (retry && !ok(first) && retry.length > first.length) ? retry : first;
+}
+
+export function detailLink(env: Env, token: string) {
+  const base = env.FR_DETAIL_URL || DETAIL_URL;
+  return base + (base.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(token);
+}
+
+/** Deletes expired detailed reports (called on every write and read). */
+async function purgeDetails(env: Env) {
+  try { await env.DB.prepare("DELETE FROM detailed_reports WHERE expires_at < ?").bind(Date.now()).run(); } catch (e) { console.error("[frDetail] purge", (e as Error).message); }
+}
+
+async function storeDetail(env: Env, token: string, emailId: string, name: string, md: string) {
+  await purgeDetails(env);
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO detailed_reports (token, email_id, name, markdown, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(token, emailId, name, md, now, now + ttlMs(env)).run();
+}
+
+export function bilanHtml(name: string, md: string, detailUrl?: string) {
   const rows: string[] = [];
   let h = escapeHtml(md);
   h = h.replace(/^\|(.+)\|\s*\n\|[-|: ]+\|\s*\n((?:\|.*\|\s*\n?)+)/gm, (_m, head: string, b: string) => {
@@ -107,12 +151,45 @@ export function bilanHtml(name: string, md: string) {
     .replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>")
     .replace(/\n{2,}/g, "<p></p>");
   h = h.replace(/\u0000(\d+)\u0000/g, (_s, i: string) => rows[+i]).replace(/<p><\/p>/g, "</p><p>");
-  const note = "Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Rien n'a été conservé : le compte rendu a été rédigé puis envoyé, aucune donnée n'est gardée de notre côté.";
-  const more = `Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est disponible sur demande auprès de Gilles Bonelli : <a href="https://www.linkedin.com/in/gilles-bonelli-fcca-7181b12/">LinkedIn</a>.`;
+  const note = "Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Rien d'autre n'a été conservé : le compte rendu est rédigé puis envoyé ; seul le rapport détaillé est gardé 24 heures, puis supprimé.";
+  const more = detailUrl
+    ? `Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est déjà rédigé : <a href="${escapeHtml(detailUrl)}">voir le rapport détaillé (${DETAIL_PRICE})</a>. Il est conservé 24 heures seulement, puis supprimé automatiquement.`
+    : `Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est rédigé à la fin de l'entretien et conservé 24 heures seulement.`;
   return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
 <p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entraînement d'entretien de cadre :</p><div>${h}</div>
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
-<p style="color:#666;font-size:13px">Gilles Bonelli, FCCA, AI Coach Entretien Cadre</p></body></html>`;
+<p style="color:#666;font-size:13px"><strong>AI Coach Entretien Cadre</strong><br>Entraînement d'entretien pour cadres</p></body></html>`;
+}
+
+/** Public: the purchase page reads the prepared detailed report; expired or unknown token → 410 and the row is deleted. */
+export async function handleDetail(req: Request, env: Env): Promise<Response> {
+  if (req.method !== "GET") return json({ code: 405, message: "Méthode non autorisée." }, 405);
+  const t = new URL(req.url).searchParams.get("t") || "";
+  if (!/^[a-f0-9]{32}$/.test(t)) return json({ code: 404, message: "Rapport introuvable." }, 404);
+  if ((await allow(env, clientIp(req), 300, "det", Math.max(1, Number(env.FR_DETAIL_PER_IP ?? 30)))) === "rate") return json({ code: 429, message: "Trop de demandes, réessayez plus tard." }, 429);
+  await purgeDetails(env);
+  const row: any = await env.DB.prepare("SELECT name, markdown, created_at, expires_at, paid FROM detailed_reports WHERE token = ?").bind(t).first().catch(() => null);
+  if (!row) return json({ code: 410, message: "Ce rapport détaillé a expiré. Il est conservé 24 heures seulement après l'entretien, puis supprimé.", price: DETAIL_PRICE }, 410);
+  const md = String(row.markdown || "");
+  const base = { code: 100, name: row.name || "", created_at: row.created_at, expires_at: row.expires_at, price: DETAIL_PRICE, paid: !!row.paid };
+  if (row.paid) return json({ ...base, markdown: md });
+  // Purchase page before payment: overall sentence, the axes reviewed, what the report contains. Full text only once paid.
+  const intro = md.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !/^\|/.test(s) && !/points forts/i.test(s)) || "";
+  const axes = md.split(/\r?\n/).filter((l) => /^\|\s*[^|:-]+\s*\|/.test(l) && !/axe|note\s*\/\s*5/i.test(l)).map((l) => l.trim().replace(/^\||\|$/g, "").split("|")[0].trim()).filter(Boolean).slice(0, 5);
+  return json({ ...base, teaser: clean(intro.replace(/[*#_`]/g, ""), 400), axes });
+}
+
+/** Admin only: existence and dates of a prepared detailed report (id = Resend e-mail id), or its text with t=. */
+export async function adminDetail(env: Env, url: URL) {
+  const t = url.searchParams.get("t") || "", id = url.searchParams.get("id") || "";
+  if (t && !/^[a-f0-9]{32}$/.test(t)) return json({ code: 400, message: "Jeton invalide." }, 400);
+  if (!t && !/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ code: 400, message: "Identifiant invalide." }, 400);
+  await purgeDetails(env);
+  const row: any = t
+    ? await env.DB.prepare("SELECT token, email_id, name, markdown, created_at, expires_at, paid FROM detailed_reports WHERE token = ?").bind(t).first().catch(() => null)
+    : await env.DB.prepare("SELECT token, email_id, name, markdown, created_at, expires_at, paid FROM detailed_reports WHERE email_id = ? ORDER BY created_at DESC LIMIT 1").bind(id).first().catch(() => null);
+  if (!row) return json({ code: 100, exists: false });
+  return json({ code: 100, exists: true, token: row.token, email_id: row.email_id, created_at: row.created_at, expires_at: row.expires_at, paid: !!row.paid, chars: String(row.markdown || "").length, ...(t ? { name: row.name, markdown: row.markdown } : {}) });
 }
 
 /** Admin only: delivery status of a sent report (Resend GET /emails/{id}, or the latest webhook event stored in D1). */
@@ -166,10 +243,15 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
     if (!md) return json({ code: 502, message: "Le compte rendu n'a pas pu être rédigé. Réessayez." }, 502);
     const name = clean(b.wizard?.first_name, 40) || "vous";
     if (!env.RESEND_API_KEY || !t.e) return json({ code: 100, sent: false, markdown: md });
+    // Detailed report (F13): written now, kept 24 hours, deleted after. Never blocks the free report.
+    let detail: string = "";
+    try { detail = await detailedReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url))); } catch (e) { console.error("[frReport] detailed", (e as Error).message); }
+    const token = detail ? randomHex(16) : "";
+    const detailUrl = token ? detailLink(env, token) : undefined;
     const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.REPORT_FROM || "Gilles Bonelli <onboarding@resend.dev>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md) }),
+      body: JSON.stringify({ from: env.REPORT_FROM || "Gilles Bonelli <onboarding@resend.dev>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md, detailUrl) }),
     });
     const body: any = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -177,7 +259,10 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
       console.error("[frReport] resend refused", r.status, why);
       return json({ code: 100, sent: false, markdown: md, email_error: why || "refusé" });
     }
-    return json({ code: 100, sent: true, email_id: String(body?.id || ""), markdown: md });
+    const emailId = String(body?.id || "");
+    let stored = false;
+    if (token) { try { await storeDetail(env, token, emailId, name === "vous" ? "" : name, detail); stored = true; } catch (e) { console.error("[frReport] storeDetail", (e as Error).message); } }
+    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...(stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env) } : {}) });
   } catch (e) {
     console.error("[frReport] failed", (e as Error).message);
     return json({ code: 502, message: "Le compte rendu n'a pas pu être envoyé. Réessayez.", ...((env as any).FR_DEBUG ? { debug: String((e as Error).message).slice(0, 300) } : {}) }, 502);

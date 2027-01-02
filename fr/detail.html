@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rapport détaillé · AI Coach Entretien Cadre</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --bg:#0e1420; --ink:#eef2f8; --muted:#9fb0c7; --acc:#f2b544; --card:#16203340; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { width:min(760px, 94%); margin:28px auto 40px; }
+  header { display:flex; flex-direction:column; gap:2px; margin-bottom:16px; }
+  header b { color:var(--acc); font-size:18px; } header span { color:var(--muted); font-size:13px; }
+  .card { background:var(--card); border:1px solid #ffffff1f; border-radius:16px; padding:20px 22px; }
+  .msg h2 { margin:0 0 8px; font-size:20px; } .msg p { color:var(--muted); margin:6px 0; font-size:15px; line-height:1.5; }
+  .report h2 { margin:0 0 4px; font-size:20px; } .report p { line-height:1.55; margin:8px 0; font-size:15px; }
+  .report ul, .report ol { margin:6px 0 10px; padding-left:22px; } .report li { margin:4px 0; line-height:1.5; }
+  .report table { border-collapse:collapse; margin:10px 0; width:100%; }
+  .report td, .report th { padding:7px 10px; border:1px solid #ffffff26; text-align:left; }
+  .report th { background:#f2b544; color:#1a1a1a; }
+  .report strong, .report b { color:var(--acc); }
+  .buy { margin-top:18px; border:1px solid #f2b54488; border-radius:14px; padding:16px 18px; background:#f2b54410; }
+  .buy .price { font-size:22px; font-weight:700; color:var(--acc); }
+  .buy p { color:var(--muted); margin:6px 0 12px; font-size:14px; }
+  .buy button { font:inherit; border-radius:10px; padding:11px 18px; border:1px solid #ffffff26; background:#f2b544; color:#1a1a1a; font-weight:600; cursor:not-allowed; opacity:.75; }
+  .teaser { font-size:16px; line-height:1.55; border-left:3px solid var(--acc); padding-left:12px; margin:10px 0 14px; }
+  .axes { margin:8px 0 0; padding-left:20px; } .axes li { margin:4px 0; }
+  .locked { color:var(--muted); font-size:14px; margin-top:8px; }
+  .muted { color:var(--muted); font-size:13px; }
+  footer { margin-top:22px; color:var(--muted); font-size:13px; line-height:1.5; }
+  footer b { color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>AI Coach Entretien Cadre</b><span>Entraînement d'entretien pour cadres</span></header>
+  <div class="card msg" id="msg"><h2>Chargement…</h2></div>
+  <div class="card report" id="report" hidden></div>
+  <footer><b>AI Coach Entretien Cadre</b><br>Entraînement d'entretien pour cadres<br>
+  <span id="keep"></span></footer>
+</div>
+<script>
+"use strict";
+const WORKER = "https://frcoach-api.gilles-bonelli.workers.dev"; // Cloudflare Worker from this repository (no key in this page)
+const $ = (id) => document.getElementById(id);
+const token = new URLSearchParams(location.search).get("t") || "";
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/«([^»]+)»/g, "«<i>$1</i>»");
+function md(src) {
+  const lines = String(src || "").split(/\r?\n/), out = [];
+  let ul = [], ol = [], tbl = null;
+  const flush = () => {
+    if (ul.length) { out.push(`<ul>${ul.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`); ul = []; }
+    if (ol.length) { out.push(`<ol>${ol.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`); ol = []; }
+    if (tbl) { const [h, ...b] = tbl; const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      out.push(`<table><tr>${cells(h).map((c) => `<th>${inline(c)}</th>`).join("")}</tr>${b.map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</table>`); tbl = null; }
+  };
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (!l) { flush(); continue; }
+    if (/^\|/.test(l)) { (tbl || (tbl = [])).push(l); continue; }
+    if (/^\|?[-:| ]+\|$/.test(l) && tbl) continue;
+    if (tbl) { if (!/^\|/.test(l)) flush(); }
+    let m;
+    if ((m = l.match(/^[-*•]\s+(.*)/))) { if (ol.length) flush(); ul.push(m[1]); continue; }
+    if ((m = l.match(/^\d+[.)]\s+(.*)/))) { if (ul.length) flush(); ol.push(m[1]); continue; }
+    flush(); out.push(`<p>${inline(l.replace(/^#{1,6}\s*/, ""))}</p>`);
+  }
+  flush();
+  return out.join("");
+}
+const fmtDate = (ms) => new Date(ms).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+function expired(why) {
+  $("report").hidden = true; const m = $("msg"); m.hidden = false;
+  m.innerHTML = `<h2>${esc(why || "Lien expiré")}</h2><p>Ce rapport détaillé a expiré. Il est conservé 24 heures seulement après l'entretien, puis supprimé automatiquement.</p><p class="muted">Pour un nouveau rapport détaillé, refaites un entretien avec l'AI Coach.</p>`;
+  $("keep").textContent = "";
+}
+async function load() {
+  if (!/^[a-f0-9]{32}$/.test(token)) return expired("Lien invalide");
+  let r, d;
+  try { r = await fetch(`${WORKER}/api/fr/detail?t=${encodeURIComponent(token)}`, { cache: "no-store" }); d = await r.json().catch(() => ({})); }
+  catch { $("msg").innerHTML = `<h2>Connexion impossible</h2><p>Réessayez dans un instant.</p>`; return; }
+  if (!r.ok || !(d.markdown || d.teaser)) return expired(r.status === 410 ? "Lien expiré" : "Rapport indisponible");
+  const name = d.name ? ` ${esc(d.name)}` : "";
+  $("msg").hidden = true; const box = $("report"); box.hidden = false;
+  const price = esc(d.price || "83,30 €");
+  if (d.markdown) {
+    box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement. Retour de pratique, pas une décision de recrutement.</p>${md(d.markdown)}`;
+  } else {
+    const axes = Array.isArray(d.axes) && d.axes.length ? `<ul class="axes">${d.axes.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "";
+    box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement, le ${fmtDate(d.created_at)}. Retour de pratique, pas une décision de recrutement.</p>
+      <div class="teaser">${esc(d.teaser)}</div>${axes}
+      <p class="locked">Le rapport complet contient : notes sur 5 par axe, trois points forts, trois axes d'amélioration avec une réécriture proposée de vos réponses, la question à retravailler et une phrase finale.</p>
+      <div class="buy"><div class="price">Rapport détaillé : ${price}</div>
+      <p>Votre rapport est déjà rédigé et conservé pour vous. Le paiement en ligne est en cours d'activation : vous pourrez l'acheter dès son ouverture, avant expiration.</p>
+      <button type="button" disabled>Acheter le rapport détaillé (${price}) — paiement bientôt disponible</button></div>`;
+  }
+  $("keep").textContent = `Ce rapport est conservé jusqu'au ${fmtDate(d.expires_at)} seulement, puis supprimé automatiquement.`;
+}
+load();
+</script>
+</body>
+</html>

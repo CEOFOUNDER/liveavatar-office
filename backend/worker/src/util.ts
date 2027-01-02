@@ -18,6 +18,9 @@ export interface Env {
   FR_DEFAULT_MINUTES?: string;
   FR_TRIAL_MINUTES?: string;
   FR_DEMO_DAILY_CAP?: string;
+  FR_DETAIL_URL?: string;
+  FR_DETAIL_TTL_HOURS?: string;
+  FR_DETAIL_PER_IP?: string;
   ADMIN_TOKEN?: string;
   SUPPORT_EMAIL?: string;
   AVATAR_ID?: string;

@@ -7,7 +7,7 @@ import type { Env } from "./util";
 import { json } from "./util";
 import { handleSession } from "./session";
 import { handleResendWebhook } from "./resendwh";
-import { handleReport, emailStatus , resendAdmin} from "./report";
+import { handleReport, handleDetail, adminDetail, emailStatus , resendAdmin} from "./report";
 import { handleMinutes, isAdmin } from "./minutes";
 import { handleBank } from "./bank";
 import { adminPage, notAdminPage } from "./adminPage";
@@ -51,7 +51,12 @@ export default {
     try {
       if (path === "/api/fr/session" && req.method === "POST") return wrap(await handleSession(req, env));
       if (path === "/api/fr/report" && req.method === "POST") return wrap(await handleReport(req, env));
+      if (path === "/api/fr/detail") return wrap(await handleDetail(req, env));
       if (path === "/api/fr/resend/webhook") return handleResendWebhook(req, env);
+      if (path === "/api/fr/admin/detail" && req.method === "GET") {
+        if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
+        return wrap(await adminDetail(env, url));
+      }
       if (path === "/api/fr/admin/email" && req.method === "GET") {
         if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
         return wrap(await emailStatus(env, String(url.searchParams.get("id") || "")));

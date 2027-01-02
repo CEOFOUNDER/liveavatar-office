@@ -128,7 +128,7 @@ export async function readReportToken(env: Env, token: string): Promise<any | nu
 }
 
 /** Per-IP and per-day limits, counted in D1 (isolate memory would reset at random). */
-export async function allow(env: Env, ip: string, cap: number, kind: "ses" | "rep", perIp = 10): Promise<"ok" | "rate" | "cap"> {
+export async function allow(env: Env, ip: string, cap: number, kind: "ses" | "rep" | "det", perIp = 10): Promise<"ok" | "rate" | "cap"> {
   const day = new Date().toISOString().slice(0, 10);
   try {
     const a = await env.DB.prepare(`INSERT INTO daily(day,kind,key,n) VALUES(?,?,?,1) ON CONFLICT(day,kind,key) DO UPDATE SET n = n + 1 RETURNING n`).bind(day, kind, "ip:" + ip).first<{ n: number }>();

@@ -43,12 +43,11 @@ function ctxText(c: PlanCtx) {
   ].filter(Boolean).join("\n");
 }
 
-const SCHEMA_OVERVIEW = `{"meta":{"role":"intitulé du poste préparé","company":"nom de la société","location":"société, lieu ou « poste à distance »","candidate":"prénom","seniority":"...","company_type":"...","stage":"...","skills":"...","focus":"...","interview_date":"...","duration":"...","language":"...","reference":"..."},
-"summary":{"level":"phrase de niveau, 6 mots max","sentence":"3 phrases : niveau atteint et preuve","demands":["3 exigences du poste, 1 ligne"],"strengths":["3 forces, 1 ligne, avec preuve"],"priorities":["3 priorités, 1 ligne"],"axes":[{"name":"Clarté et concision","score":2.0},{"name":"Preuves chiffrées","score":2.0},{"name":"Pertinence métier","score":2.0},{"name":"Rôle personnel et différenciation","score":2.0},{"name":"Alignement avec l'entreprise","score":2.0}],"message":"60 mots max, le conseil clé à appliquer"},
-"role_data":{"company_synthesis":"2 paragraphes (220 mots) sur l'entreprise et le poste vus de l'extérieur, [[fiche]]/[[typique]]/[[hypothèse]]","jd_summary":"la fiche reformulée en 180 à 260 mots (missions, responsabilités, profil) ; si absente : 120 mots sur le poste type","jd_note":"une phrase si la fiche est incomplète ou absente, sinon chaîne vide","cross":["3 points de lecture croisée fiche + entretien + société, 30 mots chacun"]},
+const SCHEMA_A1 = `{"meta":{"role":"intitulé du poste préparé","company":"nom de la société","location":"société, lieu ou « poste à distance »","candidate":"prénom","seniority":"...","company_type":"...","stage":"...","skills":"...","focus":"...","interview_date":"...","duration":"...","language":"...","reference":"..."},
+"summary":{"level":"phrase de niveau, 6 mots max","sentence":"3 phrases : niveau atteint et preuve","demands":["3 exigences du poste, 1 ligne"],"strengths":["3 forces, 1 ligne, avec preuve"],"priorities":["3 priorités, 1 ligne"],"axes":[{"name":"Clarté et concision","score":2.0},{"name":"Preuves chiffrées","score":2.0},{"name":"Pertinence métier","score":2.0},{"name":"Rôle personnel et différenciation","score":2.0},{"name":"Alignement avec l'entreprise","score":2.0}],"message":"40 mots max, le conseil clé à appliquer"}}`;
+const SCHEMA_A2 = `{"role_data":{"company_synthesis":"2 paragraphes (220 mots) sur l'entreprise et le poste vus de l'extérieur, [[fiche]]/[[typique]]/[[hypothèse]]","jd_summary":"la fiche reformulée en 180 à 260 mots (missions, responsabilités, profil) ; si absente : 120 mots sur le poste type","jd_note":"une phrase si la fiche est incomplète ou absente, sinon chaîne vide","cross":["3 points de lecture croisée fiche + entretien + société, 30 mots chacun"]},
 "context":{"wants":"2 paragraphes, 280 mots : ce que l'entreprise recherche et la valeur qu'elle accorde au poste","kpis":[{"kpi":"indicateur","why":"pourquoi l'entreprise le suit, 20 mots"}],"stakes":[{"stake":"enjeu","happening":"ce qui se passe sur le marché, 20 mots","imposed":"ce que cela impose au poste, 20 mots"}]},
-"pitfalls":[{"pitfall":"piège observé dans cet entretien","instead":"ce qu'il faut faire à la place, 20 mots"}],
-"conclusion":{"synthesis"ême conseil que le résumé"}}`;
+"pitfalls":[{"pitfall":"piège observé dans cet entretien","instead":"ce qu'il faut faire à la place, 20 mots"}]}`;
 
 const SCHEMA_PREPARE = `{"prepare":[{"question":"question probable non posée pendant l'entretien","why":"pourquoi elle sera posée, 45 mots","base_answer":"réponse de base, 110 mots","strong_answer":"réponse qui différencie, 160 mots reliés aux enjeux"}]}`;
 const SCHEMA_CLOSE = `{"conclusion":{"synthesis":"2 paragraphes, 230 mots : niveau atteint, ce qui change la donne","strengths":["3 forces à valoriser, 1 ligne avec preuve"],"actions":["3 actions concrètes avant l'entretien réel, 35 mots chacune"],"plan":[{"day":"J1","action":"action concrète, 25 mots","result":"résultat attendu, 15 mots"}],"message":"60 mots max, le conseil clé à appliquer"}}`;
@@ -125,9 +124,12 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
   const ctx = ctxText(c);
   const tr = c.transcript.slice(0, 16000);
   const base = `${ctx}\n\nÉchanges de l'entretien (chronologiques, horodatés) :\n${tr}`;
-  const pA = () => llm(env, SYS, `${base}\n\nTâche A. Produis l'overview du rapport. Schéma (clés exactes, texte simple) :\n${SCHEMA_OVERVIEW}\n` +
-    `Exigences de volume : role_data.company_synthesis 220 mots ; context.wants 280 mots ; context.kpis 4 à 6 lignes ; context.stakes 4 à 6 lignes ; pitfalls 4 à 6 lignes. ` +
-    `summary.axes reprend les 5 axes dans l'ordre, notes cohérentes avec les questions (niveau réellement observé, de 1 à 5 par pas de 0,5). ${c.wizard?.first_name ? "Prénom du candidat : " + clean(c.wizard.first_name, 40) + "." : ""}`, 3800);
+  // Task A is split in two calls (A1: meta + summary, A2: role/company context + pitfalls): one call for both
+  // sections reached the output limit and the JSON was cut mid-string.
+  const pA = () => llm(env, SYS, `${base}\n\nTâche A1. Méta-données et résumé d'une page du rapport. Schéma (clés exactes, texte simple) :\n${SCHEMA_A1}\n` +
+    `summary.axes reprend les 5 axes dans l'ordre, notes cohérentes avec les questions (niveau réellement observé, de 1 à 5 par pas de 0,5). ${c.wizard?.first_name ? "Prénom du candidat : " + clean(c.wizard.first_name, 40) + "." : ""}`, 1600);
+  const pA2 = () => llm(env, SYS, `${base}\n\nTâche A2. Description du poste et données partagées, contexte de l'entreprise. Schéma (clés exactes, texte simple) :\n${SCHEMA_A2}\n` +
+    `Exigences de volume : role_data.company_synthesis 220 mots ; context.wants 280 mots ; context.kpis 4 à 6 lignes ; context.stakes 4 à 6 lignes ; pitfalls 4 à 6 lignes.`, 2600);
   const pD = () => llm(env, SYS, `${base}\n\nTâche D. 4 questions probables pour ce poste qui n'ont PAS été posées pendant l'entretien (max 70 mots par champ « why », 100 mots « base_answer », 140 mots « strong_answer »). Schéma :\n${SCHEMA_PREPARE}`, 3200);
   const pE = () => llm(env, SYS, `${base}\n\nTâche E. Conclusion du rapport. Schéma :\n${SCHEMA_CLOSE}\nExigences : plan sur 7 jours, J1 à J7.`, 2000);
   const idx = await llm(env, SYS, `${base}\n\nTâche B. Liste d'abord, sans analyse, les questions à analyser : {"real":[{"title":"Question 1 — intitulé court","time":"mm:ss","quote":"question exacte du recruteur"}],"implicit":[{"title":"Sujet implicite — intitulé court","time":"mm:ss","quote":"phrase exacte du candidat qui ouvre le sujet"}]}. « real » = questions réellement posées par le recruteur (au plus 3, y compris l'ouverture) ; « implicit » = jusqu'à 4 sujets importants traités par le candidat sans question, un par sujet : présentation ou parcours, réalisation chiffrée, échec ou apprentissage, projet ou motivation. Horodatage mm:ss depuis le début de l'entretien.`, 1200);
@@ -138,7 +140,8 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
   if (!list.length) throw new Error("plan: aucune question");
   const qreq = (q: typeof list[number]) => `Schéma :\n${SCHEMA_QUESTION}\nkind « ${q.kind} », title « ${q.title} », time « ${q.time} », quote = « ${q.quote} ». ` +
     "Exigences : 430 à 560 mots au total ; scores = 5 notes de 1 à 5 par pas de 0,5 dans l'ordre : Clarté et concision, Preuves chiffrées, Pertinence métier, Rôle personnel et différenciation, Alignement avec l'entreprise ; sois exigeant et cohérent (une réponse sans chiffre ne dépasse pas 2,5 en Preuves chiffrées).";
-  const [a, d, e, ...rawQ] = await runLimited([pA, pD, pE, ...list.map((q) => () => llm(env, SYS, `${base}\n\nTâche C. Analyse UNIQUEMENT ${q.kind === "real" ? "la question posée par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : « ${q.quote} ». ${qreq(q)}`, 1800))]);
+  const [a, d, e, ...rest] = await runLimited([pA, pD, pE, pA2, ...list.map((q) => () => llm(env, SYS, `${base}\n\nTâche C. Analyse UNIQUEMENT ${q.kind === "real" ? "la question posée par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : « ${q.quote} ». ${qreq(q)}`, 1800))]);
+  const a2: any = rest[0] || {}; const rawQ = rest.slice(1);
   const qs = rawQ.map((r: any, i: number) => normalizeQuestion({ ...(r?.q || {}), kind: list[i].kind, title: txt(r?.q?.title, 110) || list[i].title, time: txt(r?.q?.time, 12) || list[i].time, quote: txt(r?.q?.quote, 500) || list[i].quote }, i)).filter(Boolean) as PlanQuestion[];
   if (!qs.length) throw new Error("plan: questions illisibles");
   const m = a?.meta || {};
@@ -155,17 +158,17 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
       axes: ["Clarté et concision", "Preuves chiffrées", "Pertinence métier", "Rôle personnel et différenciation", "Alignement avec l'entreprise"].map((n, i) => ({ name: n, score: score(a?.summary?.axes?.[i]?.score ?? qs.reduce((s, q) => s + q.scores[i], 0) / qs.length) })),
       message: txt(a?.summary?.message, 450),
     },
-    role_data: { company_synthesis: paragraphs(txt(a?.role_data?.company_synthesis, 2500)).join("\n\n"), jd_summary: txt(a?.role_data?.jd_summary, 2000), jd_note: txt(a?.role_data?.jd_note, 300), cross: arr(a?.role_data?.cross, 3) },
+    role_data: { company_synthesis: paragraphs(txt(a2?.role_data?.company_synthesis, 2500)).join("\n\n"), jd_summary: txt(a2?.role_data?.jd_summary, 2000), jd_note: txt(a2?.role_data?.jd_note, 300), cross: arr(a2?.role_data?.cross, 3) },
     context: {
-      wants: paragraphs(txt(a?.context?.wants, 2500)).join("\n\n"),
-      kpis: (Array.isArray(a?.context?.kpis) ? a.context.kpis : []).slice(0, 6).map((k: any) => ({ kpi: txt(k?.kpi, 160), why: txt(k?.why, 300) })).filter((k: any) => k.kpi),
-      stakes: (Array.isArray(a?.context?.stakes) ? a.context.stakes : []).slice(0, 6).map((k: any) => ({ stake: txt(k?.stake, 160), happening: txt(k?.happening, 300), imposed: txt(k?.imposed, 300) })).filter((k: any) => k.stake),
-      fit: txt(a?.context?.fit, 700),
+      wants: paragraphs(txt(a2?.context?.wants, 2500)).join("\n\n"),
+      kpis: (Array.isArray(a2?.context?.kpis) ? a.context.kpis : []).slice(0, 6).map((k: any) => ({ kpi: txt(k?.kpi, 160), why: txt(k?.why, 300) })).filter((k: any) => k.kpi),
+      stakes: (Array.isArray(a2?.context?.stakes) ? a.context.stakes : []).slice(0, 6).map((k: any) => ({ stake: txt(k?.stake, 160), happening: txt(k?.happening, 300), imposed: txt(k?.imposed, 300) })).filter((k: any) => k.stake),
+      fit: txt(a2?.context?.fit, 700),
     },
     reading_guide: "La note globale est la moyenne des notes obtenues sur chaque question analysée. Les 5 parties suivent l'ordre de l'entretien : données partagées, contexte de l'entreprise, questions analysées une par une, préparation de l'entretien réel, puis conclusion et plan d'action. Les étiquettes [fiche], [typique] et [hypothèse] indiquent l'origine de chaque information.",
     questions: qs.slice(0, 5),
     prepare: (Array.isArray(d?.prepare) ? d.prepare : []).slice(0, 5).map((p: any) => ({ question: txt(p?.question, 200), why: txt(p?.why, 600), base_answer: txt(p?.base_answer, 900), strong_answer: txt(p?.strong_answer, 1200) })).filter((p: any) => p.question),
-    pitfalls: (Array.isArray(a?.pitfalls) ? a.pitfalls : []).slice(0, 6).map((p: any) => ({ pitfall: txt(p?.pitfall, 300), instead: txt(p?.instead, 300) })).filter((p: any) => p.pitfall),
+    pitfalls: (Array.isArray(a2?.pitfalls) ? a2.pitfalls : []).slice(0, 6).map((p: any) => ({ pitfall: txt(p?.pitfall, 300), instead: txt(p?.instead, 300) })).filter((p: any) => p.pitfall),
     conclusion: {
       synthesis: paragraphs(txt(e?.conclusion?.synthesis, 2500)).join("\n\n"), strengths: arr(e?.conclusion?.strengths, 3), actions: arr(e?.conclusion?.actions, 3),
       plan: (Array.isArray(e?.conclusion?.plan) ? e.conclusion.plan : []).slice(0, 7).map((x: any) => ({ day: txt(x?.day, 20), action: txt(x?.action, 300), result: txt(x?.result, 200) })).filter((x: any) => x.action),

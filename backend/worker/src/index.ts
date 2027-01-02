@@ -7,7 +7,7 @@ import type { Env } from "./util";
 import { json } from "./util";
 import { handleSession } from "./session";
 import { handleResendWebhook } from "./resendwh";
-import { handleReport, handleDetail, adminDetail, emailStatus, resendAdmin, handleDetailPdf, adminReportPreview } from "./report";
+import { handleReport, handleDetail, adminDetail, emailStatus, resendAdmin, handleDetailPdf, adminReportPreview, adminReportQueue, adminSrcUpdate, runPdfJobs } from "./report";
 import { handleMinutes, isAdmin } from "./minutes";
 import { handleBank } from "./bank";
 import { adminPage, notAdminPage } from "./adminPage";
@@ -29,6 +29,10 @@ function cors(origin: string): Record<string, string> {
 }
 
 export default {
+  /** Cron trigger (every minute, wrangler.toml [triggers]): builds the queued detailed-report PDFs. */
+  async scheduled(_c: any, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runPdfJobs(env, 60000).then((s) => { if (s) console.log("[frPdf] cron", s); }));
+  },
   async fetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const origin = req.headers.get("origin") || "";
@@ -56,6 +60,14 @@ export default {
       if (path === "/api/fr/admin/report/preview" && req.method === "POST") {
         if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
         return wrap(await adminReportPreview(req, env));
+      }
+      if (path === "/api/fr/admin/report/queue" && req.method === "POST") {
+        if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
+        return wrap(await adminReportQueue(req, env));
+      }
+      if (path === "/api/fr/admin/src" && req.method === "GET") {
+        if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
+        return wrap(await adminSrcUpdate(req, env, url));
       }
       if (path === "/api/fr/resend/webhook") return handleResendWebhook(req, env);
       if (path === "/api/fr/admin/detail" && req.method === "GET") {

@@ -77,3 +77,7 @@ CREATE TABLE IF NOT EXISTS report_plans (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS report_plans_exp ON report_plans(expires_at);
+
+-- Detailed-report PDF build queue (cron trigger runs one job at a time; 3 attempts max).
+CREATE TABLE IF NOT EXISTS pdf_jobs (token TEXT PRIMARY KEY, ctx TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', err TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS pdf_jobs_status ON pdf_jobs(status, created_at);

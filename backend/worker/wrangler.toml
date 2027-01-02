@@ -21,3 +21,7 @@ REPORT_FROM = "AI Coach Entretien Cadre <coach@seethenextmove.ai>"
 # E-mail signature (defaults = agreed wording). Override in Cloudflare > frcoach-api > Settings > Variables; empty string hides a line.
 REPORT_SIGNATURE_TITLE = "AI Coach Entretien Cadre"
 REPORT_SIGNATURE_SUBTITLE = "Entraînement d'entretien pour cadres"
+
+# Cron trigger (every minute) for the detailed-report PDF queue (pdf_jobs -> report_pdfs). Works without a browser.
+[triggers]
+crons = ["* * * * *"]

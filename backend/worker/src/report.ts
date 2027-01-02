@@ -154,7 +154,8 @@ export async function handleDetailPdf(req: Request, env: Env): Promise<Response>
     pdf = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
   }
   if (!pdf?.bytes) {
-    const pending: any = await env.DB.prepare("SELECT 1 FROM report_plans WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+    const pending: any = await env.DB.prepare("SELECT 1 FROM report_plans WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null)
+      || await env.DB.prepare("SELECT 1 FROM pdf_jobs WHERE token = ? AND status IN ('pending', 'running') AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
     if (pending) return new Response(JSON.stringify({ code: 202, message: "Le rapport détaillé est en cours de préparation, réessayez dans une minute." }), { status: 202, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60", "X-Robots-Tag": "noindex" } });
     return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conservé 24 heures)." }, 410);
   }
@@ -179,6 +180,22 @@ export async function adminReportPreview(req: Request, env: Env): Promise<Respon
   } catch (e) {
     return json({ code: 502, ms: Date.now() - t0, message: String((e as Error).message).slice(0, 300) }, 502);
   }
+}
+
+/** Admin only: stores a deployment bundle published on GitHub Pages into D1 `_src` (rows of 40 000 chars) so it can be redeployed without copy/paste. */
+export async function adminSrcUpdate(req: Request, env: Env, url: URL): Promise<Response> {
+  const u = String(url.searchParams.get("src") || "");
+  if (!/^https:\/\/ceofounder\.github\.io\/liveavatar-office\/fr\/deploy\//.test(u)) return json({ code: 400, message: "src doit être sous fr/deploy/." }, 400);
+  const r = await fetch(u, { cf: { cacheEverything: false } });
+  if (!r.ok) return json({ code: 502, message: "fetch " + r.status }, 502);
+  const s = await r.text();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS _src(name TEXT PRIMARY KEY, v TEXT NOT NULL)").run();
+  await env.DB.prepare("DELETE FROM _src").run();
+  const rows = Math.ceil(s.length / 40000);
+  for (let i = 0; i < rows; i++) await env.DB.prepare("INSERT OR REPLACE INTO _src(name, v) VALUES (?, ?)").bind("i=" + i, s.slice(i * 40000, (i + 1) * 40000)).run();
+  let sum = 0, wsum = 0;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); sum = (sum + c) % 1000000007; wsum = (wsum + (i + 1) * c) % 1000000007; }
+  return json({ code: 100, len: s.length, sum, wsum, rows });
 }
 
 export function detailLink(env: Env, token: string) {
@@ -352,14 +369,66 @@ export async function handleReport(req: Request, env: Env, ctx?: ExecutionContex
     // Detailed PDF (spec v2.0): plan → stored plan → deterministic layout → checks. Built after the e-mail so the
     // page answers at once; a browser closing its request no longer cancels the build (waitUntil keeps it alive).
     if (token && stored) {
-      const job = () => buildPdfBg(env, token, { wizard: b.wizard || {}, transcript: full, meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } }).catch((e) => console.error("[frReport] pdf", (e as Error).message));
-      if (ctx?.waitUntil) ctx.waitUntil(job()); else void job();
+      // Cloudflare ends waitUntil work 30 s after the response, and the plan takes 1-2 min: the build is queued in
+      // `pdf_jobs` and run by the every-minute cron trigger (runPdfJobs), independently of the browser.
+      await enqueuePdf(env, token, { wizard: b.wizard || {}, transcript: full, meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } });
     }
     return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...(stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env), pdf: { status: "pending" } } : {}) });
   } catch (e) {
     console.error("[frReport] failed", (e as Error).message);
     return json({ code: 502, message: "Le compte rendu n'a pas pu être envoyé. Réessayez.", ...((env as any).FR_DEBUG ? { debug: String((e as Error).message).slice(0, 300) } : {}) }, 502);
   }
+}
+
+const JOBS_DDL = "CREATE TABLE IF NOT EXISTS pdf_jobs (token TEXT PRIMARY KEY, ctx TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', err TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)";
+
+/** Queues a detailed-PDF build (token -> context JSON). Runs from the cron trigger, not from the visitor's request. */
+export async function enqueuePdf(env: Env, token: string, c: any) {
+  try {
+    await env.DB.prepare(JOBS_DDL).run();
+    const now = Date.now();
+    await env.DB.prepare("INSERT OR REPLACE INTO pdf_jobs (token, ctx, attempts, status, err, created_at, updated_at, expires_at) VALUES (?, ?, 0, 'pending', NULL, ?, ?, ?)").bind(token, JSON.stringify(c), now, now, now + ttlMs(env)).run();
+  } catch (e) { console.error("[frReport] enqueue", (e as Error).message); }
+}
+
+/** Cron (every minute): runs queued PDF builds, one job at a time, within the invocation's time budget. */
+export async function runPdfJobs(env: Env, budgetMs = 60000): Promise<string> {
+  const t0 = Date.now(); const done: string[] = [];
+  try {
+    await env.DB.prepare(JOBS_DDL).run();
+    const now = Date.now();
+    await env.DB.prepare("UPDATE pdf_jobs SET status = 'pending' WHERE status = 'running' AND updated_at < ?").bind(now - 5 * 60000).run();
+    await env.DB.prepare("DELETE FROM pdf_jobs WHERE expires_at < ?").bind(now).run();
+    while (Date.now() - t0 < budgetMs) {
+      const j: any = await env.DB.prepare("SELECT token, ctx, attempts FROM pdf_jobs WHERE status = 'pending' AND attempts < 3 ORDER BY created_at LIMIT 1").first();
+      if (!j) break;
+      const lease = await env.DB.prepare("UPDATE pdf_jobs SET status = 'running', updated_at = ? WHERE token = ? AND status = 'pending'").bind(Date.now(), j.token).run();
+      if (!(lease as any)?.meta?.changes) continue;
+      try {
+        await buildPdfBg(env, String(j.token), JSON.parse(String(j.ctx)));
+        await env.DB.prepare("DELETE FROM pdf_jobs WHERE token = ?").bind(j.token).run();
+        done.push(String(j.token).slice(0, 6) + " ok " + (Date.now() - t0) + "ms");
+      } catch (e) {
+        const err = String((e as Error).message || e).slice(0, 300);
+        await env.DB.prepare("UPDATE pdf_jobs SET attempts = attempts + 1, status = CASE WHEN attempts + 1 >= 3 THEN 'failed' ELSE 'pending' END, err = ?, updated_at = ? WHERE token = ?").bind(err, Date.now(), j.token).run();
+        console.error("[frPdf] job", String(j.token).slice(0, 6), err);
+        done.push(String(j.token).slice(0, 6) + " err " + err);
+      }
+    }
+  } catch (e) { console.error("[frPdf] cron", (e as Error).message); }
+  return done.join(" | ");
+}
+
+/** Admin: queue a PDF build from a transcript (no live interview), returns the token to fetch it with. */
+export async function adminReportQueue(req: Request, env: Env): Promise<Response> {
+  const b: any = await req.json().catch(() => ({}));
+  const exchange = String(b.exchange || "").slice(0, 16000);
+  if (exchange.length < 40) return json({ code: 400, message: "Transcription trop courte." }, 400);
+  const wizard = b.wizard && typeof b.wizard === "object" ? b.wizard : {};
+  const token = randomHex(16);
+  try { await storeDetail(env, token, "preview", "", ""); } catch (e) { return json({ code: 500, message: "Stockage impossible : " + String((e as Error).message).slice(0, 120) }, 500); }
+  await enqueuePdf(env, token, { wizard, transcript: exchange, meta: { ...interviewMeta(b.meta, wizard, token), jdText: String(wizard.job_description || b.jd || "").slice(0, 4000) } });
+  return json({ code: 100, token });
 }
 
 /** Background: writes the plan (kept as a fallback for on-demand rendering), renders the PDF and stores it 24 h. */

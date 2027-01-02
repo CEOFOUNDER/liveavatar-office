@@ -634,7 +634,17 @@ async function storeDetail(env, token, emailId, name, md) {
   const now = Date.now();
   await env.DB.prepare("INSERT INTO detailed_reports (token, email_id, name, markdown, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, emailId, name, md, now, now + ttlMs(env)).run();
 }
-function bilanHtml(name, md, detailUrl) {
+var DEFAULT_SIGNATURE = { title: "AI Coach Entretien Cadre", subtitle: "Entra\xEEnement d'entretien pour cadres" };
+function signature(env) {
+  const pick = (v, d) => v === void 0 || v === null ? d : clean(v, 80);
+  return { title: pick(env?.REPORT_SIGNATURE_TITLE, DEFAULT_SIGNATURE.title), subtitle: pick(env?.REPORT_SIGNATURE_SUBTITLE, DEFAULT_SIGNATURE.subtitle) };
+}
+function signatureHtml(sig) {
+  const t = escapeHtml(sig.title);
+  const s = escapeHtml(sig.subtitle);
+  return `<hr style="border:0;border-top:1px solid #e2d6b8;margin:28px 0 14px"><div style="color:#222;font-size:15px;line-height:1.45">${t ? `<div style="font-weight:bold">${t}</div>` : ""}${s ? `<div style="color:#555">${s}</div>` : ""}</div>`;
+}
+function bilanHtml(name, md, detailUrl, sig = DEFAULT_SIGNATURE) {
   const rows = [];
   let h = escapeHtml(md);
   h = h.replace(/^\|(.+)\|\s*\n\|[-|: ]+\|\s*\n((?:\|.*\|\s*\n?)+)/gm, (_m, head, b) => {
@@ -649,7 +659,7 @@ function bilanHtml(name, md, detailUrl) {
   return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
 <p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entra\xEEnement d'entretien de cadre :</p><div>${h}</div>
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
-<hr style="border:0;border-top:1px solid #e2d6b8;margin:28px 0 14px"><div style="color:#222;font-size:15px;line-height:1.45"><div style="font-weight:bold">AI Coach Entretien Cadre</div><div style="color:#555">Entra\xEEnement d'entretien pour cadres</div></div></body></html>`;
+${signatureHtml(sig)}</body></html>`;
 }
 async function handleDetail(req, env) {
   if (req.method !== "GET") return json({ code: 405, message: "M\xE9thode non autoris\xE9e." }, 405);
@@ -733,7 +743,7 @@ async function handleReport(req, env) {
     const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.REPORT_FROM || "AI Coach Entretien Cadre <coach@seethenextmove.ai>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md, detailUrl) })
+      body: JSON.stringify({ from: env.REPORT_FROM || "AI Coach Entretien Cadre <coach@seethenextmove.ai>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md, detailUrl, signature(env)) })
     });
     const body2 = await r.json().catch(() => ({}));
     if (!r.ok) {

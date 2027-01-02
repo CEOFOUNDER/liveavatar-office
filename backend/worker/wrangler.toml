@@ -18,3 +18,6 @@ FR_TRIAL_MINUTES = "2"
 FR_DEMO_DAILY_CAP = "50"
 FR_CADRES_AGENT = "88861439-8322-4cee-a9ad-cb56c42c84c6"
 REPORT_FROM = "AI Coach Entretien Cadre <coach@seethenextmove.ai>"
+# E-mail signature (defaults = agreed wording). Override in Cloudflare > frcoach-api > Settings > Variables; empty string hides a line.
+REPORT_SIGNATURE_TITLE = "AI Coach Entretien Cadre"
+REPORT_SIGNATURE_SUBTITLE = "Entraînement d'entretien pour cadres"

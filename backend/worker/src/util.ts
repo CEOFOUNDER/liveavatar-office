@@ -5,6 +5,9 @@ export interface Env {
   LIVEAVATAR_API_KEY: string;
   RESEND_API_KEY?: string;
   REPORT_FROM?: string;
+  /** E-mail signature (defaults: "AI Coach Entretien Cadre" / "Entraînement d'entretien pour cadres"). */
+  REPORT_SIGNATURE_TITLE?: string;
+  REPORT_SIGNATURE_SUBTITLE?: string;
   REPORT_MODEL?: string;
   REPORT_API_URL?: string;
   REPORT_API_KEY?: string;

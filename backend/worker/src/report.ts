@@ -136,7 +136,22 @@ async function storeDetail(env: Env, token: string, emailId: string, name: strin
     .bind(token, emailId, name, md, now, now + ttlMs(env)).run();
 }
 
-export function bilanHtml(name: string, md: string, detailUrl?: string) {
+/** Agreed default signature (approved by Gilles); overridable per deployment. */
+export const DEFAULT_SIGNATURE = { title: "AI Coach Entretien Cadre", subtitle: "Entraînement d'entretien pour cadres" };
+
+/** Backend-configurable signature: REPORT_SIGNATURE_TITLE / REPORT_SIGNATURE_SUBTITLE (empty value hides a line; unset → default). */
+export function signature(env?: Partial<Env>) {
+  const pick = (v: string | undefined, d: string) => (v === undefined || v === null ? d : clean(v, 80));
+  return { title: pick(env?.REPORT_SIGNATURE_TITLE, DEFAULT_SIGNATURE.title), subtitle: pick(env?.REPORT_SIGNATURE_SUBTITLE, DEFAULT_SIGNATURE.subtitle) };
+}
+
+export function signatureHtml(sig: { title: string; subtitle: string }) {
+  const t = escapeHtml(sig.title);
+  const s = escapeHtml(sig.subtitle);
+  return `<hr style="border:0;border-top:1px solid #e2d6b8;margin:28px 0 14px"><div style="color:#222;font-size:15px;line-height:1.45">${t ? `<div style="font-weight:bold">${t}</div>` : ""}${s ? `<div style="color:#555">${s}</div>` : ""}</div>`;
+}
+
+export function bilanHtml(name: string, md: string, detailUrl?: string, sig: { title: string; subtitle: string } = DEFAULT_SIGNATURE) {
   const rows: string[] = [];
   let h = escapeHtml(md);
   h = h.replace(/^\|(.+)\|\s*\n\|[-|: ]+\|\s*\n((?:\|.*\|\s*\n?)+)/gm, (_m, head: string, b: string) => {
@@ -159,7 +174,7 @@ export function bilanHtml(name: string, md: string, detailUrl?: string) {
   return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
 <p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entraînement d'entretien de cadre :</p><div>${h}</div>
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
-<hr style="border:0;border-top:1px solid #e2d6b8;margin:28px 0 14px"><div style="color:#222;font-size:15px;line-height:1.45"><div style="font-weight:bold">AI Coach Entretien Cadre</div><div style="color:#555">Entraînement d'entretien pour cadres</div></div></body></html>`;
+${signatureHtml(sig)}</body></html>`;
 }
 
 /** Public: the purchase page reads the prepared detailed report; expired or unknown token → 410 and the row is deleted. */
@@ -252,7 +267,7 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
     const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.REPORT_FROM || "AI Coach Entretien Cadre <coach@seethenextmove.ai>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md, detailUrl) }),
+      body: JSON.stringify({ from: env.REPORT_FROM || "AI Coach Entretien Cadre <coach@seethenextmove.ai>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md, detailUrl, signature(env)) }),
     });
     const body: any = await r.json().catch(() => ({}));
     if (!r.ok) {

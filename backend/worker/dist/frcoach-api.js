@@ -1970,6 +1970,13 @@ function interviewMeta(meta, wizard, token) {
   const language = /^(en|es|de|it|pt)/i.test(String(wizard?.language || wizard?.lang || "fr")) ? "Fran\xE7ais (rapport)" : "Fran\xE7ais";
   return { date, duration, language, reference };
 }
+function toBytes(v) {
+  if (v instanceof ArrayBuffer) return v;
+  if (ArrayBuffer.isView(v)) return v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength);
+  if (Array.isArray(v)) return Uint8Array.from(v).buffer;
+  if (v && typeof v === "object" && Array.isArray(v.data)) return Uint8Array.from(v.data).buffer;
+  return new ArrayBuffer(0);
+}
 async function handleDetailPdf(req, env) {
   try {
     return await detailPdf(req, env);
@@ -2000,7 +2007,8 @@ async function detailPdf(req, env) {
     if (pending) return new Response(JSON.stringify({ code: 202, message: "Le rapport d\xE9taill\xE9 est en cours de pr\xE9paration, r\xE9essayez dans une minute." }), { status: 202, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60", "X-Robots-Tag": "noindex" } });
     return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conserv\xE9 24 heures)." }, 410);
   }
-  const bytes = pdf.bytes instanceof ArrayBuffer ? pdf.bytes : pdf.bytes.buffer.slice(pdf.bytes.byteOffset, pdf.bytes.byteOffset + pdf.bytes.byteLength);
+  const bytes = toBytes(pdf.bytes);
+  if (!bytes.byteLength) return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conserv\xE9 24 heures)." }, 410);
   const safe = String(row?.name || "candidat").normalize("NFD").replace(/[^A-Za-z0-9]/g, "") || "candidat";
   return new Response(bytes, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Rapport_Entretien_${safe}.pdf"`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }

@@ -140,6 +140,15 @@ export function interviewMeta(meta: any, wizard: any, token: string) {
 }
 
 /** Public/admin: the detailed report PDF (paid report, or admin token). */
+/** D1 bindings may hand a BLOB back as ArrayBuffer, a typed array or a plain number array, depending on the runtime. */
+export function toBytes(v: any): ArrayBuffer {
+  if (v instanceof ArrayBuffer) return v;
+  if (ArrayBuffer.isView(v)) return v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength);
+  if (Array.isArray(v)) return Uint8Array.from(v).buffer as ArrayBuffer;
+  if (v && typeof v === "object" && Array.isArray((v as any).data)) return Uint8Array.from((v as any).data).buffer as ArrayBuffer;
+  return new ArrayBuffer(0);
+}
+
 export async function handleDetailPdf(req: Request, env: Env): Promise<Response> {
   try { return await detailPdf(req, env); } catch (e) { console.error("[frPdf] download", (e as Error).stack || (e as Error).message); return json({ code: 500, message: "Téléchargement impossible : " + String((e as Error).message).slice(0, 160) }, 500); }
 }
@@ -162,7 +171,8 @@ async function detailPdf(req: Request, env: Env): Promise<Response> {
     if (pending) return new Response(JSON.stringify({ code: 202, message: "Le rapport détaillé est en cours de préparation, réessayez dans une minute." }), { status: 202, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60", "X-Robots-Tag": "noindex" } });
     return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conservé 24 heures)." }, 410);
   }
-  const bytes: ArrayBuffer = pdf.bytes instanceof ArrayBuffer ? pdf.bytes : (pdf.bytes.buffer.slice(pdf.bytes.byteOffset, pdf.bytes.byteOffset + pdf.bytes.byteLength));
+  const bytes = toBytes(pdf.bytes);
+  if (!bytes.byteLength) return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conservé 24 heures)." }, 410);
   const safe = String(row?.name || "candidat").normalize("NFD").replace(/[^A-Za-z0-9]/g, "") || "candidat";
   return new Response(bytes, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Rapport_Entretien_${safe}.pdf"`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }

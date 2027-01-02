@@ -141,6 +141,9 @@ export function interviewMeta(meta: any, wizard: any, token: string) {
 
 /** Public/admin: the detailed report PDF (paid report, or admin token). */
 export async function handleDetailPdf(req: Request, env: Env): Promise<Response> {
+  try { return await detailPdf(req, env); } catch (e) { console.error("[frPdf] download", (e as Error).stack || (e as Error).message); return json({ code: 500, message: "Téléchargement impossible : " + String((e as Error).message).slice(0, 160) }, 500); }
+}
+async function detailPdf(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const t = url.searchParams.get("t") || "";
   if (req.method !== "GET") return json({ code: 405, message: "Méthode non autorisée." }, 405);

@@ -1971,6 +1971,14 @@ function interviewMeta(meta, wizard, token) {
   return { date, duration, language, reference };
 }
 async function handleDetailPdf(req, env) {
+  try {
+    return await detailPdf(req, env);
+  } catch (e) {
+    console.error("[frPdf] download", e.stack || e.message);
+    return json({ code: 500, message: "T\xE9l\xE9chargement impossible : " + String(e.message).slice(0, 160) }, 500);
+  }
+}
+async function detailPdf(req, env) {
   const url = new URL(req.url);
   const t = url.searchParams.get("t") || "";
   if (req.method !== "GET") return json({ code: 405, message: "M\xE9thode non autoris\xE9e." }, 405);

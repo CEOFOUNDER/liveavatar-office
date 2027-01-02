@@ -10,7 +10,7 @@ LiveAvatar / HeyGen pages for Gilles Bonelli (seethenextmove.com).
 | `backend/worker/` | Backend of `fr/`: Cloudflare Worker `frcoach-api` + D1 `frcoach`, deployed from GitHub only: verified bundle `backend/worker/dist/frcoach-api.js`; e-mail signature configurable (`REPORT_SIGNATURE_TITLE` / `REPORT_SIGNATURE_SUBTITLE`) (`backend/README.md`, section 12 of the spec) |
 | `.github/workflows/deploy-worker.yml` | GitHub Actions deployment of the backend (path A) |
 | `.github/workflows/docs-check.yml` | Read-only documentation check on every push and pull request |
-| `docs/AI-COACH-SPEC.md` / `.pdf` | Functional specification (v4.21); live backend: https://frcoach-api.gilles-bonelli.workers.dev |
+| `docs/AI-COACH-SPEC.md` / `.pdf` | Functional specification (v4.22); live backend: https://frcoach-api.gilles-bonelli.workers.dev |
 | `tools/docs_sync.py` | Documentation check and publishing (`--push`) |
 | `backend/worker/e2e/` | End-to-end harness, scenarios and quality review (`REVIEW.md`) |
 | `UPLOAD.md` | How to deploy the backend from GitHub |

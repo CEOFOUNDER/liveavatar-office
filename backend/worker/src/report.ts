@@ -12,7 +12,7 @@ import { generatePlan, type PlanCtx } from "./reportplan";
 import { allow, companyInfo } from "./session";
 import { isAdmin } from "./minutes";
 import { E, langOf, LANG_NAME, type Lang } from "./pdf/strings";
-import { interviewLang } from "./session";
+import { interviewLang, isBilingual } from "./session";
 
 export const DETAIL_URL = "https://ceofounder.github.io/liveavatar-office/fr/detail.html";
 export const DETAIL_PRICE = "83,30 €";
@@ -22,8 +22,10 @@ const ttlMs = (env: Env) => Math.max(0.001, Number(env.FR_DETAIL_TTL_HOURS ?? 24
 import { lastWebhookEvent } from "./resendwh";
 export function bilanMessages(wizard: any = {}, transcriptText: string, info = "", langIn?: string) {
   const w = wizard || {};
-  const lang: Lang = langOf(langIn || w.language || w.lang);
+  const bi = isBilingual(w);
+  const lang: Lang = bi ? "fr" : langOf(langIn || w.language || w.lang);
   const S = E[lang];
+  const biLine = bi ? " Ce test évalue le niveau d'anglais : l'entretien s'est déroulé en français et en anglais. Commence le compte rendu par une phrase « Niveau d'anglais estimé : B2 » (A2 à C2), suivie de sa justification en 20 mots, avant le paragraphe d'ensemble." : "";
   const fig = "d\u2019une vraie réponse du candidat";
   const ctx = [
     w.role && `Poste visé : ${clean(w.role, 80)}`,
@@ -31,13 +33,13 @@ export function bilanMessages(wizard: any = {}, transcriptText: string, info = "
     w.company_type && `Type d'entreprise : ${clean(w.company_type, 40)}`,
     w.interview_stage && `Étape : ${clean(w.interview_stage, 40)}`,
     w.skills && `Compétences visées : ${clean(w.skills, 300)}`,
-    w.language && `Langue : ${clean(w.language, 10)}`,
+    w.language && (bi ? "Langue : français et anglais (évaluation du niveau d'anglais)" : `Langue : ${clean(w.language, 10)}`),
     w.company_url && `Société visée (lien) : ${clean(String(w.company_url).replace(/^https?:\/\//i, "").replace(/\/.*$/, ""), 80)}`,
     info && `Recherche rapide sur la société : ${clean(info, 600)}`,
     w.job_description && `Fiche de poste fournie : ${clean(w.job_description, 600)}`,
   ].filter(Boolean).join(" · ");
   return [
-    { role: "system", content: S.sysShort(fig) },
+    { role: "system", content: S.sysShort(fig) + biLine },
     {
       role: "user",
       content: `Candidat : ${clean(w.first_name, 40) || "candidat"}. ${ctx || "Poste : cadre"}.\n\nÉchanges de l'entretien (chronologiques) :\n${transcriptText.slice(0, 14000)}`,
@@ -132,7 +134,8 @@ export function interviewMeta(meta: any, wizard: any, token: string, langIn?: st
   const duration = sec >= 60 ? (lang === "en" ? `${mins} minutes` : `${mins} minutes`) : sec ? (fr ? `${sec} secondes` : `${sec} seconds`) : fr ? "entretien court" : "short interview";
   const exp = new Date(Date.now() + 24 * 3600e3);
   const reference = fr ? `Réf. ${token.slice(0, 8).toUpperCase()}, valable jusqu'au ${exp.getUTCDate()} ${MO[exp.getUTCMonth()]}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC` : `Ref. ${token.slice(0, 8).toUpperCase()}, valid until ${MO[exp.getUTCMonth()]} ${exp.getUTCDate()}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC`;
-  return { date, duration, language: LANG_NAME[lang], reference, lang };
+  const language = isBilingual(wizard) ? `Français et ${LANG_NAME[langOf(interviewLang(wizard))]}` : LANG_NAME[lang];
+  return { date, duration, language, reference, lang };
 }
 
 /** Public/admin: the detailed report PDF (paid report, or admin token). */
@@ -366,9 +369,10 @@ export async function handleReport(req: Request, env: Env, ctx?: ExecutionContex
     // The page's live transcript (recruiter + candidate) is richer than LiveAvatar's (candidate only); keep the best available.
     const full = exchange.split("\n").length >= 4 ? exchange : [exchange, text].filter(Boolean).join("\n");
     if (full.replace(/\s/g, "").length < 40) return json({ code: 409, message: "L'entretien était trop court pour rédiger un compte rendu." }, 409);
+    const bi = isBilingual(b.wizard || {});
+    const lang: Lang = bi ? "fr" : langOf(interviewLang(b.wizard || {}));
     const md = await shortReport(env, bilanMessages(b.wizard || {}, full, await companyInfo(b.wizard?.company_url), lang), lang);
     if (!md) return json({ code: 502, message: "Le compte rendu n'a pas pu être rédigé. Réessayez." }, 502);
-    const lang: Lang = langOf(interviewLang(b.wizard || {}));
     const name = clean(b.wizard?.first_name, 40) || (lang === "fr" ? "vous" : "you");
     if (!env.RESEND_API_KEY || !t.e) return json({ code: 100, sent: false, markdown: md });
     // Detailed report (F13): written now, kept 24 hours, deleted after. Never blocks the free report.
@@ -453,7 +457,7 @@ export async function adminReportQueue(req: Request, env: Env): Promise<Response
   const wizard = b.wizard && typeof b.wizard === "object" ? b.wizard : {};
   const token = randomHex(16);
   try { await storeDetail(env, token, "preview", "", ""); } catch (e) { return json({ code: 500, message: "Stockage impossible : " + String((e as Error).message).slice(0, 120) }, 500); }
-  await enqueuePdf(env, token, { wizard, transcript: exchange, lang: langOf(interviewLang(wizard)), meta: { ...interviewMeta(b.meta, wizard, token, langOf(interviewLang(wizard))), jdText: String(wizard.job_description || b.jd || "").slice(0, 4000) } });
+  await enqueuePdf(env, token, { wizard, transcript: exchange, lang: isBilingual(wizard) ? "fr" : langOf(interviewLang(wizard)), meta: { ...interviewMeta(b.meta, wizard, token, isBilingual(wizard) ? "fr" : langOf(interviewLang(wizard))), jdText: String(wizard.job_description || b.jd || "").slice(0, 4000) } });
   return json({ code: 100, token });
 }
 

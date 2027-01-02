@@ -32,7 +32,7 @@ async function getFonts(env: Env): Promise<{ regular: Uint8Array; bold: Uint8Arr
   return fontCache;
 }
 
-export interface PdfOut { bytes: Uint8Array; pages: number; checks: ReturnType<typeof checkPdf>; fonts: string[]; sizes: number[]; ms?: { compose: number; render: number } }
+export interface PdfOut { bytes: Uint8Array; pages: number; checks: ReturnType<typeof checkPdf>; fonts: string[]; sizes: number[]; ms?: { compose: number; render: number }; lang?: string }
 
 /** Wall-clock timer (Date.now() is frozen between I/O in Workers). */
 export const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());

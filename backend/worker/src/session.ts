@@ -23,9 +23,26 @@ export const OPENINGS: Record<string, (n: string) => string> = {
   de: (n) => `Guten Tag ${n}, ich bin Ihr KI-Interview-Coach für Führungskräfte. Willkommen und danke für Ihre Zeit. Bevor wir beginnen: Wie geht es Ihnen heute?`,
   it: (n) => `Buongiorno ${n}, sono il suo AI Coach per i Colloqui dei Dirigenti. Grazie per il tempo. Prima di iniziare, come sta oggi?`,
 };
+const OPENINGS_BILINGUAL: Record<string, (n: string) => string> = {
+  en: (n) => `Bonjour ${n}, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Aujourd'hui, l'entretien se déroule en français et en anglais, pour évaluer votre niveau d'anglais. Comment tallez-vous aujourd'hui ?`,
+  es: (n) => `Bonjour ${n}, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Aujourd'hui, l'entretien se déroule en français et en espagnol, pour évaluer votre niveau d'espagnol. Comment tallez-vous aujourd'hui ?`,
+  de: (n) => `Bonjour ${n}, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Aujourd'hui, l'entretien se déroule en français et en allemand, pour évaluer votre niveau d'allemand. Comment tallez-vous aujourd'hui ?`,
+  it: (n) => `Bonjour ${n}, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Aujourd'hui, l'entretien se déroule en français et en italien, pour évaluer votre niveau d'italien. Comment tallez-vous aujourd'hui ?`,
+};
+const LOCK_BI = (l: string) =>
+  `This interview assesses the candidate's level of ${LANGS[l]}: it runs in French and in ${LANGS[l]}. You speak only French or ${LANGS[l]}, never another language. ` +
+  `Open in French. In the first third, ask in French. Then alternate: ask in ${LANGS[l]} at least two behavioural questions (for example: a one-minute self-presentation, how the candidate handled a difficult decision, what the candidate would do in the first 90 days in the role) and let the candidate answer fully in ${LANGS[l]}; comment in one short ${LANGS[l]} sentence, then return to French. ` +
+  `Start each reply by restating the candidate's answer in one short sentence, in the language of that answer. If the candidate refuses to answer in ${LANGS[l]}, ask once more politely in French, then continue in French.`;
+LANGUAGE_LOCK.en = LOCK_BI("en"); LANGUAGE_LOCK.es = LOCK_BI("es"); LANGUAGE_LOCK.de = LOCK_BI("de"); LANGUAGE_LOCK.it = LOCK_BI("it");
+
 export function openingLine(wizard: any = {}) {
+  if (isBilingual(wizard)) return (OPENINGS_BILINGUAL[interviewLang(wizard)] || OPENINGS_BILINGUAL.en)(firstName(wizard.first_name) || "et bienvenue");
   return (OPENINGS[interviewLang(wizard)] || OPENINGS.fr)(firstName(wizard.first_name) || (interviewLang(wizard) === "fr" ? "et bienvenue" : "there"));
 }
+/** Foreign-language practice (en, es, de, it): the interview runs in French and in the foreign language to assess the level. */
+export const FOREIGN: Record<string, string> = { en: "anglais", es: "espagnol", de: "allemand", it: "italien" };
+export const isBilingual = (wizard: any = {}) => interviewLang(wizard) !== "fr";
+
 export function interviewLang(wizard: any = {}) {
   const l = String(wizard.language || "fr").toLowerCase().slice(0, 2);
   return Object.prototype.hasOwnProperty.call(LANGS, l) ? l : "fr";
@@ -107,8 +124,9 @@ export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes =
     covered: clean(prior.covered, 300) || "rien pour l'instant",
     next: clean(prior.next, 300) || "l'accueil et l'agenda",
     support_email: clean(env.SUPPORT_EMAIL || "l'adresse de support de la plateforme", 80),
-    interview_language: LANGS[interviewLang(wizard)],
+    interview_language: isBilingual(wizard) ? `français et ${LANGS[interviewLang(wizard)]} (évaluation du niveau d'${FOREIGN[interviewLang(wizard)]})` : LANGS[interviewLang(wizard)],
     language_lock: LANGUAGE_LOCK[interviewLang(wizard)],
+    language_task: isBilingual(wizard) ? `Au moins deux questions posées en ${LANGS[interviewLang(wizard)]}, réponses attendues dans cette langue ; le niveau de ${FOREIGN[interviewLang(wizard)]} est noté dans le compte rendu.` : "non applicable",
     company_url: (() => { try { return clean(new URL(/^https?:\/\//i.test(wizard.company_url || "") ? wizard.company_url : "https://" + (wizard.company_url || "")).hostname.replace(/^www\./, ""), 80); } catch { return "non fournie"; } })(),
     company_info: info || "non fournie",
     job_description: clean(wizard.job_description, 3000) || "non fournie",
@@ -201,7 +219,7 @@ export async function handleSession(req: Request, env: Env): Promise<Response> {
   const payload: Record<string, unknown> = {
     mode: "FULL",
     avatar_id: env.AVATAR_ID || DEFAULT_AVATAR,
-    voice_agent: { id: agent, language: interviewLang(b.wizard || {}), dynamic_variables: frVars(env, b.wizard || {}, prior, grantMin, await companyInfo(b.wizard?.company_url)) },
+    voice_agent: { id: agent, language: isBilingual(b.wizard || {}) ? "fr" : interviewLang(b.wizard || {}), dynamic_variables: frVars(env, b.wizard || {}, prior, grantMin, await companyInfo(b.wizard?.company_url)) },
     max_session_duration: grant,
   };
   if (typeof prior.prev_session_id === "string" && /^[A-Za-z0-9-]{8,64}$/.test(prior.prev_session_id)) payload.memory = { prev_session_id: prior.prev_session_id };

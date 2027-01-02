@@ -335,3 +335,29 @@ export const E: Record<Lang, EmailStr> = {
   },
 };
 void L;
+
+/** Bilingual mode: the interview runs in French and in a foreign language to assess the level; the report is French with this section. */
+export const FOREIGN_NAME: Record<string, string> = { en: "anglais", es: "espagnol", de: "allemand", it: "italien" };
+export const LR_FR = {
+  title: (l: string) => `Niveau d'${FOREIGN_NAME[l] || "anglais"} estimé`,
+  intro: "Une partie de l'entretien s'est déroulée en français, une autre en langue étrangère, pour évaluer le niveau réel d'un cadre qui candidate à l'international. L'estimation porte sur les réponses données en langue étrangère ; la grille est celle du CECRL, de A2 (utilisateur élémentaire) à C2 (niveau de maîtrise).",
+  cefrLabel: "Niveau estimé (CECRL)",
+  expectedLabel: "Niveau attendu pour ce poste",
+  summaryLabel: "Synthèse",
+  critH: ["Critère", "Niveau", "Preuve dans l'entretien"],
+  critLabel: "Critères d'évaluation",
+  critNames: ["Compréhension des questions", "Fluidité", "Vocabulaire professionnel", "Grammaire et précision", "Prononciation et intelligibilité"],
+  prioLabel: "Trois priorités pour progresser",
+  note: "Estimation fondée sur les réponses transcrites pendant l'entretien ; la prononciation est appréciée à travers la transcription vocale.",
+  none: "Réponses en langue étrangère insuffisantes pour une estimation fiable.",
+  refLabel: "Repères CECRL",
+  refH: ["Niveau", "Ce que le candidat démontre à ce niveau", "Attendu"],
+  phrasesLabel: "Phrases clés à préparer en anglais",
+  phrasesH: ["Ce qu'il faut dire en français", "Version en anglais, prête à dire"],
+  ref: [
+    ["B1", "Communique les idées principales sur des sujets familiers ; reformule quand le vocabulaire manque.", "insuffisant"],
+    ["B2", "Développe un argument, gère l'imprévu en réunion ; hésitations sans gêne pour l'interlocuteur.", "minimum"],
+    ["C1", "S'exprime avec aisance et précision, nuance un propos, négocie sans effort visible.", "visé"],
+    ["C2", "Maîtrise proche de la langue maternelle, y compris les registres et les sous-entendus.", "rarement exigé"],
+  ],
+};

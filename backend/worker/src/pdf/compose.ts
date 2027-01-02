@@ -5,7 +5,7 @@
  */
 import { Eng, S, M, W, BOTTOM, TOP, levelOf, fmtScore } from "./layout";
 import { stripTitle, normalizeText } from "../langfr";
-import { R, langOf, type Lang, type ReportStr } from "./strings";
+import { R, LR_FR, langOf, type Lang, type ReportStr } from "./strings";
 
 export interface PlanMeta { role: string; company: string; location: string; candidate: string; seniority: string; company_type: string; stage: string; skills: string; focus: string; interview_date: string; duration: string; language: string; reference: string; lang?: string }
 export interface PlanQuestion { kind: string; title: string; time: string; quote: string; why: string; base_answer: string; strong_answer: string; your_answer: string; analysis: string; scores: number[]; reasons: string[]; if_returns: string[] }
@@ -20,7 +20,10 @@ export interface Plan {
   pitfalls: { pitfall: string; instead: string }[];
   conclusion: { synthesis: string; strengths: string[]; actions: string[]; plan: { day: string; action: string; result: string }[]; message: string };
   annex: { time: string; who: string; text: string }[];
+  /** Bilingual mode (interview in French and in a foreign language): level assessment of that language. */
+  language_review?: LangReview;
 }
+export interface LangReview { cefr: string; sentence: string; expected: string; summary: string; criteria: { name: string; level: string; evidence: string }[]; priorities: string[]; phrases?: { fr: string; en: string }[] }
 
 export const planLang = (p: { meta?: { lang?: string } }): Lang => langOf(p?.meta?.lang);
 export const qMean = (q: PlanQuestion) => q.scores.reduce((a, b) => a + b, 0) / Math.max(1, q.scores.length);
@@ -40,17 +43,22 @@ const qSpeaker = (q: PlanQuestion, L: ReportStr) => `${q.kind === "implicit" ? L
 const scoreCell = (v: number, l: Lang) => ({ text: fmtScore(v, l), bold: true });
 const levelText = (v: number, L: ReportStr) => L.levels[levelOf(v)];
 
-export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr) {
+/** Section keys in page order; the number shown before each title is its rank (the language section shifts the rest). */
+const SEC = ["p1", "p2", "p3", "lr", "p4", "p5", "p6", "p7"] as const;
+const secNum = (p: Plan, k: string) => { const ks = p.language_review ? [...SEC] : SEC.filter((x) => x !== "lr"); const i = ks.indexOf(k as any); return String(i + 1); };
+export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr, review?: string) {
+  const N = (k: string) => `${secNum(p, k)}  `;
   return [
     { level: 0, label: L.summaryTitle },
-    { level: 0, label: `1  ${L.p1}` },
-    { level: 0, label: `2  ${L.p2}` },
-    { level: 0, label: `3  ${L.p3}` },
+    { level: 0, label: N("p1") + L.p1 },
+    { level: 0, label: N("p2") + L.p2 },
+    { level: 0, label: N("p3") + L.p3 },
     ...qHeads(p, L).map((label) => ({ level: 1, label })),
-    { level: 0, label: `4  ${L.p4}` },
-    { level: 0, label: `5  ${L.p5}` },
-    { level: 0, label: `6  ${L.p6}` },
-    ...(extended ? [{ level: 0, label: `7  ${L.p7}` }] : []),
+    ...(p.language_review ? [{ level: 0, label: N("lr") + LR_FR.title(review || "en") }] : []),
+    { level: 0, label: N("p4") + L.p4 },
+    { level: 0, label: N("p5") + L.p5 },
+    { level: 0, label: N("p6") + L.p6 },
+    ...(extended ? [{ level: 0, label: N("p7") + L.p7 }] : []),
     { level: 0, label: L.annex },
   ];
 }
@@ -109,7 +117,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   // ---------- 3. Table of contents (label and page number, no leader dots) ----------
   e.h1("", L.tocTitle);
   e.y += 10;
-  tocLabels(p, !!opts.extended, L).forEach((t) => {
+  tocLabels(p, !!opts.extended, L, (p.meta as any).review).forEach((t) => {
     const hit = tocPages ? tocPages.find((h) => h.label === t.label) : undefined;
     const pg = hit ? hit.page : 0;
     const x = M + t.level * 16, size = S.body, lh = size * 1.6;
@@ -170,8 +178,37 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
     e.table([W * 0.28, 60, W * 0.72 - 60], L.gridH, rows);
     e.label(L.ifBack, 16); e.bullets(q.if_returns.slice(0, 4).map(n));
   });
+  // ---------- 6b. Level of the foreign language (bilingual mode) ----------
+  if (p.language_review) {
+    const LR = p.language_review, RN = LR_FR;
+    if (BOTTOM - e.y < 260 && e.fill >= 0.25) e.newPage();
+    e.y += 10;
+    e.h1(secNum(p, "lr"), RN.title((p.meta as any).review || "en"));
+    e.para(RN.intro);
+    e.table([150, W - 150], [], [
+      [RN.cefrLabel, `**${LR.cefr || "Non évalué"}**. ${n(LR.sentence) || RN.none}`],
+      [RN.expectedLabel, n(LR.expected) || "non précisé"],
+    ], { firstColBold: true });
+    if (LR.summary) { e.label(RN.summaryLabel, 16); e.para(n(LR.summary)); }
+    const keep = (blk: () => void) => { if (BOTTOM - e.y < e.measure(blk) && e.fill >= 0.25) e.newPage(); blk(); };
+    if (LR.criteria.length) keep(() => {
+      e.label(RN.critLabel, 16);
+      e.table([W * 0.28, 52, W * 0.72 - 52], RN.critH, LR.criteria.map((c) => [n(c.name), { text: c.level || "n.a.", bold: true }, n(c.evidence)]), { firstColBold: true });
+    });
+    if (LR.priorities.length) { e.label(RN.prioLabel, 16); e.numbered(LR.priorities.slice(0, 3).map(n)); }
+    if (LR.phrases && LR.phrases.length) keep(() => {
+      e.label(RN.phrasesLabel, 18);
+      e.table([W * 0.48, W * 0.52], RN.phrasesH, LR.phrases.slice(0, 5).map((x) => [n(x.fr), n(x.en)]), { firstColBold: true });
+    });
+    keep(() => {
+      e.label(RN.refLabel, 18);
+      e.table([52, W * 0.56 - 52, W * 0.44], RN.refH, RN.ref.map((r) => [r[0] === LR.cefr ? { text: r[0], bold: true } : r[0], n(r[1]), n(r[2])]), { firstColBold: true });
+    });
+    e.para(RN.note, { gap: 14 });
+    e.y += 14;
+  }
   // ---------- 7. Prepare ----------
-  e.h1("4", L.p4);
+  e.h1(secNum(p, "p4"), L.p4);
   e.para(L.s4Intro);
   p.prepare.slice(0, 5).forEach((q) => {
     e.h2(n(q.question));
@@ -180,10 +217,10 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
     e.label(L.strongAnswer, 12); e.para(n(q.strong_answer));
   });
   // ---------- 8. Pitfalls ----------
-  e.h1("5", L.p5);
+  e.h1(secNum(p, "p5"), L.p5);
   e.table([W * 0.4, W * 0.6], L.pitH, p.pitfalls.slice(0, 6).map((x) => [n(x.pitfall), n(x.instead)]), { firstColBold: true });
   // ---------- 9. Conclusion ----------
-  e.h1("6", L.p6);
+  e.h1(secNum(p, "p6"), L.p6);
   e.label(L.synth, 4); paras(e, p.conclusion.synthesis, n);
   e.label(L.scoresLabel, 16);
   e.table([W * 0.5, 60, W * 0.5 - 60], L.scoresH, [
@@ -194,13 +231,18 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   e.label(L.actionsLabel, 16); e.numbered(p.conclusion.actions.slice(0, 3).map(n));
   e.label(L.planLabel, 16);
   e.table([58, W * 0.56 - 58, W * 0.44], L.planH, p.conclusion.plan.slice(0, 7).map((x) => [n(x.day), n(x.action), n(x.result)]), { firstColBold: true });
-  e.box("action", L.messageLabel, n(p.conclusion.message), 16);
-  e.para(L.disclaimer, { gap: 14 });
-  e.para(L.sigTitle, { bold: true, gap: 8 });
-  e.para(L.sigSubtitle);
+  // The closing box and signature stay on one page (spec v4.0 §8: no page left half empty by a split).
+  const closeBlock = () => {
+    e.box("action", L.messageLabel, n(p.conclusion.message), 16);
+    e.para(L.disclaimer, { gap: 14 });
+    e.para(L.sigTitle, { bold: true, gap: 8 });
+    e.para(L.sigSubtitle);
+  };
+  if (BOTTOM - e.y < e.measure(closeBlock) && e.fill >= 0.25) e.newPage();
+  closeBlock();
   // ---------- 9b. Criterion profile and training plan (deterministic; added when the report needs its 20 pages) ----------
   if (opts.extended) {
-    e.h1("7", L.p7);
+    e.h1(secNum(p, "p7"), L.p7);
     e.para(L.s7Intro);
     e.label(L.profileLabel, 8);
     const sc = p.questions.filter((q) => q.scores.length === 5);

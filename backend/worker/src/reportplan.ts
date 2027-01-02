@@ -8,12 +8,14 @@ import { clean } from "./util";
 import { fixDeep, lintDeep, stripTags, RULES_PROMPT } from "./langfr";
 import { langOf, LANG_NAME, R, type Lang } from "./pdf/strings";
 import type { Plan, PlanQuestion } from "./pdf/compose";
+import { isBilingual, interviewLang, FOREIGN } from "./session";
+import { LR_FR } from "./pdf/strings";
 
 type Msg = { role: string; content: string };
 const FORBID = /(expérience enrichissante|moment agréable|belle expérience|bonne prestation dans l'ensemble|n'hésitez pas)/i;
 
 const RULES = (lang: Lang) =>
-  `Règles : ${lang === "fr" ? "français, vouvoiement" : "écris TOUT le contenu (textes, listes, niveaux, jours « J1 ») en " + LANG_NAME[lang] + " ; consignes en français, restitution en " + LANG_NAME[lang]}; jamais l'âge, le sexe, la famille, l'origine, la santé, la religion ni aucune donnée discriminante ; ce n'est pas une décision de recrutement. ` +
+  `Règles : ${lang === "fr" ? "TOUT le texte est rédigé en français, même si l'entretien ou une partie de l'entretien s'est déroulé en anglais ; seules les citations exactes du recruteur et du candidat gardent leur langue d'origine (question « quote », preuve « evidence »)" : "écris TOUT le contenu (textes, listes, niveaux, jours « J1 ») en " + LANG_NAME[lang] + " ; consignes en français, restitution en " + LANG_NAME[lang]}; jamais l'âge, le sexe, la famille, l'origine, la santé, la religion ni aucune donnée discriminante ; ce n'est pas une décision de recrutement. ` +
   "Rien de générique : chaque affirmation renvoie à une question posée, une réponse du candidat, la fiche de poste ou l'entreprise. Aucun compliment sans preuve tirée de la transcription. " +
   "N'invente aucun chiffre ni fait : ceux du candidat seulement ; sinon écris un repère entre crochets, par exemple [X jours de délai]. Tu ne mets ni titre principal, ni Markdown, ni emoji, ni étiquette : du texte simple. " +
   "Dans les exemples de réponse (base_answer, strong_answer), tu écris à la place du candidat, sans indiquer son genre" + (lang === "fr" ? " : pas d'adjectif accordé ni de nom de fonction au féminin (prêt/prête, directrice, responsable), tourne la phrase autrement (« Je suis disponible », « Je viens de piloter »). " : ". ") + RULES_PROMPT(lang);
@@ -52,6 +54,8 @@ const SCHEMA_A1 = `{"meta":{"role":"intitulé du poste préparé","company":"nom
 const SCHEMA_A2 = `{"role_data":{"company_synthesis":"2 paragraphes, 260 mots : l'entreprise et le poste vus de l'extérieur","jd_summary":"la fiche reformulée en 220 à 260 mots (missions, responsabilités, profil) ; si absente : 120 mots sur le poste type","jd_note":"une phrase si la fiche est incomplète ou absente, sinon chaîne vide","cross":["3 points de lecture croisée fiche + entretien + société, 35 mots chacun"]},
 "context":{"wants":"2 paragraphes, 340 mots : ce que l'entreprise recherche et la valeur qu'elle accorde au poste","kpis":[{"kpi":"indicateur","why":"pourquoi l'entreprise le suit, 35 mots"}],"stakes":[{"stake":"enjeu","happening":"ce qui se passe sur le marché, 35 mots","imposed":"ce que cela impose au poste, 45 mots"}]},
 "pitfalls":[{"pitfall":"piège observé dans cet entretien","instead":"ce qu'il faut faire à la place, 40 mots"}]}`;
+
+const SCHEMA_LANG = (l: string) => `{"language_review":{"cefr":"A2, B1, B2, C1 ou C2","cefr_sentence":"ce qui justifie ce niveau, 45 mots, en français","expected":"niveau attendu pour ce poste, 20 mots","summary":"120 mots : impression générale, aisance à l'oral, confiance, en français","criteria":[{"name":"${LR_FR.critNames.join('", "')} dans l\'ordre, name recopié","level":"A2 à C2","evidence":"citation exacte du candidat en ${LANG_NAME[l as Lang] || l}, 25 mots"}],"priorities":["priorité 1, 40 mots","priorité 2, 40 mots","priorité 3, 40 mots"],"phrases":[{"fr":"ce qu'il faut dire en français, 20 mots","en":"la version en anglais, prête à dire, 25 mots"}]}}`;
 
 const SCHEMA_PREPARE = `{"prepare":[{"question":"question probable non posée pendant l'entretien","why":"pourquoi elle sera posée, 75 mots","base_answer":"réponse de base, 110 mots","strong_answer":"réponse qui différencie, 135 mots reliés aux enjeux"}]}`;
 const SCHEMA_CLOSE = `{"conclusion":{"synthesis":"2 paragraphes, 280 mots : niveau atteint, ce qui change la donne","strengths":["3 forces à valoriser, 1 ligne avec preuve"],"actions":["3 actions concrètes avant l'entretien réel, 40 mots chacune"],"plan":[{"day":"J1","action":"action concrète, 25 mots","result":"résultat attendu, 15 mots"}], 7 lignes J1 à J7,"message":"60 mots, le conseil clé à appliquer"}}`;
@@ -143,7 +147,9 @@ function paragraphs(t: string) {
 }
 
 export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
-  const lang = langOf(c.lang || c.wizard?.language);
+  const rev = isBilingual(c.wizard || {}) ? interviewLang(c.wizard || {}) : "";
+  // Bilingual mode: the report is always French (the foreign language is assessed in its own section).
+  const lang: Lang = rev ? "fr" : langOf(c.lang || c.wizard?.language);
   const sys = _SYS(lang);
   const txt = (v: any, n = 1500) => _txt(v, n, lang);
   const arr = (v: any, n: number) => _arr(v, n, lang);
@@ -151,14 +157,16 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
   const critLine = RS.criteria.join(", ");
   const ctx = ctxText(c);
   const tr = c.transcript.slice(0, 16000);
-  const base = `${ctx}\n\nÉchanges de l'entretien (chronologiques, horodatés) :\n${tr}`;
+  const biNote = rev ? `\n\nCe test évalue le niveau d'${FOREIGN[rev]} : les réponses en ${LANG_NAME[rev as Lang] || rev} servent à cette évaluation. Le rapport reste entièrement rédigé en français ; les citations du candidat restent dans leur langue.` : "";
+  const base = `${ctx}${biNote}\n\nÉchanges de l'entretien (chronologiques, horodatés) :\n${tr}`;
   // Task A is split in two calls (A1: meta + summary, A2: role/company context + pitfalls): one call for both
   // sections reached the output limit and the JSON was cut mid-string.
   const pA = () => llm(env, sys, `${base}\n\nTâche A1. Méta-données et résumé d'une page du rapport. Schéma (clés exactes, texte simple) :\n${SCHEMA_A1}\n` +
-    `summary.axes reprend les 5 critères dans l'ordre (${critLine}),  notes cohérentes avec les questions (niveau réellement observé, de 1 à 5 par pas de 0,5). ${c.wizard?.first_name ? "Prénom du candidat : " + clean(c.wizard.first_name, 40) + "." : ""}`, 1600);
+    `summary.axes reprend les 5 critères dans l'ordre (${critLine}),  notes cohérentes avec les questions (niveau réellement observé, de 1 à 5 par pas de 0,5). ${c.wizard?.first_name ? "Prénom du candidat : " + clean(c.wizard.first_name, 40) + "." : ""}${rev ? " Ce test évalue aussi le niveau d'anglais : summary.sentence commence par une phrase de 18 mots donnant le niveau estimé (par exemple « Niveau d'anglais estimé : B2, … »)." : ""}`, 1600);
   const pA2 = () => llm(env, sys, `${base}\n\nTâche A2. Description du poste et données partagées, contexte de l'entreprise. Schéma (clés exactes, texte simple) :\n${SCHEMA_A2}\n` +
     `Exigences de volume (1 600 mots au total) : role_data.company_synthesis 260 mots ; context.wants 340 mots ; context.kpis 5 lignes ; context.stakes 5 lignes ; pitfalls 5 lignes (1 600 mots au total).`, 3000);
   const pD = () => llm(env, sys, `${base}\n\nTâche D. 5 questions probables pour ce poste qui n'ont PAS été posées pendant l'entretien (75 mots par champ « why », 110 mots « base_answer », 135 mots « strong_answer » ; 1 600 mots au total). Schéma :\n${SCHEMA_PREPARE}`, 3200);
+  const pF = () => { if (!rev) return Promise.resolve(null); const ln = LANG_NAME[rev as Lang] || rev; return llm(env, sys, `${base}\n\nTâche F. Évaluation du niveau d'${FOREIGN[rev]}. L'entretien s'est déroulé en français et en ${ln}. Évalue UNIQUEMENT les réponses du candidat données en ${ln}, au regard d'un cadre qui présente sa candidature à l'international. Barème CECRL A2 à C2 ; un francophone moyen se situe entre B1 et B2. 5 critères, EXACTEMENT 3 priorités distinctes (un objet par priorité), et 5 phrases clés du poste (un champ phrases de 5 objets), tirées de la fiche de poste et des questions posées. Schéma :\n${SCHEMA_LANG(rev)}`, 2200); };
   const pE = () => llm(env, sys, `${base}\n\nTâche E. Conclusion du rapport (900 mots au total). Schéma :\n${SCHEMA_CLOSE}\nExigences : plan sur 7 jours, J1 à J7.`, 2400);
   const idx = await llm(env, sys, `${base}\n\nTâche B. Liste d'abord, sans analyse, les questions à analyser : {"real":[{"title":"Question 1 — intitulé court","time":"mm:ss","quote":"question exacte du recruteur"}],"implicit":[{"title":"Sujet implicite — intitulé court","time":"mm:ss","quote":"phrase exacte du candidat qui ouvre le sujet"}]}. « real » = questions réellement posées par le recruteur (au plus 3, y compris l'ouverture) ; « implicit » = jusqu'à 4 sujets importants traités par le candidat sans question, un par sujet : présentation ou parcours, réalisation chiffrée, échec ou apprentissage, projet ou motivation. Horodatage mm:ss depuis le début de l'entretien.`, 1200);
   const list: { kind: string; title: string; time: string; quote: string }[] = [
@@ -170,8 +178,8 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
     `Exigences : 800 à 950 mots au total ; scores = 5 notes de 1 à 5 par pas de 0,5 dans l'ordre : ${critLine} ; sois exigeant et cohérent (une réponse sans chiffre ne dépasse pas 2,5 au critère 2).`;
   const qcall = (q: typeof list[number], i: number) => () => llm(env, sys, `${base}\n\nTâche C${i + 1}. Analyse UNIQUEMENT ${q.kind === "real" ? "la question posée par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : « ${q.quote} ». ${qreq(q)}`, 2600);
   const [a0, d0, e0, a20, ...rawQ0] = await runLimited([pA, pD, pE, pA2, ...list.map(qcall)]);
-  const [a, d, e, a2, ...rawQ] = await runLimited([
-    () => polish(env, base, "A1", a0, 1600, lang), () => polish(env, base, "D", d0, 3200, lang), () => polish(env, base, "E", e0, 2400, lang), () => polish(env, base, "A2", a20 || {}, 3000, lang),
+  const [a, d, f, e, a2, ...rawQ] = await runLimited([
+    () => polish(env, base, "A1", a0, 1600, lang), () => polish(env, base, "D", d0, 3200, lang), async () => { const f1 = await pF(); return (f1?.language_review?.criteria || []).length >= 4 ? f1 : ((await pF().catch(() => null)) || f1); }, () => polish(env, base, "E", e0, 2400, lang), () => polish(env, base, "A2", a20 || {}, 3000, lang),
     ...list.map((q, i) => () => polish(env, base, `C${i + 1}`, rawQ0[i], 2600, lang)),
   ]);
   const qs = rawQ.map((r: any, i: number) => normalizeQuestion({ ...(r?.q || {}), kind: list[i].kind, title: txt(r?.q?.title, 110) || list[i].title, time: txt(r?.q?.time, 12) || list[i].time, quote: txt(r?.q?.quote, 500) || list[i].quote }, i, lang)).filter(Boolean) as PlanQuestion[];
@@ -182,7 +190,7 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
     meta: {
       role: txt(m.role, 120) || clean(w.role, 80), company: txt(m.company, 80), location: txt(m.location, 120), candidate: txt(m.candidate, 40) || clean(w.first_name, 40),
       seniority: txt(m.seniority, 80), company_type: txt(m.company_type, 80), stage: txt(m.stage, 80), skills: txt(m.skills, 200), focus: txt(m.focus, 120),
-      interview_date: txt(m.interview_date, 80) || c.meta.date, duration: txt(m.duration, 60) || c.meta.duration, language: txt(m.language, 40) || c.meta.language, reference: c.meta.reference, lang,
+      interview_date: txt(m.interview_date, 80) || c.meta.date, duration: txt(m.duration, 60) || c.meta.duration, language: rev ? `Français et ${FOREIGN[rev] || rev}` : (txt(m.language, 40) || c.meta.language), reference: c.meta.reference, lang,
     },
     summary: {
       overall: 0, level: txt(a?.summary?.level, 80), sentence: txt(a?.summary?.sentence, 700),
@@ -207,11 +215,90 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
       message: txt(e?.conclusion?.message, 450),
     },
     annex: annexOf(c.transcript),
+    ...(rev && f ? { language_review: normalizeLang(f, lang) } : {}),
   };
   if (!plan.summary.sentence || !plan.questions.length) throw new Error("plan: incomplet");
+  if (rev && englishShare(plan) > 0.3) {
+    // The model drifts to English when the transcript is mostly English: one deterministic translation pass.
+    try {
+      const r = await llm(env, sys, `Tâche G. Traduis en français TOUS les textes du JSON ci-dessous, sauf les citations exactes du recruteur et du candidat (champs « quote » des questions et « evidence » du niveau d'${FOREIGN[rev]}, et champs « annex »), qui restent inchangés. Mêmes clés, même schéma, mêmes volumes de mots, niveaux CECRL, notes et identifiants inchangés. JSON :\n${JSON.stringify({ meta: plan.meta, summary: plan.summary, role_data: plan.role_data, context: plan.context, questions: plan.questions.map((q) => ({ title: q.title, why: q.why, base_answer: q.base_answer, strong_answer: q.strong_answer, analysis: q.analysis, reasons: q.reasons, if_returns: q.if_returns })), prepare: plan.prepare, pitfalls: plan.pitfalls, conclusion: plan.conclusion, language_review: plan.language_review })}`, 12000);
+      mergeFr(plan, r);
+    } catch (e) { console.error("[frPlan] fr pass", (e as Error).message); }
+  }
+  if (plan.language_review) {
+    // Headline level and summary sentence must agree (the median of the five criteria wins).
+    const c = plan.language_review.cefr;
+    if (c) plan.summary.sentence = plan.summary.sentence.replace(/(niveau d'anglais estimé\s*:\s*)(A1|A2|B1|B2|C1|C2)/i, `$1${c}`);
+    if (plan.language_review.criteria.length < 3) delete (plan as any).language_review;
+  }
   plan.summary.sentence = plan.summary.sentence.replace(FORBID, "").trim() || plan.summary.sentence;
   plan.conclusion.message = plan.conclusion.message.replace(FORBID, "").trim() || plan.conclusion.message;
   return fixDeep(plan, lang);
+}
+
+const FR_W = /\b(le|la|les|des|une|un|est|et|du|dans|pour|avec|qui|vous|votre|ce|cette|sur|par|au|aux|son|sa|ses|pas|plus)\b/gi;
+const EN_W = /\b(the|and|of|to|with|for|that|this|your|you|is|are|be|was|has|have|not|will)\b/gi;
+const strings = (v: any, out: string[] = []): string[] => { if (typeof v === "string") out.push(v); else if (Array.isArray(v)) v.forEach((x) => strings(x, out)); else if (v && typeof v === "object") Object.values(v).forEach((x) => strings(x, out)); return out; };
+/** Share of long text fields written in English (bilingual mode guard). */
+export function englishShare(plan: any) {
+  const { quote: _q, annex: _a, evidence: _e, ...rest } = plan || {};
+  const qs = (rest.questions || []).map((q: any) => { const { quote, ...r } = q; return r; });
+  const t = strings({ ...rest, questions: qs, lr: rest.language_review ? rest.language_review.criteria.map((c: any) => ({ ...c, evidence: "" })) : undefined }).filter((x) => x.length > 40);
+  if (!t.length) return 0;
+  const en = t.filter((x) => { const e = (x.match(EN_W) || []).length, f = (x.match(FR_W) || []).length; return e > 2 && e > f * 1.2; }).length;
+  return en / t.length;
+}
+function mergeFr(plan: any, r: any) {
+  const c = (v: any, d = 2000) => (typeof v === "string" && v.trim() ? clean(v, d) : null);
+  const m = r?.meta || {};
+  for (const k of ["role", "company", "location", "seniority", "company_type", "stage", "skills", "focus"]) if (c(m[k], 300)) plan.meta[k] = c(m[k], 300);
+  const sm = r?.summary || {};
+  for (const k of ["level", "sentence", "message"]) if (c(sm[k], 900)) plan.summary[k] = clean(sm[k], k === "level" ? 80 : 700);
+  for (const k of ["demands", "strengths", "priorities"]) if (Array.isArray(sm[k])) plan.summary[k] = _arr(sm[k], 3, "fr");
+  const rd = r?.role_data || {}; for (const k of ["company_synthesis", "jd_summary", "jd_note"]) if (c(rd[k], 3000)) plan.role_data[k] = clean(rd[k], k === "company_synthesis" ? 2500 : 2000);
+  if (Array.isArray(rd.cross)) plan.role_data.cross = _arr(rd.cross, 3, "fr");
+  const cx = r?.context || {};
+  if (c(cx.wants, 3000)) plan.context.wants = paragraphs(clean(cx.wants, 2500)).join("\n\n");
+  if (c(cx.fit, 900)) plan.context.fit = clean(cx.fit, 700);
+  if (Array.isArray(cx.kpis) && cx.kpis.length) plan.context.kpis = cx.kpis.slice(0, 6).map((k: any) => ({ kpi: clean(k?.kpi, 160), why: clean(k?.why, 300) })).filter((k: any) => k.kpi);
+  if (Array.isArray(cx.stakes) && cx.stakes.length) plan.context.stakes = cx.stakes.slice(0, 6).map((k: any) => ({ stake: clean(k?.stake, 160), happening: clean(k?.happening, 300), imposed: clean(k?.imposed, 300) })).filter((k: any) => k.stake);
+  (Array.isArray(r?.questions) ? r.questions : []).forEach((q: any, i: number) => {
+    const pq = plan.questions[i]; if (!pq) return;
+    for (const k of ["title", "why", "base_answer", "strong_answer", "analysis"]) if (c(q?.[k], 2600)) pq[k] = clean(q[k], k === "title" ? 110 : 2600);
+    if (Array.isArray(q?.reasons) && q.reasons.length === 5) pq.reasons = q.reasons.map((x: any) => clean(x, 600));
+    if (Array.isArray(q?.if_returns) && q.if_returns.length) pq.if_returns = _arr(q.if_returns, 4, "fr");
+  });
+  (Array.isArray(r?.prepare) ? r.prepare : []).forEach((p: any, i: number) => { const pp = plan.prepare[i]; if (!pp) return; for (const k of ["question", "why", "base_answer", "strong_answer"]) if (c(p?.[k], 1300)) pp[k] = clean(p[k], 1200); });
+  (Array.isArray(r?.pitfalls) ? r.pitfalls : []).forEach((p: any, i: number) => { const pp = plan.pitfalls[i]; if (!pp) return; for (const k of ["pitfall", "instead"]) if (c(p?.[k], 400)) pp[k] = clean(p[k], 300); });
+  const co = r?.conclusion || {};
+  if (c(co.synthesis, 3000)) plan.conclusion.synthesis = paragraphs(clean(co.synthesis, 2500)).join("\n\n");
+  for (const k of ["strengths", "actions"]) if (Array.isArray(co[k])) plan.conclusion[k] = _arr(co[k], 3, "fr");
+  if (c(co.message, 600)) plan.conclusion.message = clean(co.message, 450);
+  if (Array.isArray(co.plan)) co.plan.slice(0, 7).forEach((x: any, i: number) => { const px = plan.conclusion.plan[i]; if (px) { if (c(x?.action, 400)) px.action = clean(x.action, 300); if (c(x?.result, 300)) px.result = clean(x.result, 200); } });
+  const lr = r?.language_review, pl = plan.language_review;
+  if (lr && pl) {
+    for (const k of ["cefr_sentence", "expected", "summary"]) if (c(lr[k], 1300)) pl[{ cefr_sentence: "sentence", expected: "expected", summary: "summary" }[k as "summary"]] = clean(lr[k], 1200);
+    if (Array.isArray(lr.priorities) && lr.priorities.length) pl.priorities = _arr(lr.priorities, 3, "fr");
+    if (Array.isArray(lr.phrases) && lr.phrases.length >= 3 && !(pl.phrases || []).length) pl.phrases = lr.phrases.slice(0, 5).map((x: any) => ({ fr: clean(x?.fr, 300), en: clean(x?.en, 300) })).filter((x: any) => x.fr && x.en);
+  }
+}
+
+/** Section "Niveau d'anglais" (bilingual mode): CEFR level, five criteria with a quote, three priorities. */
+function normalizeLang(f: any, lang: Lang) {
+  const r = f?.language_review || f || {};
+  const txt = (v: any, n = 600) => _txt(v, n, lang);
+  const cefr = (txt(r.cefr, 8).toUpperCase().match(/\b(C2|C1|B2|B1|A2|A1)\b/) || [""])[0];
+  const crit = (Array.isArray(r.criteria) ? r.criteria : []).slice(0, 5).map((c: any, i: number) => ({
+    name: LR_FR.critNames[i] || txt(c?.name, 60), level: (txt(c?.level, 8).toUpperCase().match(/\b(C2|C1|B2|B1|A2|A1)\b/) || [""])[0], evidence: txt(c?.evidence, 300),
+  })).filter((c: any) => c.evidence || c.level);
+  // The headline level is the median of the five criteria (deterministic, consistent with the table).
+  const ORD = ["A1", "A2", "B1", "B2", "C1", "C2"];
+  const lv = crit.map((c: any) => ORD.indexOf(c.level)).filter((x: number) => x >= 0).sort((a, b) => a - b);
+  const med = lv.length ? ORD[lv[Math.floor(lv.length / 2)]] : cefr;
+  let pr = Array.isArray(r.priorities) ? r.priorities.map((x: any) => clean(x, 400)).filter(Boolean) : [];
+  if (pr.length < 3 && pr.length) pr = pr.join(" ").split(/(?<=[.!?])\s+(?=[A-ZÉÀ])/).filter((x) => x.length > 15).slice(0, 3);
+  const phrases = (Array.isArray(r.phrases) ? r.phrases : []).slice(0, 5).map((x: any) => ({ fr: txt(x?.fr, 300), en: txt(x?.en, 300) })).filter((x: any) => x.fr && x.en);
+  return { cefr: med, sentence: txt(r.cefr_sentence, 600), expected: txt(r.expected, 300), summary: txt(r.summary, 1200), criteria: crit, priorities: pr.slice(0, 3), phrases };
 }
 
 /** Annex: transcript lines with mm:ss when present, in any of the five languages ("[mm:ss] Recruteur : ...", "Interviewer: ..."). */

@@ -656,7 +656,7 @@ function showReport(md, masked) {
 // ===== microphone (real devices) =====
 // The raw device track is published (LocalAudioTrack userProvidedTrack=true): livekit's WebAudio processing path is bypassed.
 // Safari/WebKit can silence the mic when echoCancellation+noiseSuppression are forced (WebKit bug 252910), so it gets raw capture.
-const IS_APPLE = /Apple|iPhone|iPad|iPod/i.test(navigator.userAgent) || /Apple/.test(navigator.vendor || "");
+const IS_APPLE = /^Apple/.test(navigator.vendor || "") || /iP(hone|ad|od)/.test(navigator.platform || "");
 const MIC_THRESHOLD = 0.015; // ~ -36 dBFS
 let micDevId = null, micAC = null, micAnalyser = null, micRaf = 0, micLastLoud = Date.now(), micWarnAt = 0;
 const micLvlI = $("micLvlI"), micPick = $("micPick"), micPickBtn = $("micPickBtn");

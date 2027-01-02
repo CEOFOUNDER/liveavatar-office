@@ -37,6 +37,7 @@ async def main():
         ctx = await browser.new_context(viewport={"width": 1366, "height": 900}, permissions=["microphone"])
         page = await ctx.new_page()
         page.on("pageerror", lambda e: log("pageerror", str(e)[:300]))
+        page.on("console", lambda m: log("console", m.type, m.text[:300]) if ("[fr] micro" in m.text or m.type in ("warning", "error")) else None)
         res = {"session": None, "report": None, "request": None}
         async def on_response(r):
             if "/api/fr/" in r.url:
@@ -87,6 +88,8 @@ async def main():
         await page.screenshot(path=f"{OUT}/2_scene.png")
         clock, captions, last = [], [], ""
         av_at = None
+        res["mic_meter"] = []
+        switched = False
         while True:
             await page.wait_for_timeout(1500)
             try: c = (await page.inner_text("#clockT")).strip()
@@ -95,6 +98,17 @@ async def main():
                 last = c; clock.append(c)
                 cap = (await page.inner_text("#captions")).strip()
                 captions.append(f"[{c}] {cap}"); log("clock", c, "|", cap[:200])
+            try: w = await page.evaluate("document.getElementById('micLvlI').style.width")
+            except Exception: w = ""
+            if w and (not res["mic_meter"] or res["mic_meter"][-1] != w): res["mic_meter"].append(w)
+            if CFG.get("mic_switch_at") and not switched and time.time() - T0 > CFG["mic_switch_at"]:
+                switched = True
+                await page.click("#micPickBtn"); await page.wait_for_timeout(800)
+                await page.screenshot(path=f"{OUT}/2_micpick.png")
+                log("micpick options", (await page.inner_text("#micPick")).replace("\n", " | "))
+                btns = page.locator("#micPick button")
+                await btns.nth(await btns.count() - 2).click(); await page.wait_for_timeout(1500)
+                log("mic switched; toast:", (await page.inner_text("#toast")).strip())
             if av_at is None and time.time() - T0 > 18:
                 # the avatar video track must flow into the hidden source video (chroma key input)
                 av_at = await page.evaluate("(() => { const v = document.getElementById('source'); return { w: v.videoWidth, h: v.videoHeight, ready: v.readyState, paused: v.paused, t: v.currentTime }; })()")

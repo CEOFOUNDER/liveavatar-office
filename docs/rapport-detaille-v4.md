@@ -46,7 +46,7 @@ On page 2 the visitor can choose « Entretien en français et en… » (none, En
 
 | Element | Rule |
 | --- | --- |
-| Opening | In French, states the purpose: « Aujourd'hui, l'entretien se déroule en français et en anglais, pour évaluer votre niveau d'anglais. » |
+| Opening | The LiveAvatar context opens with its fixed French greeting (opening_text). The Worker sends the purpose sentence as `purpose_line` (« Aujourd'hui, l'entretien se déroule en français et en anglais, pour évaluer votre niveau d'anglais. ») and the context prompt (v1.7) has the interviewer say it word for word right after the greeting, before the first question. |
 | Conduct | French first; in the first third the recruiter asks in French; then at least two behavioural questions in English (one-minute self-presentation, a difficult decision, the first 90 days), answered fully in English, one short comment in English, then back to French. The recruiter speaks only French or English. |
 | Content language | Every model-written field in French, whatever the language of a turn. Exact quotations of the recruiter and of the candidate stay in their original language. |
 | Summary line | The summary sentence starts with « Niveau d'anglais estimé : B2 » (A2 to C2), followed by a 20-word justification. |

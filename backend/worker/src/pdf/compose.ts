@@ -60,7 +60,7 @@ export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr, review
     { level: 0, label: N("p6") + L.p6 },
     ...(extended ? [{ level: 0, label: N("p7") + L.p7 }] : []),
     ...(journal ? [{ level: 0, label: L.jbTitle }] : []),
-    ...(sheets ? [{ level: 0, label: L.shTitle }] : []),
+    ...(sheets && p.prepare.length ? [{ level: 0, label: L.shTitle }] : []),
     { level: 0, label: L.annex },
   ];
 }
@@ -277,7 +277,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
     e.box("action", L.goldenLabel, L.jbNote, 16);
   }
   // ---------- 9d. Preparation sheets (deterministic; added only when the report still misses pages) ----------
-  if (opts.sheets) {
+  if (opts.sheets && p.prepare.length) {
     e.breakPage();
     e.h1("", L.shTitle);
     e.para(L.shIntro, { gap: 10 });

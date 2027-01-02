@@ -9,7 +9,7 @@ import { LV, clean, clientIp, json, body, escapeHtml, randomHex } from "./util";
 import { readReportToken } from "./session";
 import { blocking, buildReportPdf, pdfFromPlan, storePdf } from "./reportpdf";
 import { nowMs } from "./reportpdf";
-import { generatePlan, type PlanCtx } from "./reportplan";
+import { generatePlan, planComplete, type PlanCtx } from "./reportplan";
 import { allow, companyInfo } from "./session";
 import { isAdmin } from "./minutes";
 import { E, langOf, LANG_NAME, type Lang } from "./pdf/strings";
@@ -482,7 +482,7 @@ async function buildPdfBg(env: Env, token: string, c: Omit<PlanCtx, "info">) {
   // An injected plan (admin recovery/tests) skips the model entirely: the cron only renders the PDF.
   // A retry (cron timeout, Workers AI 3046) reuses the plan already stored for this token instead of paying for a full regeneration.
   let stored: any = null;
-  if (!(c as any).plan) { const row: any = await env.DB.prepare("SELECT plan FROM report_plans WHERE token = ? AND expires_at > ?").bind(token, Date.now()).first().catch(() => null); if (row?.plan) { try { stored = JSON.parse(String(row.plan)); } catch {} } }
+  if (!(c as any).plan) { const row: any = await env.DB.prepare("SELECT plan FROM report_plans WHERE token = ? AND expires_at > ?").bind(token, Date.now()).first().catch(() => null); if (row?.plan) { try { const pl = JSON.parse(String(row.plan)); if (planComplete(pl)) stored = pl; } catch {} } }
   const plan: any = (c as any).plan || stored || await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) } as PlanCtx);
   const contentMs = Math.round(nowMs() - t0);
   try {

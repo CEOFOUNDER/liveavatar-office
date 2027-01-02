@@ -216,6 +216,12 @@ function paragraphs(t: string) {
   return t.split(/\n\s*\n/).map((s) => clean(s, 4000)).filter(Boolean);
 }
 
+/** A stored plan is reused on a retry only when its questions are complete (no empty labels in the report). */
+export function planComplete(pl: any): boolean {
+  const qs = Array.isArray(pl?.questions) ? pl.questions : [];
+  const ok = (x: any) => !!x && ["analysis", "your_answer", "base_answer", "strong_answer"].every((k) => String(x[k] ?? "").trim().length > 40);
+  return qs.filter(ok).length >= 3;
+}
 export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
   const rev = isBilingual(c.wizard || {}) ? interviewLang(c.wizard || {}) : "";
   // Bilingual mode: the report is always French (the foreign language is assessed in its own section).
@@ -253,8 +259,10 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
     async () => (await retry(() => polish(env, base, "A1", a0 || {}, 1600, lang), 2)) || a0 || {}, async () => (await retry(() => polish(env, base, "D", d0 || {}, 3200, lang), 2)) || d0 || {}, async () => { const f1 = await retry(pF, 3); if (!f1 || (f1?.language_review?.criteria || []).length >= 4) return f1; return (await retry(pF, 2)) || f1; }, async () => (await retry(() => polish(env, base, "E", e0 || {}, 2400, lang), 2)) || e0 || {}, async () => (await retry(() => polish(env, base, "A2", a20 || {}, 3000, lang), 2)) || a20 || {},
     ...list.map((q, i) => async () => (await retry(async () => polish(env, base, `C${i + 1}`, rawQ0[i] || (await qcall(q, i)), 2600, lang), 2)) || rawQ0[i] || null),
   ]);
-  const qs = rawQ.map((r: any, i: number) => normalizeQuestion({ ...(r?.q || {}), kind: list[i].kind, title: txt(r?.q?.title, 110) || list[i].title, time: txt(r?.q?.time, 12) || list[i].time, quote: txt(r?.q?.quote, 500) || list[i].quote }, i, lang)).filter(Boolean) as PlanQuestion[];
-  if (!qs.length) throw new Error("plan: questions illisibles");
+  // A question whose model call failed leaves empty labels on the page: it is dropped, and a plan with fewer than 3 full questions is retried.
+  const full = (x: any) => !!x && ["analysis", "your_answer", "base_answer", "strong_answer", "why"].every((k) => String(x[k] ?? "").trim().length > 40);
+  const qs = rawQ.map((r: any, i: number) => normalizeQuestion({ ...(r?.q || {}), kind: list[i].kind, title: txt(r?.q?.title, 110) || list[i].title, time: txt(r?.q?.time, 12) || list[i].time, quote: txt(r?.q?.quote, 500) || list[i].quote }, i, lang)).filter(full) as PlanQuestion[];
+  if (qs.length < 3) throw new Error(`plan: questions incomplètes (${qs.length} sur ${list.length})`);
   const m = a?.meta || {};
   const w = c.wizard || {};
   const plan: Plan = {
@@ -278,7 +286,7 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
     },
     reading_guide: RS.guideText,
     questions: qs.slice(0, 5),
-    prepare: (Array.isArray(d?.prepare) ? d.prepare : []).slice(0, 5).map((p: any) => ({ question: txt(p?.question, 200), why: txt(p?.why, 600), base_answer: txt(p?.base_answer, 900), strong_answer: txt(p?.strong_answer, 1200) })).filter((p: any) => p.question),
+    prepare: (Array.isArray(d?.prepare) ? d.prepare : []).slice(0, 5).map((p: any) => ({ question: txt(p?.question, 200), why: txt(p?.why, 600), base_answer: txt(p?.base_answer, 900), strong_answer: txt(p?.strong_answer, 1200) })).filter((p: any) => p.question.length > 5 && p.why.length > 30 && p.base_answer.length > 60),
     pitfalls: (Array.isArray(a2?.pitfalls) ? a2.pitfalls : []).slice(0, 6).map((p: any) => ({ pitfall: txt(p?.pitfall, 300), instead: txt(p?.instead, 300) })).filter((p: any) => p.pitfall),
     conclusion: {
       synthesis: paragraphs(txt(e?.conclusion?.synthesis, 2500)).join("\n\n"), strengths: arr(e?.conclusion?.strengths, 3), actions: arr(e?.conclusion?.actions, 3),

@@ -5,7 +5,7 @@
 import type { Env } from "./util";
 import { generatePlan, type PlanCtx } from "./reportplan";
 import { compose, checkPdf } from "./pdf/compose";
-import { Eng, renderPdf } from "./pdf/layout";
+import { Eng, renderPdf, S } from "./pdf/layout";
 import { fixDeep } from "./langfr";
 import { langOf, R, type Lang } from "./pdf/strings";
 
@@ -45,16 +45,20 @@ export async function pdfFromPlan(env: Env, planIn: any, title: string, langIn?:
   const L = R[lang];
   // Spec v3 §2: one fixed template, no leading search, no spacing stretch. The 20-page minimum comes from the
   // content budgets; when a plan is short, the deterministic section 7 (no model call) is added once.
-  const build = (ext: boolean, jn = false) => {
-    const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; dry.lang = lang; compose(dry, plan, null, { extended: ext, journal: jn });
-    const e = new Eng(fonts.regular, fonts.bold); e.lang = lang;
-    compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext, journal: jn });
-    return e;
+  const build = (ext: boolean, jn = false, sh = false) => {
+    {
+      const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; dry.lang = lang; compose(dry, plan, null, { extended: ext, journal: jn, sheets: sh });
+      const e = new Eng(fonts.regular, fonts.bold); e.lang = lang;
+      compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext, journal: jn, sheets: sh });
+      return e;
+    }
   };
   const t0 = nowMs();
   let eng = build(false);
   if (eng.pages.length < 20) eng = build(true);
   if (eng.pages.length < 20) eng = build(true, true);
+  if (eng.pages.length < 20) eng = build(true, true, true);
+
   const composeMs = nowMs() - t0;
   eng.finish();
   const r = await renderPdf(eng, fonts, { title: `${L.reportLine}: ${plan?.meta?.company || ""}`.replace(/[.:]+$/, ""), author: "AI Coach Entretien Cadre", subject: title });
@@ -69,9 +73,9 @@ export async function buildReportPdf(env: Env, ctx: PlanCtx): Promise<PdfOut & {
 }
 
 /** Spec v4.0 §9: blocking checks. Fonts, styles, ink, radius and glyphs are deterministic; pages, overlaps and overflow depend on the content. */
-export function blocking(pdf: Pick<PdfOut, "pages" | "checks">): string[] {
+export function blocking(pdf: Pick<PdfOut, "pages" | "checks">, minPages = 20): string[] {
   const c: any = pdf.checks; const f: string[] = [];
-  if (pdf.pages < 20) f.push("pages<20");
+  if (pdf.pages < minPages) f.push("pages<" + minPages);
   if (!(c.fonts || []).every((x: string) => x === "Liberation Sans")) f.push("font");
   if (!c.stylesOk) f.push("styles");
   if (!c.minSizeOk) f.push("minSize");

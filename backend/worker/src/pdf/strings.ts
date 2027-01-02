@@ -20,6 +20,7 @@ export interface ReportStr {
   tocTitle: string;
   p1: string; p2: string; p3: string; p4: string; p5: string; p6: string; p7: string; annex: string;
   jbTitle: string; jbIntro: string; jbH: [string, string, string, string]; jbDays: string[]; jbNote: string;
+  shTitle: string; shIntro: string; shCols: string; shRows: string[]; shHint: string;
   qWord: string; implicitWord: string; interviewer: string; candidate: string; implicitIntro: string;
   meta: { candidate: string; seniority: string; companyType: string; stage: string; skills: string; focus: string; date: string; duration: string; language: string; reference: string; role: string; company: string; interviewLang: string };
   levelFallback: string; levels: [string, string, string]; // high, middle, low
@@ -92,6 +93,9 @@ export const R: Record<Lang, ReportStr> = {
     jbH: ["Question", "Note obtenue", "Note à viser", "Exemple chiffré à préparer"],
     jbDays: ["J1", "J2", "J3", "J4", "J5", "J6", "J7"],
     jbNote: "Règle : une question, un exemple, un chiffre. Une réponse tient en 60 à 90 secondes ; si elle dépasse, coupez le contexte, pas le résultat.",
+    shTitle: "Annexe C : fiches de préparation",
+    shIntro: "Une fiche par question probable. La question et son enjeu viennent de l'entretien analysé ; la colonne de droite sert à écrire votre propre exemple avant l'entretien réel.",
+    shCols: "Votre exemple", shRows: ["Situation", "Action personnelle", "Résultat chiffré", "Durée", "Lien avec l'entreprise"], shHint: "Une réponse par fiche tient en 60 à 90 secondes, à voix haute.",
   },
   en: {
     interviewLangName: "English", reportLine: "AI Coach Entretien Cadre · Interview report",
@@ -143,6 +147,9 @@ export const R: Record<Lang, ReportStr> = {
     jbH: ["Question", "Score obtained", "Target score", "Quantified example to prepare"],
     jbDays: ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7"],
     jbNote: "Rule: one question, one example, one figure. An answer lasts 60 to 90 seconds; if it runs longer, cut the context, not the result.",
+    shTitle: "Annex C: preparation sheets",
+    shIntro: "One sheet per likely question. The question and its point come from the interview analysed; the right-hand column is for your own example before the real interview.",
+    shCols: "Your example", shRows: ["Situation", "Personal action", "Quantified result", "Duration", "Link with the company"], shHint: "Each answer on a sheet lasts 60 to 90 seconds, said aloud.",
   },
   es: {
     interviewLangName: "Español", reportLine: "AI Coach Entretien Cadre · Informe de entrevista",
@@ -194,6 +201,9 @@ export const R: Record<Lang, ReportStr> = {
     jbH: ["Question", "Note obtenue", "Note à viser", "Exemple chiffré à préparer"],
     jbDays: ["J1", "J2", "J3", "J4", "J5", "J6", "J7"],
     jbNote: "Règle : une question, un exemple, un chiffre. Une réponse tient en 60 à 90 secondes ; si elle dépasse, coupez le contexte, pas le résultat.",
+    shTitle: "Annexe C : fiches de préparation",
+    shIntro: "Une fiche par question probable. La question et son enjeu viennent de l'entretien analysé ; la colonne de droite sert à écrire votre propre exemple avant l'entretien réel.",
+    shCols: "Votre exemple", shRows: ["Situation", "Action personnelle", "Résultat chiffré", "Durée", "Lien avec l'entreprise"], shHint: "Une réponse par fiche tient en 60 à 90 secondes, à voix haute.",
   },
   de: {
     interviewLangName: "Deutsch", reportLine: "AI Coach Entretien Cadre · Interviewbericht",
@@ -245,6 +255,9 @@ export const R: Record<Lang, ReportStr> = {
     jbH: ["Question", "Note obtenue", "Note à viser", "Exemple chiffré à préparer"],
     jbDays: ["J1", "J2", "J3", "J4", "J5", "J6", "J7"],
     jbNote: "Règle : une question, un exemple, un chiffre. Une réponse tient en 60 à 90 secondes ; si elle dépasse, coupez le contexte, pas le résultat.",
+    shTitle: "Annexe C : fiches de préparation",
+    shIntro: "Une fiche par question probable. La question et son enjeu viennent de l'entretien analysé ; la colonne de droite sert à écrire votre propre exemple avant l'entretien réel.",
+    shCols: "Votre exemple", shRows: ["Situation", "Action personnelle", "Résultat chiffré", "Durée", "Lien avec l'entreprise"], shHint: "Une réponse par fiche tient en 60 à 90 secondes, à voix haute.",
   },
   it: {
     interviewLangName: "Italiano", reportLine: "AI Coach Entretien Cadre · Rapporto di colloquio",
@@ -296,6 +309,9 @@ export const R: Record<Lang, ReportStr> = {
     jbH: ["Question", "Note obtenue", "Note à viser", "Exemple chiffré à préparer"],
     jbDays: ["J1", "J2", "J3", "J4", "J5", "J6", "J7"],
     jbNote: "Règle : une question, un exemple, un chiffre. Une réponse tient en 60 à 90 secondes ; si elle dépasse, coupez le contexte, pas le résultat.",
+    shTitle: "Annexe C : fiches de préparation",
+    shIntro: "Une fiche par question probable. La question et son enjeu viennent de l'entretien analysé ; la colonne de droite sert à écrire votre propre exemple avant l'entretien réel.",
+    shCols: "Votre exemple", shRows: ["Situation", "Action personnelle", "Résultat chiffré", "Durée", "Lien avec l'entreprise"], shHint: "Une réponse par fiche tient en 60 à 90 secondes, à voix haute.",
   },
 };
 

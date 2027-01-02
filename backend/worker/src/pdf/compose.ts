@@ -46,7 +46,7 @@ const levelText = (v: number, L: ReportStr) => L.levels[levelOf(v)];
 /** Section keys in page order; the number shown before each title is its rank (the language section shifts the rest). */
 const SEC = ["p1", "p2", "p3", "lr", "p4", "p5", "p6", "p7"] as const;
 const secNum = (p: Plan, k: string) => { const ks = p.language_review ? [...SEC] : SEC.filter((x) => x !== "lr"); const i = ks.indexOf(k as any); return String(i + 1); };
-export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr, review?: string, journal = false) {
+export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr, review?: string, journal = false, sheets = false) {
   const N = (k: string) => `${secNum(p, k)}  `;
   return [
     { level: 0, label: L.summaryTitle },
@@ -60,12 +60,13 @@ export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr, review
     { level: 0, label: N("p6") + L.p6 },
     ...(extended ? [{ level: 0, label: N("p7") + L.p7 }] : []),
     ...(journal ? [{ level: 0, label: L.jbTitle }] : []),
+    ...(sheets ? [{ level: 0, label: L.shTitle }] : []),
     { level: 0, label: L.annex },
   ];
 }
 
 export interface TocHit { label: string; page: number }
-export interface ComposeOpts { extended?: boolean; journal?: boolean }
+export interface ComposeOpts { extended?: boolean; journal?: boolean; sheets?: boolean }
 export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: ComposeOpts = {}) {
   const lang = planLang(pIn);
   const L = R[lang];
@@ -118,7 +119,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   // ---------- 3. Table of contents (label and page number, no leader dots) ----------
   e.h1("", L.tocTitle);
   e.y += 10;
-  tocLabels(p, !!opts.extended, L, (p.meta as any).review, !!opts.journal).forEach((t) => {
+  tocLabels(p, !!opts.extended, L, (p.meta as any).review, !!opts.journal, !!opts.sheets).forEach((t) => {
     const hit = tocPages ? tocPages.find((h) => h.label === t.label) : undefined;
     const pg = hit ? hit.page : 0;
     const x = M + t.level * 16, size = S.body, lh = size * 1.6;
@@ -274,6 +275,25 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
     L.jbDays.forEach((d) => rows.push([d, "", "", ""]));
     e.table([W * 0.4, 64, 64, W * 0.6 - 128], L.jbH, rows, { firstColBold: true });
     e.box("action", L.goldenLabel, L.jbNote, 16);
+  }
+  // ---------- 9d. Preparation sheets (deterministic; added only when the report still misses pages) ----------
+  if (opts.sheets) {
+    e.breakPage();
+    e.h1("", L.shTitle);
+    e.para(L.shIntro, { gap: 10 });
+    p.prepare.slice(0, 5).forEach((q) => {
+      const block = () => {
+        e.h2(n(q.question));
+        e.para(n(q.why), { gap: 8 });
+        e.label(`${L.shCols} (${L.shRows[0]}, ${L.shRows[1].toLowerCase()}, ${L.shRows[2].toLowerCase()})`, 4);
+        const rows = L.shRows.map((r) => [r, " "]);
+        e.table([W * 0.34, W * 0.66], [], rows, { firstColBold: true });
+        e.y += 8;
+      };
+      if (BOTTOM - e.y < e.measure(block) && e.fill >= 0.25) e.newPage();
+      block();
+    });
+    e.para(L.shHint, { gap: 10 });
   }
   // ---------- 10. Annex ----------
   e.breakPage();

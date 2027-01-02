@@ -491,10 +491,12 @@ async function buildPdfBg(env: Env, token: string, c: Omit<PlanCtx, "info">) {
   } catch (e) { console.error("[frPdf] plan store", (e as Error).message); }
   let out = await pdfFromPlan(env, plan, plan.meta.role);
   // Spec v4.0 §9: a report that fails a blocking check is regenerated once (model path only) before it is stored.
-  let failed = blocking(out);
+  // 20 pages is the target of the full report; a very short interview (trial, test) cannot fill them, so its bar is 12 pages.
+  const minPages = String(c.transcript || "").length >= 6000 ? 20 : 12;
+  let failed = blocking(out, minPages);
   if (failed.length && !(c as any).plan) {
     console.error("[frPdf] blocked", token.slice(0, 6), failed.join(","));
-    try { const p2 = await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) } as PlanCtx); const o2 = await pdfFromPlan(env, p2, p2.meta.role); if (blocking(o2).length < failed.length) { out = o2; failed = blocking(o2); } } catch (e) { console.error("[frPdf] regenerate", (e as Error).message); }
+    try { const p2 = await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) } as PlanCtx); const o2 = await pdfFromPlan(env, p2, p2.meta.role); if (blocking(o2, minPages).length < failed.length) { out = o2; failed = blocking(o2); } } catch (e) { console.error("[frPdf] regenerate", (e as Error).message); }
   }
   (out as any).blocked = failed;
   out.ms = { ...(out.ms || { compose: 0, render: 0 }), content: ((c as any).plan || stored) ? 0 : contentMs, total: Math.round(nowMs() - t0) } as any;

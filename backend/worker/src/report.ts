@@ -13,7 +13,7 @@ import { generatePlan, planComplete, type PlanCtx } from "./reportplan";
 import { allow, companyInfo } from "./session";
 import { isAdmin } from "./minutes";
 import { E, langOf, LANG_NAME, type Lang } from "./pdf/strings";
-import { senderHeader } from "./settings";
+import { sender, senderHeader } from "./settings";
 import { interviewLang, isBilingual, FOREIGN } from "./session";
 
 export const DETAIL_URL = "https://ceofounder.github.io/liveavatar-office/fr/detail.html";
@@ -384,10 +384,11 @@ export async function handleReport(req: Request, env: Env, ctx?: ExecutionContex
     const token = detail ? randomHex(16) : "";
       const detailUrl = token ? detailLink(env, token) : undefined;
     const from = await senderHeader(env);
+    const replyTo = (await sender(env)).replyTo;
     const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [t.e], subject: lang === "fr" ? "Votre compte rendu d'entretien de cadre" : "Your executive interview summary", html: bilanHtml(name, md, detailUrl, signature(env), lang) }),
+      body: JSON.stringify({ from, ...(replyTo ? { reply_to: replyTo } : {}), to: [t.e], subject: lang === "fr" ? "Votre compte rendu d'entretien de cadre" : "Your executive interview summary", html: bilanHtml(name, md, detailUrl, signature(env), lang) }),
     });
     const body: any = await r.json().catch(() => ({}));
     if (!r.ok) {

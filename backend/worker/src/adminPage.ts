@@ -60,12 +60,16 @@ button.p{background:#f2b544;color:#141414;border:0;font-weight:600}button.r{back
 </section>
 
 <section class="panel" id="p-sender">
-<div class="box"><h2>Expéditeur des e-mails et contact RGPD</h2>
-<p class="muted">Adresse utilisée dans le champ « De » des comptes rendus Resend et affichée sur la page Confidentialité. Enregistrée dans la base du Worker (Cloudflare D1) : aucun réglage Resend n'est à modifier tant que le domaine est vérifié dans Resend. Un autre nom sur un domaine vérifié (contact@, entretien@…) fonctionne immédiatement ; un nouveau domaine doit d'abord être vérifié dans Resend (enregistrements DNS).</p>
+<div class="box"><h2>Envoi et réception des e-mails</h2>
+<p class="muted">Deux adresses, même valeur par défaut (coach@seethenextmove.ai), enregistrées dans la base du Worker (Cloudflare D1). Resend ne sert qu'à l'envoi : changer le nom avant le @ sur un domaine vérifié ne demande aucun réglage Resend. Après chaque changement, la liste « À faire » indique l'étape restante : côté Resend pour l'envoi, côté messagerie du domaine (fournisseur des enregistrements MX) pour la réception.</p>
 <form id="sender"><div class="grid">
+<div class="wide"><b>Envoi</b> <span class="muted">champ « De » des comptes rendus</span></div>
 <div><label for="s-name">Nom affiché</label><input id="s-name" name="name" maxlength="80" style="width:100%;box-sizing:border-box"></div>
-<div><label for="s-email">Adresse email</label><input id="s-email" name="email" type="email" maxlength="120" required style="width:100%;box-sizing:border-box"></div>
+<div><label for="s-email">Adresse d'envoi</label><input id="s-email" name="email" type="email" maxlength="120" required style="width:100%;box-sizing:border-box"></div>
+<div class="wide" style="margin-top:12px"><b>Réception</b> <span class="muted">réponses (Reply-To) et adresse de contact de la page Confidentialité</span></div>
+<div class="wide"><label for="s-reply">Adresse de réception</label><input id="s-reply" name="reply_to" type="email" maxlength="120" required style="width:100%;box-sizing:border-box"></div>
 </div><p style="margin-top:14px"><button class="p" type="submit">Enregistrer</button> <span class="muted" id="sender-state"></span></p></form>
+<div class="box" id="sender-advice" style="display:none"><b>À faire</b><ul id="advice-list" style="margin:6px 0 0;padding-left:20px"></ul></div>
 <p class="muted" id="sender-domains"></p></div>
 </section>
 </main><script>
@@ -102,10 +106,11 @@ async function loadBank(){try{const d=await api("bank");for(const f of BF)docume
  for(const h of d.history){const tr=document.createElement("tr");tr.appendChild(cell(dt(h.createdAt)));tr.appendChild(cell(h.actor));tr.appendChild(cell(h.method==="token"?"lien administrateur":"compte"));tr.appendChild(cell(h.holder));const td=cell(h.iban);td.className="iban";tr.appendChild(td);tb.appendChild(tr);}
 }catch(e){show(e.message);}}
 document.getElementById("bank").addEventListener("submit",async(ev)=>{ev.preventDefault();const f=new FormData(ev.target);const b={};BF.forEach(k=>b[k]=String(f.get(k)||"").trim());try{await api("bank",b);show("Coordonnées enregistrées.",true);await loadBank();}catch(e){show(e.message);}});
+function showAdvice(list){const box=document.getElementById("sender-advice");const ul=document.getElementById("advice-list");ul.innerHTML="";if(!list||!list.length){box.style.display="none";return;}for(const t of list){const li=document.createElement("li");li.textContent=t;li.style.margin="4px 0";ul.appendChild(li);}box.style.display="block";}
 function senderState(d){const st=document.getElementById("sender-state");const v=d.domain_verified;st.textContent=v===true?"Domaine "+d.domain+" vérifié dans Resend.":v===false?"Attention : domaine "+d.domain+" non vérifié dans Resend.":d.domain?(d.limited?"Domaine "+d.domain+" : clé Resend limitée à l'envoi, contrôle automatique impossible.":"Domaine "+d.domain+" : statut Resend indisponible."):"";st.className=v===true?"ok":v===false?"r0":"muted";
  const dl=document.getElementById("sender-domains");dl.textContent=d.resend_domains&&d.resend_domains.length?"Domaines Resend : "+d.resend_domains.map(x=>x.name+" ("+x.status+")").join(", "):"";}
-async function loadSender(){try{const d=await api("settings");document.getElementById("s-name").value=d.from_name||"";document.getElementById("s-email").value=d.from_email||"";senderState(d);}catch(e){show(e.message);}}
-document.getElementById("sender").addEventListener("submit",async(ev)=>{ev.preventDefault();const f=new FormData(ev.target);try{const d=await api("settings",{email:String(f.get("email")||"").trim(),name:String(f.get("name")||"").trim()});show(d.warning||"Expéditeur enregistré : "+d.from_name+" <"+d.from_email+">",!d.warning);senderState(d);}catch(e){show(e.message);}});
+async function loadSender(){try{const d=await api("settings");document.getElementById("s-name").value=d.from_name||"";document.getElementById("s-email").value=d.from_email||"";document.getElementById("s-reply").value=d.reply_to||"";senderState(d);}catch(e){show(e.message);}}
+document.getElementById("sender").addEventListener("submit",async(ev)=>{ev.preventDefault();const f=new FormData(ev.target);try{const d=await api("settings",{email:String(f.get("email")||"").trim(),name:String(f.get("name")||"").trim(),reply_to:String(f.get("reply_to")||"").trim()});show(d.warning||"Enregistré. Envoi : "+d.from_name+" <"+d.from_email+"> · Réception : "+d.reply_to,!d.warning);senderState(d);showAdvice(d.advice);}catch(e){show(e.message);}});
 loadMinutes();setInterval(()=>{if(document.getElementById("p-minutes").classList.contains("on")&&!document.hidden)loadMinutes();},15000);
 </script></body></html>`;
 }

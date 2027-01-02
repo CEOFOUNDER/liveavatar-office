@@ -147,14 +147,21 @@ export async function handleSession(req: Request, env: Env): Promise<Response> {
 
   let grant = 1200, remaining = 0, reservation = "";
   try {
-    const r = await reserveMinutes(env, email);
+    // Chosen duration (minutes) on page 2: default 2 (free trial). A continuation leg ignores it: the page's clock enforces the total.
+    const wantMin = Math.max(0, Math.min(60, Math.round(Number((b as any).minutes) || Number(b?.wizard?.duration_minutes) || 0)));
+    const want = prior.prev_session_id ? 0 : wantMin * 60;
+    const r = await reserveMinutes(env, email, 1200, want);
     if (!r.ok)
       return json(
         {
           code: 403,
+          offer: !!r.short,
           remaining_minutes: toMin(r.remaining),
+          requested_minutes: wantMin,
           trial_done: !!r.trialDone,
-          message: r.trialDone
+          message: r.short && !r.trialDone
+            ? `Votre solde ne couvre pas la durée choisie (${wantMin} min) : il vous reste ${toMin(r.remaining)} min. Ajoutez des minutes (formule Membre : 200 min par mois, 149 €/mois, sans engagement, annulable à tout moment).`
+            : r.trialDone
             ? "Votre essai gratuit de 2 minutes est terminé (il vous reste moins de 2 min créditées). Pour poursuivre les entraînements, contactez Gilles Bonelli (lien LinkedIn en haut de la page)."
             : r.remaining > 0
               ? "Il vous reste moins de 2 minutes : un entretien démarre à partir de 2 min. Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page)."

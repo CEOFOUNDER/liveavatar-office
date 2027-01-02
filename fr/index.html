@@ -160,6 +160,13 @@
       <label>Prénom<input id="firstName" maxlength="40" autocomplete="given-name" placeholder="Claire" required></label>
       <label>Email (compte rendu)<input id="email" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="claire@exemple.fr" required></label>
     </div>
+    <label style="margin-top:12px">Durée de l'entretien
+      <select id="duration">
+        <option value="2" selected>Essai gratuit — 2 min (offert une fois)</option>
+        <option value="15">Entretien de 15 min — 7,65 €</option>
+        <option value="30">Entretien de 30 min — 15,30 €</option>
+        <option value="60">Entretien de 60 min — 30,60 €</option>
+      </select></label>
     <details class="more"><summary>Affiner mon entretien (facultatif)</summary>
     <div class="grid">
       <label>Poste visé
@@ -189,6 +196,7 @@
       <span class="status" id="status">Essai gratuit : 2 minutes offertes. Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.</span>
     </div>
     <span class="minNote" id="minNote" hidden></span>
+    <p class="offer" id="planOffer" hidden>Pour aller plus loin, ajoutez des minutes : la formule <b>Membre</b> inclut <b>200 min par mois</b> pour <b>149 €/mois</b>, sans engagement, <b>annulable à tout moment</b> (au-delà : 0,51 €/min). Ou à l'unité : 15 min 7,65 € · 30 min 15,30 € · 60 min 30,60 €. <a id="planBtn" href="#" target="_blank" rel="noopener"><b>Demander mes minutes</b></a></p>
     <p class="offer" id="offer" hidden>Aller plus loin : le <b>rapport détaillé</b> de votre entretien (notes par axe, réponses réécrites) est disponible sur demande auprès de <a href="https://www.linkedin.com/in/gilles-bonelli-fcca-7181b12/" target="_blank" rel="noopener">Gilles Bonelli</a>.</p>
   </form>
 </section>
@@ -388,23 +396,40 @@ let remainingSec = null, endAt = 0, clockTimer = null, legStart = 0, legGrantSec
 const fmtClock = (s) => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), q = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(q).padStart(2, "0"); };
 const fmtMin = (m) => { const v = Math.round(m * 10) / 10; return (Number.isInteger(v) ? v : v.toFixed(1).replace(".", ",")) + " min"; };
 const EXHAUSTED = "Votre solde de minutes est épuisé. Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page).";
+const planOfferEl = $("planOffer");
+// Chosen interview duration in minutes (default: the 2-minute free trial). The remaining creation minute cannot be used alone.
+const chosenMin = () => Math.max(TRIAL_MIN, Math.min(60, Number(($("duration") && $("duration").value) || TRIAL_MIN) || TRIAL_MIN));
+function planLink() {
+  const em = $("email").value.trim(), m = chosenMin();
+  const body = "Bonjour Gilles,\n\nJe souhaite ajouter des minutes à mon compte AI Coach Entretien Cadre.\nEmail du compte : " + em + "\nDurée d'entretien souhaitée : " + m + " min\n\nMerci.";
+  $("planBtn").href = "mailto:gilles.bonelli@seethenextmove.com?subject=" + encodeURIComponent("AI Coach Entretien Cadre — ajout de minutes") + "&body=" + encodeURIComponent(body);
+}
+// True when the balance shown by the server cannot cover the chosen duration (the fresh trial account is covered by its free 2 minutes).
+function shortOnBalance() {
+  if (remainingSec == null) return false;
+  const m = chosenMin();
+  if (m <= TRIAL_MIN) return remainingSec < 120;
+  return remainingSec < m * 60;
+}
+function showPlan(show) { planOfferEl.hidden = !show; if (show) planLink(); }
 function showAllowance() {
   if (remainingSec == null) return;
-  const m = remainingSec / 60, low = m < 5, trial = m <= TRIAL_MIN + 0.5;
+  const m = remainingSec / 60, low = m < 5, trial = m <= TRIAL_MIN + 1.01; // creation credit = 3 min (2 free); any top-up goes above 3
   minNote.hidden = false; minNote.classList.toggle("low", low);
   minNote.innerHTML = m < 1 ? `<b>Solde de minutes épuisé.</b> Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page).`
-    : trial ? `Essai gratuit : <b>2 min offertes</b> sur les 3 min créditées à la création du compte${m >= TRIAL_MIN - 0.05 ? "." : ` (il reste ${fmtMin(m).replace(' min','')} min créditées).`}`
+    : trial ? (m > TRIAL_MIN + 0.5 ? `Essai gratuit : <b>2 min offertes</b> sur les 3 min créditées à la création du compte (la dernière minute ne s'utilise pas seule : elle sera débloquée avec votre prochain ajout de minutes).`
+      : `Essai gratuit : <b>2 min offertes</b> sur les 3 min créditées à la création du compte${m >= TRIAL_MIN - 0.05 ? "." : ` (il reste ${fmtMin(m).replace(' min','')} min créditées).`}`)
     : `Votre solde : <b>${fmtMin(m)}</b> · entretien de ${fmtMin(Math.min(30, Math.max(1, Math.floor(m))))} au plus.`;
   stageNote.hidden = false; stageNote.textContent = m < 1 ? "Solde de minutes épuisé." : trial ? `Essai gratuit : 2 min offertes sur 3 min créditées.` : `Votre solde : ${fmtMin(m)}.`;
+  showPlan(shortOnBalance());
   updateStatusText();
 }
 function updateStatusText() {
   if (starting || clockTimer) return;
-  const rem = remainingSec, m = rem == null ? TRIAL_MIN : Math.min(30, Math.max(1, Math.floor(rem / 60)));
-  statusEl.textContent = (rem != null && rem < 60 ? "Solde de minutes épuisé"
-    : rem != null && rem < 120 ? "Essai gratuit terminé (2 min) : il vous reste moins de 2 min créditées"
-    : m <= TRIAL_MIN ? `Essai gratuit de ${m} minute${m > 1 ? "s" : ""}`
-    : `Entretien de ${m} minutes (votre solde)`) + ". Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.";
+  const rem = remainingSec, want = chosenMin();
+  statusEl.textContent = (shortOnBalance() ? `Durée choisie : ${want} min, il vous reste ${rem == null ? "?" : fmtMin(rem / 60).replace(' min', '')} min créditées : ajoutez des minutes pour cette durée`
+    : want <= TRIAL_MIN ? `Essai gratuit de ${TRIAL_MIN} minutes`
+    : `Entretien de ${want} minutes (votre solde : ${fmtMin(rem / 60)})`) + ". Il s'agit d'un entraînement : le retour est un retour de pratique, pas une décision de recrutement.";
 }
 async function fetchAllowance() {
   const em = $("email").value.trim();
@@ -447,6 +472,7 @@ async function closeLeg() {
 }
 const minSummary = () => remainingSec == null ? "" : remainingSec / 60 < 1 ? " Votre solde de minutes est épuisé." : ` Solde de minutes : ${fmtMin(remainingSec / 60)}.`;
 $("email").addEventListener("blur", fetchAllowance);
+$("duration").addEventListener("change", () => { showAllowance(); updateStatusText(); });
 
 let jdFromFile = "";
 function jdText(){ const t = $("jdText").value.trim(); return (t || jdFromFile).slice(0, 3000); }
@@ -464,7 +490,7 @@ function wizard() {
     company_type: $("company").value, interview_stage: $("stage").value, skills: $("skills").value.trim(),
     weak_areas: $("weak").value.trim(), consent_recording: false,
     language: $("lang").value, company_url: $("companyUrl").value.trim(), job_description: jdText(),
-    duration_minutes: remainingSec ? Math.min(30, Math.max(1, Math.round(remainingSec / 60))) : TRIAL_MIN,
+    duration_minutes: chosenMin(),
   };
 }
 // What has been covered so far, by elapsed time: used for the 18-minute continuation.
@@ -479,7 +505,7 @@ function leg(prior) {
 }
 async function mint(prior) {
   const r = await fetch(`${WORKER}/api/fr/session`, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ wizard: wizard(), prior, email: $("email").value.trim() }) });
+    body: JSON.stringify({ wizard: { ...wizard(), duration_minutes: chosenMin() }, prior, minutes: chosenMin(), email: $("email").value.trim() }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.session_token) throw new Error(d.message || "Impossible de démarrer la session.");
   sessionIds.push(d.session_id);
@@ -577,7 +603,11 @@ async function enter(e) {
   try {
     validateForm();
     const left = await fetchAllowance();
-    if (left != null && left < 120) throw new Error(left < 60 ? EXHAUSTED : "Essai gratuit terminé. Il vous reste moins de 2 min créditées (un entretien démarre à partir de 2 min). Pour recharger vos minutes, contactez Gilles Bonelli (lien LinkedIn en haut de la page).");
+    if (left != null && shortOnBalance()) {
+      showPlan(true);
+      throw new Error(chosenMin() <= TRIAL_MIN ? (left < 60 ? EXHAUSTED : "Essai gratuit terminé. Il vous reste moins de 2 min créditées (un entretien démarre à partir de 2 min). Ajoutez des minutes ci-dessous.")
+        : `Votre solde ne couvre pas la durée choisie (${chosenMin()} min) : ajoutez des minutes ci-dessous, ou choisissez l'essai gratuit de 2 min.`);
+    }
     showStage();
     stageMsg.textContent = "Connexion à votre recruteur… Autorisez le microphone, parlez à voix haute, en français.";
     setStatus("Demande d'accès au microphone…");

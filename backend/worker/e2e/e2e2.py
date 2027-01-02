@@ -1,7 +1,9 @@
 """Configurable end-to-end test of the visitor page with a fake microphone.
 Usage: python3 e2e2.py <config.json>
 config: {url, email, name, out, audio, wizard:{role,seniority,company,stage,skills,weak,lang,company_url,jd_text,jd_file},
-         run_seconds, mode:"end"|"auto"}   mode "end": click Terminer after run_seconds; "auto": wait for the end (trial exhausted)
+         run_seconds, mode:"end"|"auto"|"offer", duration}
+mode "end": click Terminer after run_seconds; "auto": wait for the end (trial exhausted);
+mode "offer": choose the duration and start, expect the pricing proposal (#planOffer) instead of a session (insufficient balance).
 """
 import asyncio, json, sys, time, re, urllib.request
 from playwright.async_api import async_playwright
@@ -79,10 +81,23 @@ async def main():
         if W.get("company_url"): await page.fill("#companyUrl", W["company_url"])
         if W.get("jd_text"): await page.fill("#jdText", W["jd_text"])
         if W.get("jd_file"): await page.set_input_files("#jdFile", W["jd_file"])
+        if CFG.get("duration"): await page.select_option("#duration", value=str(CFG["duration"]))
         await page.wait_for_timeout(500)
         await page.screenshot(path=f"{OUT}/1_page2.png", full_page=True)
         log("minNote:", (await page.inner_text("#minNote")).strip())
         await page.click("#startBtn")
+        if CFG.get("mode") == "offer":
+            await page.wait_for_selector("#planOffer:not([hidden])", timeout=30000)
+            res["offer"] = True
+            res["plan_text"] = (await page.inner_text("#planOffer")).strip()
+            res["plan_href"] = await page.get_attribute("#planBtn", "href")
+            res["status"] = (await page.inner_text("#status")).strip()
+            res["stage"] = (await page.inner_text("#stageMsg")).strip() if await page.locator("#stageMsg").count() else ""
+            await page.screenshot(path=f"{OUT}/3_offer.png", full_page=True)
+            log("offer shown:", res["status"][:300])
+            log("plan:", res["plan_text"][:300])
+            json.dump(res, open(f"{OUT}/result.json", "w"), ensure_ascii=False, indent=1)
+            await browser.close(); return
         await page.wait_for_selector("#scene:not([hidden])", timeout=60000)
         await page.wait_for_timeout(3000)
         await page.screenshot(path=f"{OUT}/2_scene.png")
@@ -131,6 +146,7 @@ async def main():
         st = (await page.inner_text("#status")).strip()
         res["status"] = st
         res["offer"] = await page.locator("#offer").is_visible()
+        res["plan_offer_after"] = await page.locator("#planOffer").is_visible()
         res["minNoteEnd"] = (await page.inner_text("#minNote")).strip() if await page.locator("#minNote").count() else ""
         await page.screenshot(path=f"{OUT}/3_end.png", full_page=True)
         if res["report"] and res["report"].get("markdown"):

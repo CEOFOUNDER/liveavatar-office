@@ -13,7 +13,7 @@ import { generatePlan, type PlanCtx } from "./reportplan";
 import { allow, companyInfo } from "./session";
 import { isAdmin } from "./minutes";
 import { E, langOf, LANG_NAME, type Lang } from "./pdf/strings";
-import { interviewLang, isBilingual } from "./session";
+import { interviewLang, isBilingual, FOREIGN } from "./session";
 
 export const DETAIL_URL = "https://ceofounder.github.io/liveavatar-office/fr/detail.html";
 export const DETAIL_PRICE = "83,30 €";
@@ -135,7 +135,7 @@ export function interviewMeta(meta: any, wizard: any, token: string, langIn?: st
   const duration = sec >= 60 ? (lang === "en" ? `${mins} minutes` : `${mins} minutes`) : sec ? (fr ? `${sec} secondes` : `${sec} seconds`) : fr ? "entretien court" : "short interview";
   const exp = new Date(Date.now() + 24 * 3600e3);
   const reference = fr ? `Réf. ${token.slice(0, 8).toUpperCase()}, valable jusqu'au ${exp.getUTCDate()} ${MO[exp.getUTCMonth()]}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC` : `Ref. ${token.slice(0, 8).toUpperCase()}, valid until ${MO[exp.getUTCMonth()]} ${exp.getUTCDate()}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC`;
-  const language = isBilingual(wizard) ? `Français et ${LANG_NAME[langOf(interviewLang(wizard))]}` : LANG_NAME[lang];
+  const language = isBilingual(wizard) ? `Français et ${FOREIGN[interviewLang(wizard)] || interviewLang(wizard)}` : LANG_NAME[lang];
   return { date, duration, language, reference, lang };
 }
 

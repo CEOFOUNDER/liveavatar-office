@@ -1,6 +1,6 @@
 # AI Coach Entretien Cadre — Functional Specification
 
-_Version 4.23 — 2 January 2027. 4.23 Detailed report v2.0: a 20+ page PDF written by a deterministic layout engine from a JSON plan (one font, six sizes, two weights, no half-empty page; section 12K). Gilles: « Le rapport PDF est mal formaté, trop de variations de fonte. Certaines pages sont à moitié vides. » and « Refaire le test de bout en bout »._
+_Version 4.24 — 2 January 2027. 4.24 Detailed report v2.0: layout fixed (embedded fonts, no half-empty page, 20 pages minimum, full table of contents) and checked in production; full report specification added as `docs/rapport-detaille-v2.md`; Workers AI daily quota now blocks the report step on the free plan (section 12L). Gilles: « Le rapport PDF est mal formaté, trop de variations de fonte. Certaines pages sont à moitié vides. » and « Refaire le test de bout en bout »._
 
 ## 1. Purpose and users
 
@@ -239,7 +239,7 @@ Decision (1 January 2027): Gilles is the only administrator; every other account
 | F13 | **Detailed report** — overall sentence, a Markdown table with 5 notes out of 5 (Clarté et concision; Réalisations chiffrées; Pertinence métier et financière; Posture et communication; Motivation et projet professionnel), three strengths, three improvements each with a model rewrite from a real answer, the most useful question to rework, a closing sentence; 350 words max. Written at the end of the interview, kept 24 hours, deleted after; purchase page `fr/detail.html?t=…` (price €83.30, payment online to build) | Done (generator in the Worker, `FR_DETAIL_TTL_HOURS`, page `fr/detail.html`, tests in 12G) |
 | F14 | The detailed report is available on the purchase page within 24 hours of the interview (beyond that, the transcript would no longer be available; nothing is kept). The link carries a random token (16 bytes); after expiry `GET /api/fr/detail` answers 410 and the row is deleted | Done (v4.18) |
 | F15 | Email footer: « Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Rien d'autre n'a été conservé : le compte rendu est rédigé puis envoyé ; seul le rapport détaillé est gardé 24 heures, puis supprimé. », « Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est déjà rédigé : voir le rapport détaillé (83,30 €) », signature block « AI Coach Entretien Cadre / Entraînement d'entretien pour cadres » (bold, separated by a rule, not grey fine print); sender display name = « AI Coach Entretien Cadre » <coach@seethenextmove.ai> | Done (v4.18) |
-| F13b | **Detailed report v2.0 — PDF of 20 pages or more** (specification `docs/` v2: title page, one-page summary, table of contents, job description and data given, company context and value, market issues, every question with why / base answer / differentiating answer / given answer and a note out of 5, how to answer next time, conclusion, transcript in two columns in the annex). One font (Liberation Sans, SIL OFL, served from `fr/fonts/`), six sizes, two weights, three box styles; no page less than 65 % full except the title page, the annex and the last page. Plan written by the Worker (overview, question index, one call per question, preparation, conclusion), then a deterministic layout engine writes the PDF (`report_pdfs` table, 24 hours); `GET /api/fr/detail/pdf?t=` answers 402 until paid (admin token allowed), 410 after expiry; admin preview `POST /api/fr/admin/report/preview` | Done (v4.23, section 12K) |
+| F13b | **Detailed report v2.0 — PDF of 20 pages or more** (specification `docs/` v2: title page, one-page summary, table of contents, job description and data given, company context and value, market issues, every question with why / base answer / differentiating answer / given answer and a note out of 5, how to answer next time, conclusion, transcript in two columns in the annex). One font (Liberation Sans, SIL OFL, served from `fr/fonts/`), six sizes, two weights, three box styles; no page less than 65 % full except the title page, the annex and the last page. Plan written by the Worker (overview, question index, one call per question, preparation, conclusion), then a deterministic layout engine writes the PDF (`report_pdfs` table, 24 hours); `GET /api/fr/detail/pdf?t=` answers 402 until paid (admin token allowed), 410 after expiry; admin preview `POST /api/fr/admin/report/preview` | Done (v4.23–4.24, sections 12K, 12L; full specification `docs/rapport-detaille-v2.md`) |
 
 ## 9. Live avatar display quality — Done (commit 72d5052)
 
@@ -532,3 +532,47 @@ Gilles: « Le rapport PDF est mal formaté, trop de variations de fonte. Certain
 - **Production fix 1 — Workers AI JSON.** With `response_format: json_object`, Workers AI returns the parsed JSON in `response`, not a string; `llmOnce` (`reportplan.ts`) now accepts both (string or object, the object also nested as `response.result.response`). A browser closing its request cancelled the Worker mid-build, so a 2-minute PDF build lost its result.
 - **Production fix 2 — background PDF.** `POST /api/fr/report` now answers as soon as the e-mail is sent (≈20 s) with `pdf: {status: "pending"}`; the PDF is built in `ctx.waitUntil` (plan → `report_plans` table, a fallback copy kept 24 h → deterministic layout → `report_pdfs`). `GET /api/fr/detail/pdf?t=` renders from the stored plan without any LLM call if the background build has not finished, and answers 202 with `Retry-After: 60` while the plan itself is still being written.
 - **Production run** (SaxeCap, 2 min trial, 2 January 2027 13:08–13:12 UTC): interview OK, free e-mail sent and delivered (Resend `email.delivered`, `01a2d686…`), balance 1 min left, detailed report stored for 24 h; PDF build runs after the e-mail with the fixes above.
+
+## 12L. Report layout fixed and re-checked in production (2 January 2027, 13:55–14:40 UTC)
+
+Gilles: « Refaire le test de bout en bout » after the v2.0 report specification. Full specification kept in `docs/rapport-detaille-v2.md`.
+
+**Defects found and fixed** (each committed and deployed):
+
+| Defect | Cause | Fix |
+|---|---|---|
+| Text blank in viewers without Liberation Sans | PDF font descriptors written without `<< >>`; fonts listed but not embedded | commit `b7aff29`; `pdffonts` now shows `emb yes` for regular and bold |
+| PDF job failed with « Invalid URL: [object Request] » | cron fetched the font with a `Request` object | `fetch(key)` (commit `c14eac9`) |
+| PDF download HTTP 1101 | D1 returns BLOBs as ArrayBuffer, typed array or number array depending on runtime | `toBytes()` accepts all three; rendering errors answered as JSON 500 (commits `b63764c`, `b3a79ce`) |
+| Report step crash on plans missing `context.kpis` / `context.stakes` | plan normalisation | defaults (commit `6ae0725`) |
+| Half-empty pages | (1) `measure()` left the measured height in `maxY`; (2) an empty « Rapport avec le récit du candidat » box forced a page break; (3) the dry TOC pass refused to create pages; (4) a table moved wholesale to the next page when its first 3 rows did not fit; (5) a conclusion ending with one isolated box before the annex | `measure()` restores `maxY`; empty boxes are skipped; dry pass creates pages; a table starts with 2 rows and keeps 2 rows on each side of a break; candidate scoring rejects a last content page under 40 % |
+| Table of contents page numbers wrong | dry pass degenerated; entries matched by index (preparation headings shifted them); unnumbered titles carried two leading spaces | pages matched by label; `h1` label = title when unnumbered |
+| Fewer than 20 pages on short interviews | content fixed | leading raised step by step 1.42 → 1.81; then some sections start on a new page; then a deterministic section 7 « Profil par critère et plan d'entraînement » (criterion averages from the note grids, 3-week training plan, answer method) — no model call |
+
+Each layout candidate is scored on the spec checks: 20 pages or more, no page under 65 % (cover, annex and last content page excepted), last content page at least 40 %, table of contents exact. The scoring lives in `pdfFromPlan` (`reportpdf.ts`); the harness `backend/worker/test/fillcheck.ts` reproduces it locally from a plan JSON.
+
+**Deployment (GitHub only).** The exact bundle running in production is `fr/deploy/frcoach-api.js`, published by GitHub Pages. The Worker fetches it itself through the admin endpoint `GET /api/fr/admin/src?src=<GitHub Pages URL with a cache buster>`, which stores it in D1 `_src` (rows of 40 000 characters) and returns length, sum and weighted sum; the script is then uploaded with the same bindings (`keep_bindings: secret_text`), read back and verified by the same checksums, `_src` dropped. Production bundle after 12L: 119 725 characters, `10295374|401759965`, cron `* * * * *` kept.
+
+**Admin endpoints used for checks.** `POST /api/fr/admin/report/plan {plan, token?}` stores a plan (test only) and queues the PDF job; `GET /api/fr/admin/report/queue`; `POST /api/fr/admin/report/preview`. A plan injected this way skips the model.
+
+**Production result (2 January 2027, 14:33–14:36 UTC).**
+
+| Check | Result |
+|---|---|
+| PDF plan v5 (5-question SaxeCap interview), admin token | 200 `application/pdf`, 20 pages, 87 KB, `minFillOk true`, no short page, last content page 49 % |
+| PDF plan 1 (SaxeCap, VP AI Deployment & Strategy) | 200, 22 pages, 92 KB |
+| Same URL without admin token | 402 |
+| Fonts | one family, Liberation Sans regular + bold, embedded (`emb yes`) |
+| Render with no system font (empty `FONTCONFIG_FILE`) | text and layout intact |
+| Table of contents | page numbers match the headings |
+| Delivery time by cron | under 60 s after the plan is queued |
+
+**End-to-end v5 (14:19–14:21 UTC).** Trial account recreated with 3 minutes (2 free), interview closed automatically after 139 s, 1 minute left, transcript stored. The report step then failed with `4006` (below), so no free e-mail was produced in this run. The free e-mail path was verified at 13:26 UTC (Resend `email.delivered`, `01a2d694-73ba-7af3-9f36-8f976e40f2a9`).
+
+**Blocking point: Workers AI quota.** The account is on the Workers Free plan: 10 000 neurons per day, reset at 00:00 UTC. One detailed report (≈ 25–30 K output tokens) exhausts it; since 13:30 UTC `POST /api/fr/report` answers 502 with « 4006: you have used up your daily free allocation of 10 000 neurons ». The API token available here cannot change billing (403). Two options, owner only:
+
+1. Cloudflare dashboard → Workers & Pages → change plan to Workers Paid (5 $ per month): the free allocation is replaced by a paid one; or
+2. add secrets `REPORT_API_URL`, `REPORT_API_KEY`, `REPORT_MODEL` (any OpenAI-compatible provider): `llmOnce` uses them instead of Workers AI.
+
+The error message returned to the page and stored in `pdf_jobs.err` states the cause.
+

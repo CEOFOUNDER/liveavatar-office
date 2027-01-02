@@ -626,3 +626,17 @@ Gilles: « Les deux dernière pages sont particulièrement mal présentées car 
 - **Scores.** `Eng.scoreFrame()` draws a square 0.8 pt blue frame (white inside) around every score, width = text width + 5.2 mm, height = line + 1.2 mm; used in the question grid, the conclusion score table, the profile table and the summary score table; the mean row and the global score are framed the same way. The overall score of the summary uses `Eng.scoreBadge()`: Title 16 pt bold blue in a frame 10 mm wider than the text, 1.55 lines high, and the text below is shifted by the frame height. The level text stays in ink.
 - **Specification.** `docs/rapport-detaille-v4.md` §4 (annex), §5.3 (colours), §6.6 (scores), §13 (checks), §14 (implementation notes) rewritten and the PDF regenerated.
 - **Test.** Same bilingual end-to-end test as §12O (config `saxe0102v7`), replayed after the change.
+
+## 12Q. GDPR compliance and public statement (2 January 2027, 18:03 UTC)
+
+Gilles asked to check GDPR compliance and publish a statement in French, as short as possible.
+
+Data map (checked in code). The pages set no cookie, no analytics, no localStorage and load only the LiveKit client and the avatar stream. The Worker stores in D1: `accounts` (email, minutes, counters), `grants` (session minutes), `daily` (per-IP counters for abuse limits), `email_events` (Resend id, event type, recipient, dates, no content), and the report material (`detailed_reports`, `report_plans`, `pdf_jobs`, `report_pdfs`). The transcript, job description and company URL are sent to LiveAvatar (HeyGen) and to Workers AI to run the interview and write the report; we keep no transcript.
+
+Retention, enforced by `purgeExpired()` in the cron (every minute, `report.ts`, called from `index.ts` scheduled handler): report tables deleted when `expires_at` passes (24 h after the interview); `daily` rows older than 2 days; `email_events` older than 30 days; `accounts` untouched for 12 months, with their grants.
+
+Legal bases: contract (art. 6.1.b) for interview, report and minutes; legitimate interest (art. 6.1.f) for the IP abuse counters and delivery logs; consent only for audio recording, if offered. No automated decision with legal effect: the report is stated to be practice feedback, not a hiring decision.
+
+Processors: Cloudflare (Pages, Workers, D1 in the EEUR region, Workers AI; EU-U.S. Data Privacy Framework), HeyGen/LiveAvatar (DPA per https://www.heygen.com/data-processing-addendum, EU-U.S./UK DPF, Europe-based DPO, no training on customer data by default; https://www.heygen.com/docs/compliance), Resend (pre-signed art. 28 DPA with SCCs and DPF, US storage, email data kept 30 days; https://resend.com/security/gdpr).
+
+Deliverable: `fr/confidentialite.html` (controller, data/finality/legal basis table, retention, processors and transfers, rights art. 15-22 and CNIL, no cookies, security, no automated decision), linked from the footers of `index.html` and `detail.html`. Contact: coach@seethenextmove.ai.

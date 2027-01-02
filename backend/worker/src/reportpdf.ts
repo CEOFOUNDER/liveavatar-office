@@ -57,7 +57,7 @@ export async function pdfFromPlan(env: Env, planIn: any, title: string, langIn?:
   const composeMs = nowMs() - t0;
   eng.finish();
   const r = await renderPdf(eng, fonts, { title: `${L.reportLine}: ${plan?.meta?.company || ""}`.replace(/[.:]+$/, ""), author: "AI Coach Entretien Cadre", subject: title });
-  return { bytes: r.bytes, pages: eng.pages.length, checks: { ...checkPdf(eng, r.sizes, r.fonts), ...eng.defects() } as any, fonts: r.fonts, sizes: r.sizes, ms: { compose: composeMs, render: nowMs() - t0 - composeMs } };
+  return { bytes: r.bytes, lang, pages: eng.pages.length, checks: { ...checkPdf(eng, r.sizes, r.fonts), ...eng.defects() } as any, fonts: r.fonts, sizes: r.sizes, ms: { compose: composeMs, render: nowMs() - t0 - composeMs } };
 }
 
 /** Full pipeline: model → plan → PDF. Throws when the plan cannot be produced. */
@@ -71,6 +71,7 @@ export async function buildReportPdf(env: Env, ctx: PlanCtx): Promise<PdfOut & {
 export async function storePdf(env: Env, token: string, out: PdfOut, ttlMs: number) {
   const now = Date.now();
   try { await env.DB.prepare("DELETE FROM report_pdfs WHERE expires_at < ?").bind(now).run(); } catch (e) { console.error("[frPdf] purge", (e as Error).message); }
-  const info = JSON.stringify({ pages: out.pages, ms: out.ms, overlaps: ((out.checks as any).overlaps || []).length, overflow: ((out.checks as any).overflow || []).length, minFillOk: out.checks.minFillOk, sizes: out.checks.sizes, fonts: out.checks.fonts, shortPages: out.checks.shortPages }).slice(0, 1000);
+  const ck: any = out.checks;
+  const info = JSON.stringify({ pages: out.pages, lang: (out as any).lang, ms: out.ms, styles: ck.styles, minSize: ck.minSize, inkOnly: ck.inkOnly, radius: ck.noRadius, glyphs: ck.glyphs, overlaps: (ck.overlaps || []).length, overflow: (ck.overflow || []).length, minFillOk: ck.minFillOk, sizes: ck.sizes, fonts: ck.fonts, shortPages: ck.shortPages }).slice(0, 1000);
   await env.DB.prepare("INSERT OR REPLACE INTO report_pdfs (token, bytes, pages, info, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, out.bytes, out.pages, info, now, now + ttlMs).run();
 }

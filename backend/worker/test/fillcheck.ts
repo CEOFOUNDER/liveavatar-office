@@ -9,9 +9,9 @@ async function main() {
   for (const lead of (process.env.LEADS || "1.42,1.45,1.48,1.51,1.54,1.57,1.60,1.63,1.66,1.69,1.72,1.75,1.78,1.81").split(",").map(Number)) {
     setLeading(lead);
     const sb = new Set((process.env.SB || "").split(",").filter(Boolean));
-    const eD = new Eng(reg, bold); eD.dry = true; eD.sectionBreaks = sb; compose(eD, plan, null, { extended: process.env.EXT === "1" });
+    const eD = new Eng(reg, bold); eD.dry = true; eD.sectionBreaks = sb; compose(eD, plan, null, { extended: process.env.EXT !== "0" });
     e = new Eng(reg, bold); e.sectionBreaks = sb;
-    compose(e, plan, eD.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: process.env.EXT === "1" });
+    compose(e, plan, eD.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: process.env.EXT !== "0" });
     if (e.pages.length >= 20 || lead === 1.81 || process.env.LEADS) { console.log("lead", lead, "pages", e.pages.length); break; }
   }
   const ink = (i: number) => { let m = TOP; for (const o of e.pages[i].ops) { const b = o.k === "t" ? o.y + o.size * 0.25 : o.k === "r" ? o.y + o.h : Math.max(o.y1, o.y2); if (b > m) m = b; } return Math.round((m - TOP) / (BOTTOM - TOP) * 100); };

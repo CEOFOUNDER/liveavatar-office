@@ -290,7 +290,11 @@ export function checkPdf(e: Eng, sizes: number[], fonts: string[]) {
   const fa = e.annexPages.length ? Math.min(...e.annexPages) : fills.length; // the page before the annex is the last content page
   const skip = new Set([0, fills.length - 1, fa - 1, ...e.annexPages]); // title, last content page, page before the annex, annex (2 columns)
   const short = fills.map((f, i) => ({ page: i + 1, fill: Math.round(f * 100) })).filter((x) => !skip.has(x.page - 1) && x.fill < 65);
+  // Spec §6.10: the conclusion never ends on a page under 50 % (40 % accepted after spacing) (the last content page before the annex).
+  const lastFill = fills.length > 1 ? fills[Math.max(1, fa - 1)] : 1;
   return {
+    lastFill: Math.round(lastFill * 100),
+    lastFillOk: lastFill >= 0.4,
     pages: e.pages.length,
     fonts: fonts.length === 1 ? ["Liberation Sans"] : fonts,
     sizes: sizes.length,

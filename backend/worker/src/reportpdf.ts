@@ -48,29 +48,21 @@ export async function pdfFromPlan(env: Env, plan: any, title: string): Promise<P
     compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext });
     return e;
   };
-  let eng!: Eng;
-  for (const lead of LEAD) {
-    eng = build(lead, []);
-    if (eng.pages.length >= 20) break;
-    if (lead !== LEAD[LEAD.length - 1]) continue;
-    let bestScore = -1;
-    for (const brk of COMBOS) {
-      for (const l2 of [1.60, 1.66, 1.72, 1.75, 1.78, 1.81]) {
-        const e = build(l2, brk);
-        const chk = checkPdf(e, [], []);
-        const score = (chk.minFillOk ? 10 : 0) + (e.pages.length >= 20 ? 5 : 0) + e.pages.length / 100 - chk.shortPages.length;
-        if (score > bestScore) { bestScore = score; eng = e; }
-      }
-      if (bestScore >= 15) break;
-    }
-    // Last resort: add the deterministic "criterion profile & training plan" section (no model call) until 20 pages.
-    for (const l2 of [1.60, 1.66, 1.72, 1.75, 1.78, 1.81]) {
-      const e = build(l2, [], true); const chk = checkPdf(e, [], []);
-      const score = (chk.minFillOk ? 10 : 0) + (e.pages.length >= 20 ? 5 : 0) + e.pages.length / 100 - chk.shortPages.length;
-      if (score > bestScore) { bestScore = score; eng = e; }
-      if (bestScore >= 15) break;
-    }
-    break;
+  const score = (e: Eng) => {
+    const c = checkPdf(e, [], []);
+    return { c, s: (c.minFillOk ? 10 : 0) + (c.lastFillOk ? 2 : 0) + (e.pages.length >= 20 ? 5 : 0) + e.pages.length / 100 - c.shortPages.length };
+  };
+  const GOOD = 17; // >= 20 pages, no short page, full last content page
+  let eng!: Eng, best = -1;
+  for (const lead of LEAD) { const e = build(lead, []); const r = score(e); if (r.s > best) { best = r.s; eng = e; } if (r.s >= GOOD) break; }
+  if (best < GOOD) for (const brk of COMBOS) {
+    for (const l2 of [1.60, 1.66, 1.72, 1.75, 1.78, 1.81]) { const e = build(l2, brk); const r = score(e); if (r.s > best) { best = r.s; eng = e; } }
+    if (best >= GOOD) break;
+  }
+  // Last resort: add the deterministic "criterion profile & training plan" section (no model call).
+  if (best < GOOD) for (const l2 of [1.54, 1.60, 1.66, 1.72, 1.75, 1.78, 1.81]) {
+    const e = build(l2, [], true); const r = score(e); if (r.s > best) { best = r.s; eng = e; }
+    if (best >= GOOD) break;
   }
   fixFills(eng);
   eng.finish();

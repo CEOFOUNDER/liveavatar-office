@@ -123,10 +123,23 @@ Le produit, la page et le dépôt ne dépendent plus de Manus :
 4. **Comptes** : la ligne `gilles.bonelli@gmail.com` est retirée du `seed.sql` ; tout e-mail reçoit 3 min à la première visite (2 offertes).
 5. **Documentation** : `tools/docs_sync.py` est dans le dépôt (plus de skill externe) et `docs-check.yml` contrôle la cohérence à chaque push ; il échoue si un nom d'hôte Manus réapparaît dans le code ou la page.
 
+## 8. Campagne live sur la page publiée (2 janvier 2027, 06:00–06:37 UTC)
+
+Page https://ceofounder.github.io/liveavatar-office/fr/ et Worker de production `frcoach-api` ; même harnais (`e2e2.py`) que la campagne du 1er janvier. FR, EN (70 s), ES (55 s), puis un dernier passage FR mené jusqu'à l'arrêt dur de l'essai.
+
+| Zone | Verdict | Preuve |
+|---|---|---|
+| **Discussion** | **OK** | Ouverture en langue choisie, relances sur la contribution personnelle et les chiffres cités ; essai FR mené jusqu'à 0:00 puis arrêt propre |
+| **E-mail court (top 5)** | **OK** côté rédaction, envoi à activer | Comptes rendus affichés en français : 1,232 (FR), 1,274 (EN), 1,121 (ES), 1,407 (FR final) caractères ; `sent=false` tant que `RESEND_API_KEY` n'est pas posée |
+| **Avatar (vidéo)** | **OK** | Vidéo 1280×720 en mouvement dans les 4 passages (contrôle `avatar_video` du harnais) |
+| **Comptes** | **OK après correctif** | Solde à la création 3 min, réservation d'essai 2 min ; dernier passage : `close` → « 1 min », `used_seconds` 120, `sessions` 1 ; 11 comptes de test supprimés, seul l'administrateur reste |
+
+Défaut trouvé : la page ne fermait jamais sa session (aucune requête `close` dans le journal réseau ; toutes les réservations restaient à `used_seconds = -1` et `sessions` à 0). Cause : `stop()` vidait `sessionIds` et `legStart` avant que `closeLeg()` les lise. Correctif : `closeLeg()` est appelé en premier, puis l'état est remis à zéro ; le Worker calcule la durée depuis `created_at` quand `elapsed_seconds` vaut 0. La réservation de 20 min de l'administrateur (06:03, pendant le défaut d'avatar) a été réglée par ce nouveau calcul : 20 min débitées, 1 780 min restantes.
+
 ## 7. Prochaines étapes suggérées (avant le paiement)
 
-1. Gilles ajoute les 4 secrets GitHub ; le workflow déploie le Worker et migre D1.
-2. Basculer `WORKER` sur la page ; un entretien réel de bout en bout ; vérifier l'e-mail réel et `admin/email`.
+1. Gilles pose `RESEND_API_KEY` dans le Worker pour l'envoi réel du compte rendu ; ensuite vérifier `admin/email?id=` → `delivered`.
+2. Optionnel : secrets GitHub (Actions) pour déployer le Worker depuis GitHub.
 3. Prompt v1.6 : passer à l'axe suivant après deux réponses sans progrès ; obliger la notation « 4/5 » dans le rapport long.
 4. Construire le tunnel payant (Stripe) et l'endpoint `mode: detailed` du rapport long avec le même prompt testé ici.
 

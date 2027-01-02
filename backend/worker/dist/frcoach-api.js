@@ -1162,7 +1162,7 @@ stream
     const scale = 1e3 / sub.upem;
     const cap = Math.round(sub.capHeight * scale), asc = Math.round(sub.ascent * scale), desc = Math.round(sub.descent * scale);
     obj(f.d, `<< /Type /Font /Subtype /Type0 /BaseFont /${key === "F1" ? "LiberationSans" : "LiberationSans-Bold"} /Encoding /Identity-H /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${key === "F1" ? "LiberationSans" : "LiberationSans-Bold"} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${f.ff - 1 + 0} 0 R /DW 500 /W [${widthArray(sub)}] >>] /ToUnicode ${f.tu} 0 R >>`);
-    obj(f.ff - 1 + 0, `/Type /FontDescriptor /FontName /${key === "F1" ? "LiberationSans" : "LiberationSans-Bold"} /Flags 32 /FontBBox [${sub.bbox.map((x) => Math.round(x * scale)).join(" ")}] /ItalicAngle 0 /Ascent ${asc} /Descent ${desc} /CapHeight ${cap} /StemV 80 /FontFile2 ${f.ff} 0 R`);
+    obj(f.ff - 1 + 0, `<< /Type /FontDescriptor /FontName /${key === "F1" ? "LiberationSans" : "LiberationSans-Bold"} /Flags 32 /FontBBox [${sub.bbox.map((x) => Math.round(x * scale)).join(" ")}] /ItalicAngle 0 /Ascent ${asc} /Descent ${desc} /CapHeight ${cap} /StemV 80 /FontFile2 ${f.ff} 0 R >>`);
     objS(f.ff, `/Length1 ${sub.font.length} /Filter /FlateDecode`, stream);
     objS(f.tu, `/Filter /FlateDecode`, await deflate(enc(toUnicodeCMap(sub))));
   }

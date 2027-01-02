@@ -44,6 +44,12 @@
   .status { color:var(--muted); font-size:14px; }
   .bar { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:10px; background:#000c; padding:8px; border-radius:999px; z-index:5; }
   .bar button { border-radius:999px; padding:10px 14px; }
+  .miclvl { width:54px; height:8px; align-self:center; margin:0 4px; background:#ffffff2b; border-radius:999px; overflow:hidden; }
+  .miclvl i { display:block; height:100%; width:0; background:#3ddc84; }
+  .micpick { position:fixed; bottom:78px; left:50%; transform:translateX(-50%); z-index:6; background:#000e; border:1px solid #ffffff2b; border-radius:14px; padding:10px; display:flex; flex-direction:column; gap:6px; max-width:min(92vw,440px); }
+  .micpick p { margin:0 0 2px; font-size:13px; }
+  .micpick button { text-align:left; font-size:14px; }
+  button.alert { outline:2px solid #ffb020; }
   .wrap { max-width:820px; margin:0 auto; padding:24px 18px 40px; }
   .wizard .panel { margin:0 auto 30px; }
   .card { background:var(--card); border:1px solid #ffffff1f; border-radius:16px; padding:22px 24px; }
@@ -202,13 +208,16 @@
 </div>
 <div id="audioSink" hidden></div>
 <div class="bar" id="bar" hidden>
+  <span class="miclvl" title="Niveau sonore reçu par votre micro"><i id="micLvlI"></i></span>
   <button id="micBtn" aria-pressed="true">Micro activé</button>
+  <button id="micPickBtn" type="button" title="Choisir un autre micro si le vôtre n'est pas reconnu">Changer de micro</button>
   <button class="end" id="endBtn">Terminer</button>
 </div>
+<div class="micpick" id="micPick" hidden></div>
 <footer>Entraînement d'entretien. L'avatar est une IA et ne prend aucune décision de recrutement. Aucune question sur l'âge, la famille, l'origine, la santé ou la religion.</footer>
 
 <script type="module">
-import { Room, RoomEvent, Track, createLocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
+import { Room, RoomEvent, Track, LocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
 
 // ===== configuration =====
 const WORKER = "https://frcoach-api.gilles-bonelli.workers.dev"; // Cloudflare Worker from this repository (no key in this page)
@@ -511,9 +520,7 @@ async function run(prior = {}) {
   setStatus("Connexion de votre recruteur…");
   await waitForRecruiter(d.session_id);
   if (ended) throw new Error("Session interrompue.");
-  micTrack = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
-  await room.localParticipant.publishTrack(micTrack);
-  console.log("[fr] micro publié", micTrack.mediaStreamTrack.label, micTrack.mediaStreamTrack.enabled);
+  await publishMic();
   setMic(true);
   clearInterval(keepAliveTimer);
   keepAliveTimer = setInterval(() => { if (sessionToken) fetch(`${API}/v1/sessions/keep-alive`, { method: "POST", headers: { Authorization: `Bearer ${sessionToken}` } }).catch(() => {}); }, KEEP_ALIVE_MS);
@@ -596,6 +603,7 @@ function stop(notify = true) {
   if (ended) return;
   ended = true;
   if (notify) stopSession();
+  stopMeter(); micPick.hidden = true;
   clearTimeout(chainTimer);
   stopClock();
   if (micTrack) { micTrack.stop(); micTrack = null; }
@@ -645,10 +653,106 @@ function showReport(md, masked) {
   box.innerHTML = `<h3>Votre compte rendu</h3>${html}<p class="muted">Adressé à ${esc(masked)}. Entraînement : ce retour n'est pas une décision de recrutement.</p>`;
   box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
+// ===== microphone (real devices) =====
+// The raw device track is published (LocalAudioTrack userProvidedTrack=true): livekit's WebAudio processing path is bypassed.
+// Safari/WebKit can silence the mic when echoCancellation+noiseSuppression are forced (WebKit bug 252910), so it gets raw capture.
+const IS_APPLE = /Apple|iPhone|iPad|iPod/i.test(navigator.userAgent) || /Apple/.test(navigator.vendor || "");
+const MIC_THRESHOLD = 0.015; // ~ -36 dBFS
+let micDevId = null, micAC = null, micAnalyser = null, micRaf = 0, micLastLoud = Date.now(), micWarnAt = 0;
+const micLvlI = $("micLvlI"), micPick = $("micPick"), micPickBtn = $("micPickBtn");
+function micConstraints() {
+  const a = IS_APPLE ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  if (micDevId) a.deviceId = { exact: micDevId };
+  return { audio: a };
+}
+async function grabMic(extra) {
+  const stream = await navigator.mediaDevices.getUserMedia(extra ? { audio: extra } : micConstraints());
+  const t = stream.getAudioTracks()[0];
+  if (!t) throw new Error("Aucun microphone disponible.");
+  console.log("[fr] micro", JSON.stringify({ label: t.label, settings: t.getSettings() }));
+  return t;
+}
+async function publishMic() {
+  const t = await grabMic();
+  micTrack = new LocalAudioTrack(t, undefined, true);
+  await room.localParticipant.publishTrack(micTrack);
+  console.log("[fr] micro publié", JSON.stringify({ label: t.label, enabled: t.enabled, same: micTrack.mediaStreamTrack === t }));
+  setMic(true);
+  startMeter();
+}
+function stopMeter() {
+  cancelAnimationFrame(micRaf); micRaf = 0; micAnalyser = null;
+  if (micAC) { try { micAC.close(); } catch {} micAC = null; }
+  if (micLvlI) micLvlI.style.width = "0";
+}
+function startMeter() {
+  stopMeter();
+  if (!micTrack) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { micAC = new AC(); micAnalyser = micAC.createAnalyser(); micAnalyser.fftSize = 512; micAC.createMediaStreamSource(new MediaStream([micTrack.mediaStreamTrack.clone()])).connect(micAnalyser); micAC.resume && micAC.resume().catch(() => {}); }
+  catch (e) { console.warn("[fr] analyseur micro indisponible", e); micAnalyser = null; return; }
+  const buf = new Float32Array(micAnalyser.fftSize), an = micAnalyser;
+  micLastLoud = Date.now();
+  const tick = () => {
+    if (ended || !micAnalyser || micAnalyser !== an) return;
+    an.getFloatTimeDomainData(buf);
+    let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    const rms = Math.sqrt(sum / buf.length);
+    if (rms > MIC_THRESHOLD) micLastLoud = Date.now();
+    micLvlI.style.width = Math.min(100, Math.round(rms * 600)) + "%";
+    if (!micTrack?.isMuted && (Date.now() - micLastLoud) / 1000 > 12 && Date.now() - micWarnAt > 30000) { micWarnAt = Date.now(); warnMic(); }
+    micRaf = requestAnimationFrame(tick);
+  };
+  micRaf = requestAnimationFrame(tick);
+}
+function warnMic() {
+  const long = micLastLoud === 0;
+  if (long) micLastLoud = Date.now() - 25000;
+  toast("Aucun son reçu par votre micro depuis 12 s : parlez à voix haute ou cliquez sur « Changer de micro ».", 9000);
+  micPickBtn.classList.add("alert");
+}
+async function openMicPick() {
+  micPickBtn.classList.remove("alert");
+  if (!micPick.hidden) { micPick.hidden = true; return; }
+  micPick.innerHTML = '<p>Microphone utilisé : choisissez-en un autre si le vôtre ne transmet pas votre voix.</p>';
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput"); } catch {}
+  const cur = micTrack ? micTrack.mediaStreamTrack.getSettings().deviceId : undefined;
+  if (!devs.length) micPick.insertAdjacentHTML("beforeend", '<p class="muted">Aucun micro détecté.</p>');
+  devs.forEach((d, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = (d.deviceId === cur ? "✓ " : "") + (d.label || `Micro ${i + 1}`);
+    b.onclick = () => useMic({ deviceId: d.deviceId });
+    micPick.appendChild(b);
+  });
+  const r = document.createElement("button"); r.type = "button"; r.textContent = "Réinitialiser le micro (sans traitement audio)";
+  r.onclick = () => useMic({ deviceId: cur || undefined, raw: true });
+  micPick.appendChild(r);
+  const c = document.createElement("button"); c.type = "button"; c.textContent = "Fermer"; c.onclick = () => { micPick.hidden = true; };
+  micPick.appendChild(c);
+  micPick.hidden = false;
+}
+async function useMic(opt) {
+  micPick.hidden = true;
+  if (!room || !micTrack) return;
+  try {
+    micDevId = opt.deviceId || null;
+    const t = await grabMic(opt.raw ? Object.assign({ echoCancellation: false, noiseSuppression: false, autoGainControl: true }, micDevId ? { deviceId: { exact: micDevId } } : {}) : undefined);
+    const pub = room.localParticipant.getTrackPublication(Track.Source.Microphone);
+    if (pub && pub.sender) await pub.replaceTrack(t, true); else await room.localParticipant.publishTrack(new LocalAudioTrack(t, undefined, true));
+    micTrack = new LocalAudioTrack(t, undefined, true);
+    setMic(true); startMeter();
+    console.log("[fr] micro changé", JSON.stringify(t.getSettings()));
+    toast("Micro : " + (t.label || "sélectionné"), 4000);
+  } catch (e) {
+    console.error("[fr] changement de micro", e);
+    toast("Impossible de changer de micro : " + (e.message || e), 6000);
+  }
+}
+micPickBtn.addEventListener("click", openMicPick);
 function setMic(on) { micBtn.textContent = on ? "Micro activé" : "Micro coupé"; micBtn.setAttribute("aria-pressed", String(on)); }
 async function toggleMic() {
   if (!micTrack) return;
-  if (micTrack.isMuted) { await micTrack.unmute(); setMic(true); } else { await micTrack.mute(); setMic(false); }
+  if (micTrack.isMuted) { await micTrack.unmute(); micLastLoud = Date.now(); setMic(true); } else { await micTrack.mute(); setMic(false); }
 }
 form.addEventListener("submit", enter);
 enterBtn.addEventListener("click", enter);

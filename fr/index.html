@@ -133,7 +133,8 @@
 </header>
 
 <div class="scene" id="scene" hidden>
-  <video id="source" playsinline muted hidden></video>
+  <!-- source of the avatar stream: kept rendered (tiny, transparent) so every browser decodes its frames for the chroma key -->
+  <video id="source" playsinline muted aria-hidden="true" style="position:fixed;left:0;bottom:0;width:320px;height:180px;opacity:0.01;pointer-events:none;z-index:-1"></video>
   <canvas id="view" aria-label="Avatar IA"></canvas>
   <div class="pill" id="pill" hidden><span class="dot" id="dot"></span><span id="live">Connexion…</span></div>
   <div class="toast" id="toast" role="status"></div>
@@ -222,6 +223,7 @@ const $ = (id) => document.getElementById(id);
 const scene = $("scene"), canvas = $("view"); let ctx = null;
 const video = $("source"), captions = $("captions"), panel = $("panel"), form = $("form");
 const startBtn = $("startBtn"), statusEl = $("status"), pill = $("pill"), dot = $("dot"), live = $("live");
+let videoTimer = null;
 const sceneEl = scene, stagebox = $("stagebox"), stageMsg = $("stageMsg"), enterBtn = $("enterBtn"), backBtn = $("backBtn"), step2 = $("step2"),
   toastEl = $("toast"), bar = $("bar"), micBtn = $("micBtn"), endBtn = $("endBtn"), audioSink = $("audioSink");
 
@@ -487,10 +489,11 @@ async function run(prior = {}) {
   const sj = await s.json();
   if (!sj.data?.livekit_url) throw new Error(sj.message || "Démarrage impossible.");
   if (!clockTimer) startClock();
-  room = new Room({ adaptiveStream: true, dynacast: true });
+  // adaptiveStream/dynacast pause camera tracks attached to hidden elements: LiveAvatar's only video track must always flow
+  room = new Room({ adaptiveStream: false, dynacast: false });
   room.on(RoomEvent.TrackSubscribed, (track, _p, participant) => {
     if (participant === room.localParticipant) return;
-    if (track.kind === Track.Kind.Video) { track.attach(video); video.play().catch(() => {}); }
+    if (track.kind === Track.Kind.Video) { track.attach(video); video.play().catch(() => {}); videoTimer = setInterval(() => { if (video.paused && !ended) video.play().catch(() => {}); if (video.videoWidth > 0) clearInterval(videoTimer); }, 1000); }
     else if (track.kind === Track.Kind.Audio) audioSink.appendChild(track.attach());
   });
   room.on(RoomEvent.TrackUnsubscribed, (t) => t.detach());

@@ -86,6 +86,7 @@ async def main():
         await page.wait_for_timeout(3000)
         await page.screenshot(path=f"{OUT}/2_scene.png")
         clock, captions, last = [], [], ""
+        av_at = None
         while True:
             await page.wait_for_timeout(1500)
             try: c = (await page.inner_text("#clockT")).strip()
@@ -94,6 +95,12 @@ async def main():
                 last = c; clock.append(c)
                 cap = (await page.inner_text("#captions")).strip()
                 captions.append(f"[{c}] {cap}"); log("clock", c, "|", cap[:200])
+            if av_at is None and time.time() - T0 > 18:
+                # the avatar video track must flow into the hidden source video (chroma key input)
+                av_at = await page.evaluate("(() => { const v = document.getElementById('source'); return { w: v.videoWidth, h: v.videoHeight, ready: v.readyState, paused: v.paused, t: v.currentTime }; })()")
+                log("avatar video", json.dumps(av_at))
+                res["avatar_video"] = av_at
+                await page.screenshot(path=f"{OUT}/2_scene_avatar.png")
             if CFG.get("mode", "end") == "end" and time.time() - T0 > CFG.get("run_seconds", 60):
                 log("clicking Terminer"); await page.click("#endBtn"); break
             if "Entretien terminé" in (await page.inner_text("#status")).strip():

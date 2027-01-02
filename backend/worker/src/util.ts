@@ -13,6 +13,7 @@ export interface Env {
   REPORT_SECRET?: string;
   REPORT_REASONING?: string;
   RESEND_API_URL?: string;
+  RESEND_WEBHOOK_SECRET?: string;
   FR_CADRES_AGENT?: string;
   FR_DEFAULT_MINUTES?: string;
   FR_TRIAL_MINUTES?: string;

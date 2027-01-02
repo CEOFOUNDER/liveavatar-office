@@ -14,6 +14,7 @@ const SYSTEM =
   "Format Markdown, 140 mots maximum, aucun titre principal : 1) une phrase d'ensemble ; 2) la ligne « **Vos 5 points prioritaires à travailler** » suivie d'EXACTEMENT cinq lignes commençant par « - », une seule action concrète par ligne, chacune citant entre guillemets un court extrait d'une vraie réponse du candidat " +
   "(si la transcription est courte, complétez avec les réflexes attendus au niveau visé) ; 3) une phrase finale d'encouragement. Pas de notes, pas de tableau, pas d'autres sections.";
 
+import { lastWebhookEvent } from "./resendwh";
 export function bilanMessages(wizard: any = {}, transcriptText: string, info = "") {
   const w = wizard || {};
   const ctx = [
@@ -114,13 +115,19 @@ export function bilanHtml(name: string, md: string) {
 <p style="color:#666;font-size:13px">Gilles Bonelli, FCCA, AI Coach Entretien Cadre</p></body></html>`;
 }
 
-/** Admin only: delivery status of a sent report (Resend GET /emails/{id}). */
+/** Admin only: delivery status of a sent report (Resend GET /emails/{id}, or the latest webhook event stored in D1). */
 export async function emailStatus(env: Env, id: string) {
-  if (!env.RESEND_API_KEY || !/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ code: 400, message: "Identifiant invalide." }, 400);
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ code: 400, message: "Identifiant invalide." }, 400);
+  const wh = await lastWebhookEvent(env, id);
+  if (!env.RESEND_API_KEY) return json({ code: 100, id, last_event: wh.last_event, events: wh.events, source: "webhook" });
+  return statusFromResend(env, id, wh);
+}
+
+async function statusFromResend(env: Env, id: string, wh: { last_event: string | null; events: string[] }) {
   const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` } });
   const d: any = await r.json().catch(() => ({}));
-  if (!r.ok) return json({ code: 502, message: String(d?.message || "Resend indisponible").slice(0, 200) }, 502);
-  return json({ code: 100, id: d.id, to: d.to, last_event: d.last_event, created_at: d.created_at });
+  if (!r.ok) return json({ code: wh.last_event ? 100 : 502, id, to: null, last_event: wh.last_event, events: wh.events, source: "webhook", message: wh.last_event ? null : String(d?.message || "Resend indisponible").slice(0, 200) });
+  return json({ code: 100, id: d.id, to: d.to, last_event: d.last_event, events: wh.events, created_at: d.created_at, source: "resend" });
 }
 
 /** Admin only: Resend domain management (list, create, verify) without exposing the key. */

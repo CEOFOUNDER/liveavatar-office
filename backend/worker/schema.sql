@@ -33,3 +33,14 @@ CREATE TABLE IF NOT EXISTS daily (
   day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, kind, key)
 );
+
+-- Delivery events received from Resend webhooks (no interview content): identifier, event type, recipient, times.
+CREATE TABLE IF NOT EXISTS email_events (
+  id TEXT PRIMARY KEY,
+  email_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  recipient TEXT,
+  created_at TEXT,
+  received_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS email_events_email ON email_events(email_id);

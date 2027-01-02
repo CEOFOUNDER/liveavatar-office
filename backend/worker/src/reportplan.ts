@@ -152,11 +152,21 @@ function closeCut(raw: string): string {
 }
 
 /** Calls the model, parses its JSON; one retry with a shorter answer if the JSON is absent or truncated. */
+/** Workers AI answers "3046: Request timeout" when one generation runs longer than its limit (about 30 s): one shorter retry beats a long second attempt. */
+async function llmOnceSafe(env: Env, messages: Msg[], maxTokens: number, json: boolean) {
+  try { return await llmOnce(env, messages, maxTokens, json); } catch (e) {
+    const m = String((e as Error).message || e);
+    if (!/3046|timeout|timed out/i.test(m)) throw e;
+    const shorter: Msg[] = [...messages.slice(0, -1), { role: "user", content: messages[messages.length - 1].content + "\n\nContrainte de rapidité : réponds en moins de 25 secondes, textes environ 35 % plus courts que les volumes demandés, mêmes clés." }];
+    return await llmOnce(env, shorter, Math.max(700, Math.round(maxTokens * 0.65)), json);
+  }
+}
+
 async function llm(env: Env, sys: string, user: string, maxTokens: number, json = true): Promise<any> {
   let messages: Msg[] = [{ role: "system", content: sys }, { role: "user", content: user }];
   let last = "", len = false;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await llmOnce(env, messages, Math.min(3400, maxTokens + attempt * (len ? 900 : 300)), json);
+    const r = await llmOnceSafe(env, messages, Math.min(3400, maxTokens + attempt * (len ? 900 : 300)), json);
     last = r.text; len = r.finish === "length";
     const ok = readJson(last);
     if (ok && typeof ok === "object" && Object.keys(ok).length) return ok;

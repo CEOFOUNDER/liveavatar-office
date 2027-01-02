@@ -136,10 +136,11 @@ async function load() {
       ${d.teaser ? `<div class="teaser">${esc(d.teaser)}</div>` : ""}${axes}
       ${REPORT_DESC}
       <div class="buy"><div class="price">Rapport détaillé : ${price}</div>
-      <p>Votre rapport (20 pages et plus, PDF téléchargeable) est déjà rédigé et conservé pour vous. Le paiement en ligne est en cours d'activation : vous pourrez l'acheter dès son ouverture, avant expiration.</p>
+      <p>Votre rapport (20 pages et plus, PDF téléchargeable) est déjà rédigé et conservé pour vous pendant 24 heures, puis sera effacé de nos serveurs à <span id="expAt">…</span>.</p>
       <button type="button" disabled>Acheter le rapport détaillé (${price}) — paiement bientôt disponible</button></div>`;
   }
   $("keep").textContent = `Ce rapport est conservé jusqu'au ${fmtDate(d.expires_at)} seulement, puis supprimé automatiquement.`;
+  { const x = $("expAt"); if (x && d.expires_at) x.textContent = new Date(d.expires_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC"; }
 }
 load();
 

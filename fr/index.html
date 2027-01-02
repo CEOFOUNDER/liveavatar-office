@@ -121,7 +121,7 @@
       <p class="lead">pour recevoir votre compte rendu d'entretien par e-mail, rédigé à partir de votre entretien avec Gilles.</p>
       <form id="collectForm">
         <div class="grid">
-          <label>Prénom<input id="cFirst" maxlength="40" autocomplete="given-name" placeholder="Claire" required></label>
+          <label>Prénom<input id="cFirst" maxlength="40" autocomplete="given-name" placeholder="renseignez votre prénom ici" required></label>
           <label>Email<input id="cEmail" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="claire@exemple.fr" required></label>
         </div>
         <p class="formErr" id="cErr"></p>
@@ -154,10 +154,10 @@
   <div class="steps"><span id="step1"><b>Étape 1</b> · vos coordonnées</span><span>→</span><span id="step2">Étape 2 · entretien avec l'avatar</span></div>
   <h2>Votre compte rendu vous sera envoyé par e-mail</h2>
   <p>Essai gratuit de 2 minutes, à voix haute, avec un avatar entraîné sur 30 ans de carrière de dirigeant, en conseil et en finance, et adapté à votre poste, votre niveau et votre secteur. Vouvoiement, réalisme, bienveillance. Votre solde de minutes s'affiche avant de commencer. À la fin, vos 5 points prioritaires à travailler partent à votre adresse email. Le micro est nécessaire. Pas de ChatGPT ni d'autres outils pendant l'entretien : répondez avec vos propres mots.</p>
-  <p><strong>Vos données :</strong> nous ne conservons rien. Rien à installer, aucune inscription : rien n'est conservé après l'entretien.</p>
+  <p><strong>Vos données :</strong> nous ne conservons rien des données ci-dessous au-delà de 24 heures. Rien à installer, aucune inscription.</p>
   <form id="form">
     <div class="grid">
-      <label>Prénom<input id="firstName" maxlength="40" autocomplete="given-name" placeholder="Claire" required></label>
+      <label>Prénom<input id="firstName" maxlength="40" autocomplete="given-name" placeholder="renseignez votre prénom ici" required></label>
       <label>Email (compte rendu)<input id="email" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="claire@exemple.fr" required></label>
     </div>
     <label style="margin-top:12px">Durée de l'entretien
@@ -167,7 +167,7 @@
         <option value="30">Entretien de 30 min — 15,30 €</option>
         <option value="60">Entretien de 60 min — 30,60 €</option>
       </select></label>
-    <details class="more"><summary>Affiner mon entretien (facultatif)</summary>
+    <details class="more"><summary>Affiner mon entretien</summary>
     <div class="grid">
       <label>Poste visé
         <select id="role">
@@ -181,8 +181,8 @@
         <select id="company"><option>grand groupe</option><option selected>ETI</option><option>PME</option><option>startup / scale-up</option><option>fonds d'investissement</option><option>cabinet de conseil</option></select></label>
       <label>Étape de l'entretien
         <select id="stage"><option value="cabinet_recrutement">Cabinet de recrutement</option><option value="rh">RH</option><option value="manager">Manager (N+1)</option><option value="direction" selected>Direction (DG / présidence)</option><option value="final">Final</option></select></label>
-      <label style="grid-column:1/-1">Compétences à travailler<input id="skills" maxlength="600" placeholder="pilotage de la clôture; arbitrage d'investissements; comité de direction"></label>
-      <label style="grid-column:1/-1">Axes à renforcer (facultatif)<input id="weak" maxlength="300" placeholder="résultats chiffrés"></label>
+      <label style="grid-column:1/-1">Compétences à travailler<input id="skills" maxlength="600" placeholder="renseignez toute compétence que vous souhaitez travailler"></label>
+      <label style="grid-column:1/-1">Axes à renforcer<input id="weak" maxlength="300" placeholder="résultats chiffrés"></label>
       <label>Entretien en français et en…
         <select id="lang"><option value="fr" selected>Aucune langue étrangère</option><option value="en">Anglais (évaluation du niveau)</option><option value="es">Espagnol (évaluation du niveau)</option><option value="de">Allemand (évaluation du niveau)</option><option value="it">Italien (évaluation du niveau)</option></select></label>
       <label>Site de l'entreprise qui recrute<input id="companyUrl" type="url" maxlength="300" inputmode="url" placeholder="https://www.entreprise.fr"></label>

@@ -534,9 +534,1324 @@ async function lastWebhookEvent(env, emailId) {
   }
 }
 
+// src/reportplan.ts
+var FORBID = /(expérience enrichissante|moment agréable|belle expérience|bonne prestation dans l'ensemble|n'hésitez pas)/i;
+var RULES = "R\xE8gles : fran\xE7ais, vouvoiement ; jamais l'\xE2ge, le sexe, la famille, l'origine, la sant\xE9, la religion ni aucune donn\xE9e discriminante ; ce n'est pas une d\xE9cision de recrutement. Rien de g\xE9n\xE9rique : chaque affirmation renvoie \xE0 une question pos\xE9e, une r\xE9ponse du candidat, la fiche de poste ou l'entreprise. Aucun compliment sans preuve tir\xE9e de la transcription. N'invente aucun chiffre ni fait : ceux du candidat seulement ; sinon \xE9cris un rep\xE8re entre crochets, par exemple [X jours de d\xE9lai]. Tu ne mets ni titre principal, ni Markdown, ni emoji : du texte simple. \xC9tiquettes \xE0 la fin d'une phrase quand l'information le demande : [[fiche]] (vient de la fiche de poste), [[typique]] (usage courant du m\xE9tier), [[hypoth\xE8se]] (reconstitution). Phrases interdites : \xAB exp\xE9rience enrichissante \xBB, \xAB n'h\xE9sitez pas \xBB.";
+var SYS = "Vous \xEAtes un coach de recrutement pour cadres, form\xE9 sur 30 ans de direction en finance et d'entrepreneuriat. Vous r\xE9digez, pour le candidat, un rapport d'entretien d\xE9taill\xE9 de niveau cabinet de recrutement : direct, pr\xE9cis, utile. R\xE9ponds uniquement par un objet JSON valide, sans commentaire. " + RULES;
+function ctxText(c) {
+  const w = c.wizard || {};
+  return [
+    `Candidat : ${clean(w.first_name, 40) || "candidat"}`,
+    w.role && `Poste vis\xE9 : ${clean(w.role, 120)}`,
+    w.job_title && `Intitul\xE9 de la fiche : ${clean(w.job_title, 160)}`,
+    w.seniority && `Niveau : ${clean(w.seniority, 60)}`,
+    w.company_type && `Type d'entreprise : ${clean(w.company_type, 60)}`,
+    w.interview_stage && `\xC9tape : ${clean(w.interview_stage, 60)}`,
+    w.skills && `Comp\xE9tences \xE0 valoriser : ${clean(w.skills, 300)}`,
+    w.weak && `Point \xE0 travailler : ${clean(w.weak, 200)}`,
+    w.company_url && `Soci\xE9t\xE9 vis\xE9e : ${clean(String(w.company_url).replace(/^https?:\/\//i, "").replace(/\/.*$/, ""), 80)}`,
+    c.info && `Recherche rapide sur la soci\xE9t\xE9 (source : site officiel) : ${clean(c.info, 1200)}`,
+    c.meta.jdText && `Fiche de poste fournie (texte brut, peut \xEAtre incomplet) : ${c.meta.jdText.slice(0, 3500)}`,
+    `Date de l'entretien : ${c.meta.date} \xB7 Dur\xE9e : ${c.meta.duration} \xB7 Langue : ${c.meta.language}`
+  ].filter(Boolean).join("\n");
+}
+var SCHEMA_OVERVIEW = `{"meta":{"role":"intitul\xE9 du poste pr\xE9par\xE9","company":"nom de la soci\xE9t\xE9","location":"soci\xE9t\xE9, lieu ou \xAB poste \xE0 distance \xBB","candidate":"pr\xE9nom","seniority":"...","company_type":"...","stage":"...","skills":"...","focus":"...","interview_date":"...","duration":"...","language":"...","reference":"..."},
+"summary":{"level":"phrase de niveau, 6 mots max","sentence":"3 phrases : niveau atteint et preuve","demands":["3 exigences du poste, 1 ligne"],"strengths":["3 forces, 1 ligne, avec preuve"],"priorities":["3 priorit\xE9s, 1 ligne"],"axes":[{"name":"Clart\xE9 et concision","score":2.0},{"name":"Preuves chiffr\xE9es","score":2.0},{"name":"Pertinence m\xE9tier","score":2.0},{"name":"R\xF4le personnel et diff\xE9renciation","score":2.0},{"name":"Alignement avec l'entreprise","score":2.0}],"message":"60 mots max, le conseil cl\xE9 \xE0 appliquer"},
+"role_data":{"company_synthesis":"2 paragraphes (220 mots) sur l'entreprise et le poste vus de l'ext\xE9rieur, [[fiche]]/[[typique]]/[[hypoth\xE8se]]","jd_summary":"la fiche reformul\xE9e en 180 \xE0 260 mots (missions, responsabilit\xE9s, profil) ; si absente : 120 mots sur le poste type","jd_note":"une phrase si la fiche est incompl\xE8te ou absente, sinon cha\xEEne vide","cross":["3 points de lecture crois\xE9e fiche + entretien + soci\xE9t\xE9, 30 mots chacun"]},
+"context":{"wants":"2 paragraphes, 280 mots : ce que l'entreprise recherche et la valeur qu'elle accorde au poste","kpis":[{"kpi":"indicateur","why":"pourquoi l'entreprise le suit, 20 mots"}],"stakes":[{"stake":"enjeu","happening":"ce qui se passe sur le march\xE9, 20 mots","imposed":"ce que cela impose au poste, 20 mots"}]},
+"pitfalls":[{"pitfall":"pi\xE8ge observ\xE9 dans cet entretien","instead":"ce qu'il faut faire \xE0 la place, 20 mots"}],
+"conclusion":{"synthesis"\xEAme conseil que le r\xE9sum\xE9"}}`;
+var SCHEMA_PREPARE = `{"prepare":[{"question":"question probable non pos\xE9e pendant l'entretien","why":"pourquoi elle sera pos\xE9e, 45 mots","base_answer":"r\xE9ponse de base, 110 mots","strong_answer":"r\xE9ponse qui diff\xE9rencie, 160 mots reli\xE9s aux enjeux"}]}`;
+var SCHEMA_CLOSE = `{"conclusion":{"synthesis":"2 paragraphes, 230 mots : niveau atteint, ce qui change la donne","strengths":["3 forces \xE0 valoriser, 1 ligne avec preuve"],"actions":["3 actions concr\xE8tes avant l'entretien r\xE9el, 35 mots chacune"],"plan":[{"day":"J1","action":"action concr\xE8te, 25 mots","result":"r\xE9sultat attendu, 15 mots"}],"message":"60 mots max, le conseil cl\xE9 \xE0 appliquer"}}`;
+var SCHEMA_QUESTION = `{"q":{"kind":"real" ou "implicit","title":"Question 1 \u2014 intitul\xE9 court de la question","time":"mm:ss","quote":"la question telle que le recruteur l'a formul\xE9e (pour un sujet implicite : la phrase du candidat qui l'a ouvert)","why":"pourquoi cette question est pos\xE9e, 4 phrases (90 mots)","base_answer":"exemple de r\xE9ponse de base, 90 mots","strong_answer":"exemple de r\xE9ponse qui diff\xE9rencie, 150 mots, reli\xE9 aux enjeux de l'entreprise","your_answer":"ce que le candidat a r\xE9pondu, nettoy\xE9, 60 \xE0 110 mots","analysis":"lecture de la r\xE9ponse, 4 phrases (100 mots)","scores":[0],"reasons":["justification 1 ligne"],"if_returns":["4 conseils pour la r\xE9ponse si la question revient, 25 mots chacun"]}}`;
+function runLimited(fns) {
+  const out = new Array(fns.length);
+  let i = 0;
+  const worker = async () => {
+    while (i < fns.length) {
+      const k = i++;
+      out[k] = await fns[k]();
+    }
+  };
+  return Promise.all(Array.from({ length: Math.min(3, fns.length) }, worker)).then(() => out);
+}
+async function llmOnce(env, messages, maxTokens, json2) {
+  if (env.REPORT_API_URL) {
+    const r = await fetch(env.REPORT_API_URL.replace(/\/+$/, "") + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.REPORT_API_KEY || ""}` },
+      body: JSON.stringify({ model: env.REPORT_MODEL || "gpt-4.1-mini", messages, max_completion_tokens: maxTokens, temperature: 0.45, reasoning: { effort: env.REPORT_REASONING || "low" }, ...json2 ? { response_format: { type: "json_object" } } : {} })
+    });
+    const raw = await r.text();
+    let d = {};
+    try {
+      d = JSON.parse(raw);
+    } catch {
+    }
+    if (globalThis.__DBG) console.log("HTTP", r.status, raw.slice(0, 300));
+    if (!r.ok) throw new Error("plan api " + r.status + " " + String(d?.error?.message || raw).slice(0, 120));
+    const ch = d?.choices?.[0];
+    return { text: String(ch?.message?.content ?? ""), finish: String(ch?.finish_reason || "") };
+  }
+  const model = env.REPORT_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+  const out = await env.AI.run(model, { messages, max_tokens: maxTokens, temperature: 0.45, ...json2 ? { response_format: { type: "json_mode" } } : {} });
+  return { text: String(out?.response ?? out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.choices?.[0]?.finish_reason ?? "") };
+}
+async function llm(env, sys, user, maxTokens, json2 = true) {
+  let messages = [{ role: "system", content: sys }, { role: "user", content: user }];
+  let last = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await llmOnce(env, messages, Math.min(4e3, maxTokens + attempt * 400), json2);
+    last = r.text;
+    const s = last.indexOf("{"), e = last.lastIndexOf("}");
+    if (s >= 0 && e > s) {
+      try {
+        return JSON.parse(last.slice(s, e + 1));
+      } catch {
+      }
+    }
+    messages = [...messages, { role: "assistant", content: last.slice(0, 2e3) }, { role: "user", content: "Ta r\xE9ponse JSON \xE9tait invalide ou tronqu\xE9e. Renvoie UNIQUEMENT un objet JSON complet et valide au m\xEAme sch\xE9ma, environ 20 % plus court (textes plus concis, m\xEAmes cl\xE9s)." }];
+  }
+  throw new Error("plan: JSON absent (" + last.slice(0, 60).replace(/\s+/g, " ") + ")");
+}
+var arr = (v, n) => (Array.isArray(v) ? v : []).map((x) => clean(typeof x === "string" ? x : x?.text ?? "", 600)).filter(Boolean).slice(0, n);
+var txt = (v, n = 1500) => clean(typeof v === "string" ? v : "", n);
+var score = (v) => {
+  const n = Number(String(v).replace(",", "."));
+  return Math.max(1, Math.min(5, Number.isFinite(n) ? Math.round(n * 2) / 2 : 2.5));
+};
+function normalizeQuestion(q, i) {
+  if (!q || typeof q !== "object") return null;
+  const quote = txt(q.quote, 500);
+  if (!quote) return null;
+  const sc = Array.isArray(q.scores) ? q.scores.slice(0, 5).map(score) : [];
+  while (sc.length < 5) sc.push(2.5);
+  const reasons = Array.isArray(q.reasons) ? q.reasons.slice(0, 5).map((r) => txt(r, 200)) : [];
+  while (reasons.length < 5) reasons.push("");
+  return {
+    kind: q.kind === "implicit" ? "implicit" : "real",
+    title: txt(q.title, 110) || `Question ${i + 1}`,
+    time: txt(q.time, 12) || "0:00",
+    quote,
+    why: txt(q.why, 1200),
+    base_answer: txt(q.base_answer, 1200),
+    strong_answer: txt(q.strong_answer, 1600),
+    your_answer: txt(q.your_answer, 1500),
+    analysis: txt(q.analysis, 1200),
+    scores: sc,
+    reasons,
+    if_returns: Array.isArray(q.if_returns) ? q.if_returns.slice(0, 4).map((x) => txt(x, 300)) : []
+  };
+}
+function paragraphs(t) {
+  return t.split(/\n\s*\n/).map((s) => clean(s, 4e3)).filter(Boolean);
+}
+async function generatePlan(env, c) {
+  const ctx = ctxText(c);
+  const tr = c.transcript.slice(0, 16e3);
+  const base = `${ctx}
+
+\xC9changes de l'entretien (chronologiques, horodat\xE9s) :
+${tr}`;
+  const pA = () => llm(env, SYS, `${base}
+
+T\xE2che A. Produis l'overview du rapport. Sch\xE9ma (cl\xE9s exactes, texte simple) :
+${SCHEMA_OVERVIEW}
+Exigences de volume : role_data.company_synthesis 220 mots ; context.wants 280 mots ; context.kpis 4 \xE0 6 lignes ; context.stakes 4 \xE0 6 lignes ; pitfalls 4 \xE0 6 lignes. summary.axes reprend les 5 axes dans l'ordre, notes coh\xE9rentes avec les questions (niveau r\xE9ellement observ\xE9, de 1 \xE0 5 par pas de 0,5). ${c.wizard?.first_name ? "Pr\xE9nom du candidat : " + clean(c.wizard.first_name, 40) + "." : ""}`, 3800);
+  const pD = () => llm(env, SYS, `${base}
+
+T\xE2che D. 4 questions probables pour ce poste qui n'ont PAS \xE9t\xE9 pos\xE9es pendant l'entretien (max 70 mots par champ \xAB why \xBB, 100 mots \xAB base_answer \xBB, 140 mots \xAB strong_answer \xBB). Sch\xE9ma :
+${SCHEMA_PREPARE}`, 3200);
+  const pE = () => llm(env, SYS, `${base}
+
+T\xE2che E. Conclusion du rapport. Sch\xE9ma :
+${SCHEMA_CLOSE}
+Exigences : plan sur 7 jours, J1 \xE0 J7.`, 2e3);
+  const idx = await llm(env, SYS, `${base}
+
+T\xE2che B. Liste d'abord, sans analyse, les questions \xE0 analyser : {"real":[{"title":"Question 1 \u2014 intitul\xE9 court","time":"mm:ss","quote":"question exacte du recruteur"}],"implicit":[{"title":"Sujet implicite \u2014 intitul\xE9 court","time":"mm:ss","quote":"phrase exacte du candidat qui ouvre le sujet"}]}. \xAB real \xBB = questions r\xE9ellement pos\xE9es par le recruteur (au plus 3, y compris l'ouverture) ; \xAB implicit \xBB = jusqu'\xE0 4 sujets importants trait\xE9s par le candidat sans question, un par sujet : pr\xE9sentation ou parcours, r\xE9alisation chiffr\xE9e, \xE9chec ou apprentissage, projet ou motivation. Horodatage mm:ss depuis le d\xE9but de l'entretien.`, 1200);
+  const list = [
+    ...(Array.isArray(idx?.real) ? idx.real.slice(0, 3) : []).map((q) => ({ kind: "real", title: txt(q?.title, 110), time: txt(q?.time, 10), quote: txt(q?.quote, 400) })),
+    ...(Array.isArray(idx?.implicit) ? idx.implicit.slice(0, 4) : []).map((q) => ({ kind: "implicit", title: txt(q?.title, 110), time: txt(q?.time, 10), quote: txt(q?.quote, 400) }))
+  ].filter((q) => q.quote.length > 5);
+  if (!list.length) throw new Error("plan: aucune question");
+  const qreq = (q) => `Sch\xE9ma :
+${SCHEMA_QUESTION}
+kind \xAB ${q.kind} \xBB, title \xAB ${q.title} \xBB, time \xAB ${q.time} \xBB, quote = \xAB ${q.quote} \xBB. Exigences : 430 \xE0 560 mots au total ; scores = 5 notes de 1 \xE0 5 par pas de 0,5 dans l'ordre : Clart\xE9 et concision, Preuves chiffr\xE9es, Pertinence m\xE9tier, R\xF4le personnel et diff\xE9renciation, Alignement avec l'entreprise ; sois exigeant et coh\xE9rent (une r\xE9ponse sans chiffre ne d\xE9passe pas 2,5 en Preuves chiffr\xE9es).`;
+  const [a, d, e, ...rawQ] = await runLimited([pA, pD, pE, ...list.map((q) => () => llm(env, SYS, `${base}
+
+T\xE2che C. Analyse UNIQUEMENT ${q.kind === "real" ? "la question pos\xE9e par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : \xAB ${q.quote} \xBB. ${qreq(q)}`, 1800))]);
+  const qs = rawQ.map((r, i) => normalizeQuestion({ ...r?.q || {}, kind: list[i].kind, title: txt(r?.q?.title, 110) || list[i].title, time: txt(r?.q?.time, 12) || list[i].time, quote: txt(r?.q?.quote, 500) || list[i].quote }, i)).filter(Boolean);
+  if (!qs.length) throw new Error("plan: questions illisibles");
+  const m = a?.meta || {};
+  const w = c.wizard || {};
+  const plan = {
+    meta: {
+      role: txt(m.role, 120) || clean(w.role, 80),
+      company: txt(m.company, 80),
+      location: txt(m.location, 120),
+      candidate: txt(m.candidate, 40) || clean(w.first_name, 40),
+      seniority: txt(m.seniority, 80),
+      company_type: txt(m.company_type, 80),
+      stage: txt(m.stage, 80),
+      skills: txt(m.skills, 200),
+      focus: txt(m.focus, 120),
+      interview_date: txt(m.interview_date, 80) || c.meta.date,
+      duration: txt(m.duration, 60) || c.meta.duration,
+      language: txt(m.language, 40) || c.meta.language,
+      reference: c.meta.reference
+    },
+    summary: {
+      overall: 0,
+      level: txt(a?.summary?.level, 80),
+      sentence: txt(a?.summary?.sentence, 700),
+      demands: arr(a?.summary?.demands, 3),
+      strengths: arr(a?.summary?.strengths, 3),
+      priorities: arr(a?.summary?.priorities, 3),
+      axes: ["Clart\xE9 et concision", "Preuves chiffr\xE9es", "Pertinence m\xE9tier", "R\xF4le personnel et diff\xE9renciation", "Alignement avec l'entreprise"].map((n, i) => ({ name: n, score: score(a?.summary?.axes?.[i]?.score ?? qs.reduce((s, q) => s + q.scores[i], 0) / qs.length) })),
+      message: txt(a?.summary?.message, 450)
+    },
+    role_data: { company_synthesis: paragraphs(txt(a?.role_data?.company_synthesis, 2500)).join("\n\n"), jd_summary: txt(a?.role_data?.jd_summary, 2e3), jd_note: txt(a?.role_data?.jd_note, 300), cross: arr(a?.role_data?.cross, 3) },
+    context: {
+      wants: paragraphs(txt(a?.context?.wants, 2500)).join("\n\n"),
+      kpis: (Array.isArray(a?.context?.kpis) ? a.context.kpis : []).slice(0, 6).map((k) => ({ kpi: txt(k?.kpi, 160), why: txt(k?.why, 300) })).filter((k) => k.kpi),
+      stakes: (Array.isArray(a?.context?.stakes) ? a.context.stakes : []).slice(0, 6).map((k) => ({ stake: txt(k?.stake, 160), happening: txt(k?.happening, 300), imposed: txt(k?.imposed, 300) })).filter((k) => k.stake),
+      fit: txt(a?.context?.fit, 700)
+    },
+    reading_guide: "La note globale est la moyenne des notes obtenues sur chaque question analys\xE9e. Les 5 parties suivent l'ordre de l'entretien : donn\xE9es partag\xE9es, contexte de l'entreprise, questions analys\xE9es une par une, pr\xE9paration de l'entretien r\xE9el, puis conclusion et plan d'action. Les \xE9tiquettes [fiche], [typique] et [hypoth\xE8se] indiquent l'origine de chaque information.",
+    questions: qs.slice(0, 5),
+    prepare: (Array.isArray(d?.prepare) ? d.prepare : []).slice(0, 5).map((p) => ({ question: txt(p?.question, 200), why: txt(p?.why, 600), base_answer: txt(p?.base_answer, 900), strong_answer: txt(p?.strong_answer, 1200) })).filter((p) => p.question),
+    pitfalls: (Array.isArray(a?.pitfalls) ? a.pitfalls : []).slice(0, 6).map((p) => ({ pitfall: txt(p?.pitfall, 300), instead: txt(p?.instead, 300) })).filter((p) => p.pitfall),
+    conclusion: {
+      synthesis: paragraphs(txt(e?.conclusion?.synthesis, 2500)).join("\n\n"),
+      strengths: arr(e?.conclusion?.strengths, 3),
+      actions: arr(e?.conclusion?.actions, 3),
+      plan: (Array.isArray(e?.conclusion?.plan) ? e.conclusion.plan : []).slice(0, 7).map((x) => ({ day: txt(x?.day, 20), action: txt(x?.action, 300), result: txt(x?.result, 200) })).filter((x) => x.action),
+      message: txt(e?.conclusion?.message, 450)
+    },
+    annex: annexOf(c.transcript)
+  };
+  if (!plan.summary.sentence || !plan.questions.length) throw new Error("plan: incomplet");
+  plan.summary.sentence = plan.summary.sentence.replace(FORBID, "").trim() || plan.summary.sentence;
+  plan.conclusion.message = plan.conclusion.message.replace(FORBID, "").trim() || plan.conclusion.message;
+  return plan;
+}
+function annexOf(t) {
+  return t.split(/\r?\n/).map((l) => {
+    const m = /^\[?(\d{1,2}:\d{2})\]?\s*(Recruteur|Candidat)\s*:\s*(.+)$/.exec(l.trim());
+    if (m) return { time: m[1], who: m[2], text: clean(m[3], 1500) };
+    const m2 = /^(Recruteur|Candidat)\s*:\s*(.+)$/.exec(l.trim());
+    return m2 ? { time: "\u2014", who: m2[1], text: clean(m2[2], 1500) } : null;
+  }).filter(Boolean).slice(0, 80);
+}
+
+// src/pdf/ttf.ts
+var dv = (d) => new DataView(d.buffer, d.byteOffset, d.byteLength);
+function parseTtf(data) {
+  const v = dv(data);
+  const n = v.getUint16(4);
+  const tables = {};
+  for (let i = 0; i < n; i++) {
+    const p = 12 + i * 16;
+    let tag = "";
+    for (let k = 0; k < 4; k++) tag += String.fromCharCode(v.getUint8(p + k));
+    tables[tag] = { off: v.getUint32(p + 8), len: v.getUint32(p + 12) };
+  }
+  const need = ["head", "hhea", "maxp", "hmtx", "cmap", "glyf", "loca"];
+  for (const t of need) if (!tables[t]) throw new Error("font: table " + t + " missing");
+  const head = tables.head.off, hhea = tables.hhea.off, maxp = tables.maxp.off;
+  const upem = v.getUint16(head + 18);
+  const bbox = [v.getInt16(head + 36), v.getInt16(head + 38), v.getInt16(head + 40), v.getInt16(head + 42)];
+  const longLoca = v.getInt16(head + 50) === 1;
+  const ascent = v.getInt16(hhea + 4), descent = v.getInt16(hhea + 6), lineGap = v.getInt16(hhea + 8);
+  const numberOfHMetrics = v.getUint16(hhea + 34);
+  const numGlyphs = v.getUint16(maxp + 4);
+  let capHeight = 0;
+  if (tables["OS/2"]) {
+    const os2 = tables["OS/2"].off;
+    const ver = v.getUint16(os2);
+    if (ver >= 2) capHeight = v.getInt16(os2 + 88);
+  }
+  if (!capHeight) capHeight = Math.round(ascent * 0.7);
+  const loca = (g) => longLoca ? v.getUint32(tables.loca.off + g * 4) : v.getUint16(tables.loca.off + g * 2) * 2;
+  const cm = tables.cmap.off, nt = v.getUint16(cm + 2);
+  let best = 0, bestScore = -1;
+  for (let i = 0; i < nt; i++) {
+    const p = cm + 4 + i * 8, pid = v.getUint16(p), eid = v.getUint16(p + 2), off = cm + v.getUint32(p + 4);
+    const fmt2 = v.getUint16(off);
+    const score2 = (fmt2 === 12 ? 10 : fmt2 === 4 ? 5 : 0) + (pid === 3 ? 1 : 0);
+    if (score2 > bestScore) {
+      bestScore = score2;
+      best = off;
+    }
+  }
+  const cmap = /* @__PURE__ */ new Map();
+  const fmt = v.getUint16(best);
+  if (fmt === 4) {
+    const segX2 = v.getUint16(best + 6), seg = segX2 / 2;
+    const endO = best + 14, startO = endO + segX2 + 2, deltaO = startO + segX2, rangeO = deltaO + segX2;
+    for (let s = 0; s < seg; s++) {
+      const end = v.getUint16(endO + s * 2), start = v.getUint16(startO + s * 2), delta = v.getInt16(deltaO + s * 2), ro = v.getUint16(rangeO + s * 2);
+      if (start === 65535) continue;
+      for (let c = start; c <= end && c < 65535; c++) {
+        let g;
+        if (ro === 0) g = c + delta & 65535;
+        else {
+          const gi = rangeO + s * 2 + ro + (c - start) * 2;
+          if (gi + 1 >= data.length) continue;
+          g = v.getUint16(gi);
+          if (g) g = g + delta & 65535;
+        }
+        if (g && !cmap.has(c)) cmap.set(c, g);
+      }
+    }
+  } else if (fmt === 12) {
+    const ng = v.getUint32(best + 12);
+    for (let i = 0; i < ng; i++) {
+      const p = best + 16 + i * 12, sc = v.getUint32(p), ec = v.getUint32(p + 4), sg = v.getUint32(p + 8);
+      for (let c = sc; c <= ec && c < 196608; c++) if (!cmap.has(c)) cmap.set(c, sg + (c - sc));
+    }
+  }
+  const hm = tables.hmtx.off;
+  const advance = (g) => g < numberOfHMetrics ? v.getUint16(hm + g * 4) : v.getUint16(hm + (numberOfHMetrics - 1) * 4);
+  return { data, tables, upem, ascent, descent, lineGap, bbox, capHeight, numberOfHMetrics, numGlyphs, longLoca, cmap, advance, loca };
+}
+function gidOf(f, cp) {
+  return f.cmap.get(cp) ?? f.cmap.get(63) ?? 0;
+}
+var pad4 = (n) => n + 3 & ~3;
+function checksum(b, start = 0, end = b.length) {
+  let sum = 0;
+  for (let i = start; i < end; i += 4) {
+    const w = (b[i] || 0) << 24 | (b[i + 1] || 0) << 16 | (b[i + 2] || 0) << 8 | (b[i + 3] || 0);
+    sum = sum + (w >>> 0) >>> 0;
+  }
+  return sum >>> 0;
+}
+function compositeComponents(f, g) {
+  const v = dv(f.data);
+  const g0 = f.loca(g), g1 = f.loca(g + 1);
+  if (g1 <= g0) return [];
+  let p = f.tables.glyf.off + g0 + 10;
+  const nContours = v.getInt16(f.tables.glyf.off + g0);
+  if (nContours >= 0) return [];
+  const out = [];
+  for (; ; ) {
+    const flags = v.getUint16(p);
+    const gIdx = v.getUint16(p + 2);
+    out.push(gIdx);
+    p += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 64 ? 4 : flags & 128 ? 8 : 0);
+    if (!(flags & 32)) break;
+  }
+  return out;
+}
+function remapComposite(f, g, map) {
+  const v = dv(f.data);
+  const g0 = f.loca(g), g1 = f.loca(g + 1);
+  const src = f.data.subarray(f.tables.glyf.off + g0, f.tables.glyf.off + g1);
+  const out = new Uint8Array(src.length);
+  out.set(src);
+  const o = dv(out);
+  let p = 10;
+  for (; ; ) {
+    const flags = o.getUint16(p);
+    const gIdx = o.getUint16(p + 2);
+    const m = map.get(gIdx);
+    if (m !== void 0) o.setUint16(p + 2, m);
+    p += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 64 ? 4 : flags & 128 ? 8 : 0);
+    if (!(flags & 32)) break;
+  }
+  void v;
+  return out;
+}
+function subsetTtf(f, text) {
+  const chars = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    if (!seen.has(cp)) {
+      seen.add(cp);
+      chars.push(cp);
+    }
+  }
+  const gids = [0];
+  const cpOf = /* @__PURE__ */ new Map();
+  const oldToNew = /* @__PURE__ */ new Map([[0, 0]]);
+  for (const cp of chars) {
+    const g = gidOf(f, cp);
+    if (oldToNew.has(g)) {
+      cpOf.set(cp, oldToNew.get(g));
+      continue;
+    }
+    oldToNew.set(g, gids.length);
+    gids.push(g);
+    cpOf.set(cp, oldToNew.get(g));
+    for (const c of compositeComponents(f, g)) {
+      if (!oldToNew.has(c)) {
+        oldToNew.set(c, gids.length);
+        gids.push(c);
+      }
+    }
+  }
+  const n = gids.length;
+  const glyfOff = f.tables.glyf.off;
+  const glyphData = gids.map((g) => {
+    const a = f.loca(g), b = f.loca(g + 1);
+    if (b <= a) return new Uint8Array(0);
+    const g0 = f.loca(g);
+    const nContours = dv(f.data).getInt16(glyfOff + g0);
+    return nContours < 0 ? remapComposite(f, g, oldToNew) : f.data.subarray(glyfOff + a, glyfOff + b);
+  });
+  let total = 0;
+  for (const g of glyphData) total += pad4(g.length);
+  const glyf = new Uint8Array(total);
+  const loca = new Uint8Array((n + 1) * 2);
+  {
+    const lv = new DataView(loca.buffer);
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      lv.setUint16(i * 2, p / 2);
+      glyf.set(glyphData[i], p);
+      p += pad4(glyphData[i].length);
+    }
+    lv.setUint16(n * 2, p / 2);
+  }
+  const hmtx = new Uint8Array(n * 4);
+  {
+    const hv = new DataView(hmtx.buffer);
+    gids.forEach((g, i) => {
+      hv.setUint16(i * 4, f.advance(g));
+      hv.setUint16(i * 4 + 2, 0);
+    });
+  }
+  const maxp = new Uint8Array(f.tables.maxp.len);
+  maxp.set(f.data.subarray(f.tables.maxp.off, f.tables.maxp.off + f.tables.maxp.len));
+  new DataView(maxp.buffer).setUint16(4, n);
+  const hhea = new Uint8Array(f.tables.hhea.len);
+  hhea.set(f.data.subarray(f.tables.hhea.off, f.tables.hhea.off + f.tables.hhea.len));
+  new DataView(hhea.buffer).setUint16(34, n);
+  const head = new Uint8Array(54);
+  head.set(f.data.subarray(f.tables.head.off, f.tables.head.off + 54));
+  new DataView(head.buffer).setInt16(50, 0);
+  new DataView(head.buffer).setUint32(8, 0);
+  const os2 = f.tables["OS/2"] ? f.data.slice(f.tables["OS/2"].off, f.tables["OS/2"].off + f.tables["OS/2"].len) : new Uint8Array(0);
+  const post = new Uint8Array(32);
+  {
+    const pv = new DataView(post.buffer);
+    pv.setUint32(0, 196608);
+    pv.setInt32(4, 0);
+    pv.setInt16(8, -100);
+    pv.setInt16(10, 50);
+  }
+  const name = new Uint8Array([0, 0, 0, 0, 0, 6]);
+  const cmapEntries = [...cpOf.entries()].filter(([cp]) => cp < 65535).sort((a, b) => a[0] - b[0]);
+  const segs = [];
+  for (const [cp, g] of cmapEntries) {
+    const last = segs[segs.length - 1];
+    if (last && cp === last[1] + 1 && (g - cp & 65535) === last[2]) last[1] = cp;
+    else segs.push([cp, cp, g - cp & 65535]);
+  }
+  segs.push([65535, 65535, 1]);
+  const segX2 = segs.length * 2;
+  const cmapLen = 28 + segX2 * 4;
+  const cmap = new Uint8Array(cmapLen);
+  {
+    const cv = new DataView(cmap.buffer);
+    cv.setUint16(0, 0);
+    cv.setUint16(2, 1);
+    cv.setUint16(4, 3);
+    cv.setUint16(6, 1);
+    cv.setUint32(8, 12);
+    cv.setUint16(12, 4);
+    cv.setUint16(14, cmapLen - 12);
+    cv.setUint16(16, 0);
+    cv.setUint16(18, segX2);
+    cv.setUint16(20, 0);
+    cv.setUint16(22, 0);
+    cv.setUint16(24, 0);
+    const endO = 26, startO = 28 + segX2, deltaO = 28 + 2 * segX2, rangeO = 28 + 3 * segX2;
+    segs.forEach(([a, b, d], i) => {
+      cv.setUint16(endO + i * 2, b);
+      cv.setUint16(startO + i * 2, a);
+      cv.setUint16(deltaO + i * 2, d);
+      cv.setUint16(rangeO + i * 2, 0);
+    });
+  }
+  const tabs = [["OS/2", os2], ["cmap", cmap], ["glyf", glyf], ["head", head], ["hhea", hhea], ["hmtx", hmtx], ["loca", loca], ["maxp", maxp], ["name", name], ["post", post]].filter(([, b]) => b.length);
+  tabs.sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const numTables = tabs.length;
+  const es = Math.floor(Math.log2(numTables));
+  const sr = (1 << es) * 16;
+  let size = 12 + numTables * 16;
+  for (const [, b] of tabs) size += pad4(b.length);
+  const out = new Uint8Array(size);
+  const ov = new DataView(out.buffer);
+  ov.setUint32(0, 65536);
+  ov.setUint16(4, numTables);
+  ov.setUint16(6, sr * 16);
+  ov.setUint16(8, es);
+  ov.setUint16(10, numTables * 16 - sr);
+  let off = 12 + numTables * 16;
+  let headOff = 0;
+  tabs.forEach(([tag, b], i) => {
+    const p = 12 + i * 16;
+    for (let k = 0; k < 4; k++) out[p + k] = tag.charCodeAt(k);
+    if (tag === "head") headOff = off;
+    ov.setUint32(p + 4, checksum(b));
+    ov.setUint32(p + 8, off);
+    ov.setUint32(p + 12, b.length);
+    out.set(b, off);
+    off += pad4(b.length);
+  });
+  const adj = 2981146554 - checksum(out) >>> 0;
+  ov.setUint32(headOff + 8, adj);
+  return {
+    font: out,
+    gid: (cp) => cpOf.get(cp) ?? cpOf.get(63) ?? 0,
+    width: (cp) => f.advance(gidOf(f, cp)),
+    gwidths: gids.map((g) => f.advance(g)),
+    chars,
+    upem: f.upem,
+    ascent: f.ascent,
+    descent: f.descent,
+    lineGap: f.lineGap,
+    capHeight: f.capHeight,
+    bbox: f.bbox
+  };
+}
+
+// src/pdf/pdf.ts
+var A4 = { w: 595.28, h: 841.89 };
+function hex2(c) {
+  const m = /^#?([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(c || "#000000");
+  const n = m ? parseInt(m[1], 16) : 0;
+  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map((x) => x.toFixed(4));
+}
+function utf16hex(s) {
+  let h = "";
+  for (const ch of s) {
+    const cp = ch.codePointAt(0);
+    if (cp > 65535) {
+      const v = cp - 65536;
+      h += ((v >> 10) + 55296 | 0).toString(16).padStart(4, "0") + ((v & 1023) + 56320).toString(16).padStart(4, "0");
+    } else h += cp.toString(16).toUpperCase().padStart(4, "0");
+  }
+  return h;
+}
+function toUnicodeCMap(sub) {
+  let s = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
+  const pairs = [];
+  for (const cp of sub.chars) pairs.push([sub.gid(cp), cp]);
+  for (let i = 0; i < pairs.length; i += 100) {
+    const part = pairs.slice(i, i + 100);
+    s += `${part.length} beginbfchar
+` + part.map(([g, cp]) => `<${g.toString(16).toUpperCase().padStart(4, "0")}> <${utf16hex(String.fromCodePoint(cp))}>`).join("\n") + "\nendbfchar\n";
+  }
+  s += "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
+  return s;
+}
+async function deflate(b) {
+  const cs = new CompressionStream("deflate");
+  const w = cs.writable.getWriter();
+  w.write(b);
+  w.close();
+  const buf = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  return buf;
+}
+var enc = (s) => new TextEncoder().encode(s);
+async function buildPdf(fontBytes, pages, meta) {
+  const reg = parseTtf(fontBytes.regular), bold = parseTtf(fontBytes.bold);
+  const all = pages.map((p) => p.ops.filter((o2) => o2.k === "t").map((o2) => o2.text).join(" ")).join(" ");
+  const text = all + " 0123456789/\xB7\u2014\u2013\u2019\xAB\xBB\u20AC:.,()xX%/+-";
+  const sR = subsetTtf(reg, text), sB = subsetTtf(bold, text);
+  const subs = [sR, sB];
+  const sizes = /* @__PURE__ */ new Set();
+  const fonts = /* @__PURE__ */ new Set(["Liberation Sans"]);
+  const gidHex = (sub, s) => {
+    let h = "";
+    for (const ch of s) h += sub.gid(ch.codePointAt(0)).toString(16).padStart(4, "0");
+    return h;
+  };
+  const streams = [];
+  for (const p of pages) {
+    const out = [];
+    for (const o2 of p.ops) {
+      if (o2.k === "t") {
+        sizes.add(o2.size);
+        const sub = o2.bold ? sB : sR;
+        const [r, g, b] = hex2(o2.color || "#111111");
+        const y = A4.h - o2.y;
+        let cmd = `BT /${o2.bold ? "F2" : "F1"} ${o2.size} Tf ${r} ${g} ${b} rg `;
+        if (o2.tracking) cmd += `${o2.tracking} Tc `;
+        cmd += `1 0 0 1 ${o2.x.toFixed(2)} ${y.toFixed(2)} Tm <${gidHex(sub, o2.text)}> Tj${o2.tracking ? " 0 Tc" : ""} ET
+`;
+        out.push(cmd);
+      } else if (o2.k === "r") {
+        const [r, g, b] = hex2(o2.fill || "#000000");
+        const parts = [`q`];
+        if (o2.radius && o2.radius > 0) {
+          const k = 0.5523 * o2.radius, x = o2.x, yy = A4.h - o2.y - o2.h, w = o2.w, h = o2.h, rd = o2.radius;
+          parts.push(`${r} ${g} ${b} rg ${x + rd} ${yy} m ${x + w - rd} ${yy} l ${x + w - rd + k} ${yy} ${x + w} ${yy + rd - k} ${x + w} ${yy + rd} c ${x + w} ${yy + h - rd} l ${x + w} ${yy + h - rd + k} ${x + w - rd + k} ${yy + h} ${x + w - rd} ${yy + h} c ${x + rd} ${yy + h} l ${x + rd - k} ${yy + h} ${x} ${yy + h - rd + k} ${x} ${yy + h - rd} c ${x} ${yy + rd} l ${x} ${yy + rd - k} ${x + rd - k} ${yy} ${x + rd} ${yy} c f`);
+        } else parts.push(`${r} ${g} ${b} rg ${o2.x} ${(A4.h - o2.y - o2.h).toFixed(2)} ${o2.w.toFixed(2)} ${o2.h.toFixed(2)} re f`);
+        if (o2.stroke) {
+          const [sr, sg, sb] = hex2(o2.stroke);
+          parts.push(`${sr} ${sg} ${sb} RG ${o2.lw || 0.5} w`);
+          if (o2.radius) {
+            const x = o2.x, yy = A4.h - o2.y - o2.h, w = o2.w, h = o2.h, rd = o2.radius, k = 0.5523 * rd;
+            parts.push(`${x + rd} ${yy} m ${x + w - rd} ${yy} l ${x + w - rd + k} ${yy} ${x + w} ${yy + rd - k} ${x + w} ${yy + rd} c ${x + w} ${yy + h - rd} l ${x + w} ${yy + h - rd + k} ${x + w - rd + k} ${yy + h} ${x + w - rd} ${yy + h} c ${x + rd} ${yy + h} l ${x + rd - k} ${yy + h} ${x} ${yy + h - rd + k} ${x} ${yy + h - rd} c ${x} ${yy + rd} l ${x} ${yy + rd - k} ${x + rd - k} ${yy} ${x + rd} ${yy} c S`);
+          } else parts.push(`${o2.x} ${(A4.h - o2.y - o2.h).toFixed(2)} ${o2.w.toFixed(2)} ${o2.h.toFixed(2)} re S`);
+        }
+        parts.push("Q");
+        out.push(parts.join(" ") + "\n");
+      } else {
+        const [r, g, b] = hex2(o2.color);
+        out.push(`q ${r} ${g} ${b} RG ${o2.lw || 0.5} w ${o2.x1} ${(A4.h - o2.y1).toFixed(2)} m ${o2.x2} ${(A4.h - o2.y2).toFixed(2)} l S Q
+`);
+      }
+    }
+    streams.push(await deflate(enc(out.join(""))));
+  }
+  const fontStreams = await Promise.all(subs.map((s) => deflate(s.font)));
+  const chunks = [];
+  let pos = 0;
+  const offsets = [];
+  const push = (b) => {
+    const u = typeof b === "string" ? enc(b) : b;
+    chunks.push(u);
+    pos += u.length;
+  };
+  const obj = (n, body2) => {
+    offsets[n] = pos;
+    push(`${n} 0 obj
+${body2}
+endobj
+`);
+  };
+  const objS = (n, dict, data) => {
+    offsets[n] = pos;
+    push(`${n} 0 obj
+<< ${dict} /Length ${data.length} >>
+stream
+`);
+    push(data);
+    push("\nendstream\nendobj\n");
+  };
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const nPages = pages.length;
+  const F = { F1: { d: 3, ff: 6, tu: 7 }, F2: { d: 4, ff: 9, tu: 10 } };
+  const firstPage = 11;
+  const pid = (i) => firstPage + i * 2;
+  const total = firstPage + nPages * 2 + 1;
+  obj(1, `<< /Type /Catalog /Pages 2 0 R >>`);
+  obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${pid(i)} 0 R`).join(" ")}] /Count ${nPages} >>`);
+  for (const [key, f, sub, stream] of [["F1", F.F1, sR, fontStreams[0]], ["F2", F.F2, sB, fontStreams[1]]]) {
+    const scale = 1e3 / sub.upem;
+    const cap = Math.round(sub.capHeight * scale), asc = Math.round(sub.ascent * scale), desc = Math.round(sub.descent * scale);
+    obj(f.d, `<< /Type /Font /Subtype /Type0 /BaseFont /${key === "F1" ? "LiberationSans" : "LiberationSans-Bold"} /Encoding /Identity-H /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${key === "F1" ? "LiberationSans" : "LiberationSans-Bold"} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${f.ff - 1 + 0} 0 R /DW 500 /W [${widthArray(sub)}] >>] /ToUnicode ${f.tu} 0 R >>`);
+    obj(f.ff - 1 + 0, `/Type /FontDescriptor /FontName /${key === "F1" ? "LiberationSans" : "LiberationSans-Bold"} /Flags 32 /FontBBox [${sub.bbox.map((x) => Math.round(x * scale)).join(" ")}] /ItalicAngle 0 /Ascent ${asc} /Descent ${desc} /CapHeight ${cap} /StemV 80 /FontFile2 ${f.ff} 0 R`);
+    objS(f.ff, `/Length1 ${sub.font.length} /Filter /FlateDecode`, stream);
+    objS(f.tu, `/Filter /FlateDecode`, await deflate(enc(toUnicodeCMap(sub))));
+  }
+  for (let i = 0; i < nPages; i++) {
+    const label = pages[i].label ? " /Label " + JSON.stringify(pages[i].label) : "";
+    void label;
+    obj(pid(i), `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << /F1 ${F.F1.d} 0 R /F2 ${F.F2.d} 0 R >> >> /Contents ${pid(i) + 1} 0 R >>`);
+    objS(pid(i) + 1, `/Filter /FlateDecode`, streams[i]);
+  }
+  obj(total - 1, `<< /Title <${utf16hex(meta.title)}> /Author <${utf16hex(meta.author)}> /Producer (AI Coach Entretien Cadre) /Subject <${utf16hex(meta.subject || "")}> >>`);
+  const xrefPos = pos;
+  let xref = `xref
+0 ${total}
+0000000000 65535 f 
+`;
+  for (let i = 1; i < total; i++) xref += `${String(offsets[i] ?? 0).padStart(10, "0")} 00000 n 
+`;
+  push(xref);
+  push(`trailer
+<< /Size ${total} /Root 1 0 R /Info ${total - 1} 0 R >>
+startxref
+${xrefPos}
+%%EOF
+`);
+  const bytes = new Uint8Array(pos);
+  let o = 0;
+  for (const c of chunks) {
+    bytes.set(c, o);
+    o += c.length;
+  }
+  return { bytes, fonts: [...fonts], sizes: [...sizes].sort((a, b) => a - b) };
+}
+function widthArray(sub) {
+  const scale = 1e3 / sub.upem;
+  const ws = [];
+  for (let g = 0; g < sub.gwidths.length; g++) ws[g] = Math.round(sub.gwidths[g] * scale);
+  const parts = [];
+  let i = 0;
+  while (i < ws.length) {
+    let j = i;
+    while (j + 1 < ws.length && j - i < 1e3) j++;
+    parts.push(`${i} [${ws.slice(i, j + 1).join(" ")}]`);
+    i = j + 1;
+  }
+  return parts.join(" ");
+}
+
+// src/pdf/layout.ts
+var C = { accent: "#1B2A4A", text: "#111111", sec: "#6B7280", rule: "#D1D5DB", boxGrey: "#F3F4F6", boxBlue: "#E8EDF6", actionBg: "#F3F7EF", actionBd: "#9DBF8F", actionTx: "#2E5D1F", tagFiche: "#1B2A4A", tagTyp: "#C77700", tagHyp: "#C62828", white: "#FFFFFF" };
+var S = { h0: 21, h1: 16, h2: 12.5, body: 10.5, small: 9, big: 28 };
+var CRITERIA = ["Clart\xE9 et concision", "Preuves chiffr\xE9es", "Pertinence m\xE9tier", "R\xF4le personnel et diff\xE9renciation", "Alignement avec l'entreprise"];
+var M = 56.7;
+var TOP = M;
+var BOTTOM = A4.h - M;
+var W = A4.w - 2 * M;
+var LH = 1.42;
+var scoreColor = (v) => v >= 3.5 ? "#2E7D32" : v >= 2.5 ? "#C77700" : "#C62828";
+var fr1 = (v) => v.toFixed(1).replace(".", ",");
+function parseInline(s) {
+  const out = [];
+  const re = /\[\[(fiche|typique|hypothèse)\]\]|\*\*([^*]+)\*\*/g;
+  let last = 0;
+  let m;
+  const push = (t, bold = false) => {
+    if (t) out.push({ text: t, bold });
+  };
+  while (m = re.exec(s)) {
+    push(s.slice(last, m.index));
+    if (m[1]) out.push({ text: m[1], bold: false, tag: m[1] });
+    else push(m[2], true);
+    last = m.index + m[0].length;
+  }
+  push(s.slice(last));
+  return out;
+}
+var Eng = class {
+  pages = [];
+  y = TOP;
+  maxY = [TOP];
+  reg;
+  bold;
+  tocs = [];
+  pendingToc = [];
+  firstPage = 1;
+  // 1-based page number shown to the reader
+  dry = false;
+  lastTableHeadPage = -1;
+  annexPages = [];
+  noHeader = /* @__PURE__ */ new Set();
+  constructor(reg, boldF) {
+    this.reg = parseTtf(reg);
+    this.bold = parseTtf(boldF);
+    this.newPage();
+  }
+  get page() {
+    return this.pages.length - 1;
+  }
+  op(o) {
+    if (!this.dry) this.pages[this.page].ops.push(o);
+    if (o.k === "r" || o.k === "t") {
+      const b = o.k === "r" ? o.y + o.h : o.y + o.size;
+      if (b > this.maxY[this.page]) this.maxY[this.page] = b;
+    }
+  }
+  newPage() {
+    if (this.pages.length && this.y <= TOP + 1) {
+      this.y = TOP;
+      return;
+    }
+    this.pages.push({ ops: [] });
+    this.maxY.push(TOP);
+    this.y = TOP;
+  }
+  get fill() {
+    return (this.maxY[this.page] - TOP) / (BOTTOM - TOP);
+  }
+  width(s, size, bold = false) {
+    const f = bold ? this.bold : this.reg;
+    let w = 0;
+    for (const ch of s) w += f.advance(f.cmap.get(ch.codePointAt(0)) ?? f.cmap.get(63) ?? 0);
+    return w * size / f.upem;
+  }
+  wrap(s, size, width = W) {
+    const lines = [];
+    let cur = [];
+    let cw = 0;
+    const tagW = (t) => this.width(t, S.small) + 10;
+    for (const run of parseInline(s)) {
+      if (run.tag) {
+        const w = tagW(run.tag) + 3;
+        if (cw + w > width && cur.length) {
+          lines.push(cur);
+          cur = [];
+          cw = 0;
+        }
+        cur.push(run);
+        cw += w;
+        continue;
+      }
+      const words = run.text.split(/(\s+)/).filter((x) => x.length);
+      for (const wd of words) {
+        const w = this.width(wd, size, run.bold);
+        if (cw + w > width && cur.length && !/^\s+$/.test(wd)) {
+          lines.push(cur);
+          cur = [];
+          cw = 0;
+          if (/^\s+$/.test(wd)) continue;
+        }
+        const lastR = cur[cur.length - 1];
+        if (lastR && lastR.bold === run.bold && !lastR.tag) lastR.text += wd;
+        else cur.push({ text: wd, bold: run.bold });
+        cw += w;
+      }
+    }
+    if (cur.length) lines.push(cur);
+    return lines;
+  }
+  line(il, x, y, size, color = C.text) {
+    let cx = x;
+    for (const r of il) {
+      if (r.tag) {
+        const w = this.width(r.tag, S.small) + 10, col = r.tag === "fiche" ? C.tagFiche : r.tag === "typique" ? C.tagTyp : C.tagHyp;
+        this.op({ k: "r", x: cx, y: y - size + 1.5, w, h: S.small + 3.5, fill: r.tag === "fiche" ? "#E6EAF2" : r.tag === "typique" ? "#FDF3E6" : "#FBE9E9", stroke: col, lw: 0.5, radius: 2 });
+        this.op({ k: "t", x: cx + 5, y: y - size + 2 + S.small * 0.86, size: S.small, color: col, text: r.tag });
+        cx += w + 3;
+        continue;
+      }
+      const t = r.text.replace(/^\s+$/, " ");
+      this.op({ k: "t", x: cx, y, size, bold: r.bold, color, text: t });
+      cx += this.width(r.text, size, r.bold);
+    }
+  }
+  /** Paragraph; returns height used. gap = space before. */
+  para(s, o = {}) {
+    const size = o.size ?? S.body, lh = (o.lh ?? LH) * size, x = o.x ?? M, w = o.w ?? W;
+    const lines = this.wrap(s, size, w);
+    const gap = o.gap ?? 0, after = o.after ?? 0;
+    if (gap) this.ensure(gap + lh);
+    this.y += gap;
+    for (const l of lines) {
+      if (this.y + lh > BOTTOM + 0.01) {
+        this.newPage();
+      }
+      this.y += lh * 0.78;
+      const il = o.bold ? l.map((r) => ({ ...r, bold: true })) : l;
+      this.line(il, x, this.y, size, o.color ?? C.text);
+      this.y += lh * 0.22;
+    }
+    this.y += after;
+    return lines.length * lh + gap + after;
+  }
+  /** Ensure h pt available on current page (break otherwise). */
+  ensure(h) {
+    if (this.y + h > BOTTOM + 0.01) this.newPage();
+  }
+  /** Measure-only run of fn (same layout state, dry). */
+  measure(fn) {
+    const y = this.y, np = this.pages.length, nm = this.maxY.length, nt = this.tocs.length, dry = this.dry, th = this.lastTableHeadPage;
+    this.dry = true;
+    fn();
+    this.dry = dry;
+    const h = this.y + (this.pages.length - np) * (BOTTOM - TOP) - y;
+    this.pages.length = np;
+    this.maxY.length = nm;
+    this.tocs.length = nt;
+    this.y = y;
+    this.lastTableHeadPage = th;
+    return h;
+  }
+  breakPage() {
+    this.newPage();
+  }
+  rule(gap = 6) {
+    this.ensure(gap + 1);
+    this.y += gap;
+    this.op({ k: "l", x1: M, y1: this.y, x2: M + W, y2: this.y, color: C.rule, lw: 0.6 });
+    this.y += 1;
+  }
+  h1(num, title) {
+    const label = `${num}  ${title}`;
+    this.pendingToc.push({ label: num ? label : title, id: `${this.page}:${this.y}` });
+    const h = 10 + S.h1 * 1.25 + 6 + 3 * S.body * LH;
+    this.ensure(h);
+    this.y += 4;
+    this.op({ k: "t", x: M, y: this.y + S.h1 * 0.95, size: S.h1, bold: true, color: C.accent, text: label });
+    this.y += S.h1 * 1.25 + 2;
+    this.op({ k: "l", x1: M, y1: this.y, x2: M + W, y2: this.y, color: C.accent, lw: 1 });
+    this.y += 6;
+    this.tocAt(label, this.page);
+  }
+  h2(title) {
+    const lines = this.wrap(title, S.h2, W).map((l) => l.map((r) => r.text).join(""));
+    const h = 8 + lines.length * S.h2 * 1.35 + 3 + 3 * S.body * LH;
+    this.ensure(h);
+    this.y += 6;
+    for (const l of lines) {
+      this.y += S.h2 * 1.2;
+      this.op({ k: "t", x: M, y: this.y, size: S.h2, bold: true, color: C.accent, text: l });
+    }
+    this.y += S.h2 * 0.15 + 3;
+    this.tocAt(title, this.page);
+  }
+  tocAt(label, p) {
+    this.tocs.push({ level: 0, label, page: p });
+  }
+  label(s, gap = 8) {
+    this.ensure(gap + 3 * S.body * LH);
+    this.y += gap;
+    this.op({ k: "t", x: M, y: this.y + S.small * 0.95, size: S.small, bold: true, color: C.accent, text: s.toUpperCase() });
+    this.y += S.small * 1.5;
+  }
+  bullets(items, gap = 0) {
+    if (gap) {
+      this.ensure(gap + S.body * LH);
+      this.y += gap;
+    }
+    for (const it of items) {
+      const x = M + 12, w = W - 12;
+      const lines = this.wrap(it, S.body, w);
+      if (this.y + lines.length * S.body * LH > BOTTOM + 0.01) this.newPage();
+      this.y += S.body * LH * 0.78;
+      this.op({ k: "r", x: M + 2, y: this.y - 2.2, w: 3, h: 3, fill: C.accent, radius: 1.5 });
+      lines.forEach((l, i) => {
+        if (i) this.y += S.body * LH;
+        this.line(l, x, this.y, S.body);
+      });
+      this.y += S.body * LH * 0.22 + 1.5;
+    }
+  }
+  numbered(items, gap = 0) {
+    if (gap) {
+      this.ensure(gap + S.body * LH);
+      this.y += gap;
+    }
+    items.forEach((it, n) => {
+      const x = M + 16, w = W - 16;
+      const lines = this.wrap(it, S.body, w);
+      if (this.y + lines.length * S.body * LH > BOTTOM + 0.01) this.newPage();
+      this.y += S.body * LH * 0.78;
+      this.op({ k: "t", x: M, y: this.y, size: S.body, bold: true, color: C.accent, text: `${n + 1}.` });
+      lines.forEach((l, i) => {
+        if (i) this.y += S.body * LH;
+        this.line(l, x, this.y, S.body);
+      });
+      this.y += S.body * LH * 0.22 + 1.5;
+    });
+  }
+  /** One of the 3 box styles: quote (label + text), info, action. */
+  box(kind, label, text, gap = 8) {
+    const pad = 10, size = S.body;
+    const inner = W - pad * 2 - (kind === "quote" ? 3 : 0);
+    const lines = this.wrap(text, size, inner);
+    const h = pad * 2 + S.small * 1.45 + 3 + lines.length * size * LH;
+    if (this.y + h > BOTTOM && h < (BOTTOM - TOP) * 0.6) this.newPage();
+    this.y += gap;
+    let yy = this.y;
+    const drawBox = (hAt) => {
+      if (kind === "quote") {
+        this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.boxBlue });
+        this.op({ k: "r", x: M, y: yy, w: 3, h: hAt, fill: C.accent });
+      } else if (kind === "info") this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.boxGrey, stroke: C.rule, lw: 0.5, radius: 4 });
+      else this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.actionBg, stroke: C.actionBd, lw: 0.6, radius: 4 });
+    };
+    drawBox(h);
+    let cy = yy + pad + S.small * 0.95;
+    this.op({ k: "t", x: M + pad + (kind === "quote" ? 3 : 0), y: cy, size: S.small, bold: true, color: kind === "action" ? C.actionTx : kind === "quote" ? C.accent : C.sec, text: label });
+    cy += S.small * 1.45 + 3 - S.small * 0.22;
+    const lx = M + pad + (kind === "quote" ? 3 : 0);
+    lines.forEach((l, i) => {
+      if (i) cy += size * LH;
+      this.line(l, lx, cy + size * 0.78, size);
+    });
+    this.y = yy + h + gap * 0.6;
+  }
+  /** Table with header row, repeated on page breaks; cols in pt. Cells may contain **bold** and [[tag]]. */
+  table(cols, header, rows, o = {}) {
+    const size = o.size ?? S.small, padX = 5, padY = 4.5;
+    const rowH = (r) => Math.max(...r.map((c, i) => this.wrap(typeof c === "string" ? c : c.text, size, cols[i] - padX * 2).length * size * 1.32)) + padY * 2;
+    const hh = header.length ? rowH(header.map((h) => `**${h}**`)) : 0;
+    const hs = rows.map(rowH);
+    if (o.gap) {
+      this.ensure(o.gap + hh + (hs[0] || 0));
+      this.y += o.gap;
+    }
+    const room = () => BOTTOM - this.y;
+    if (hh + hs.slice(0, 3).reduce((a, b) => a + b, 0) > room() && hh + hs.reduce((a, b) => a + b, 0) <= BOTTOM - TOP) this.newPage();
+    let onPage = 0;
+    const drawHead = () => {
+      if (!header.length) return;
+      this.op({ k: "r", x: M, y: this.y, w: W, h: hh, fill: C.accent });
+      let x = M;
+      header.forEach((h, i) => {
+        this.op({ k: "t", x: x + padX, y: this.y + padY + size * 0.95, size, bold: true, color: C.white, text: h });
+        x += cols[i];
+      });
+      this.y += hh;
+    };
+    if (hh) drawHead();
+    rows.forEach((r, ri) => {
+      const h = hs[ri];
+      if (this.y + h > BOTTOM + 0.01) {
+        if (onPage >= 2 && onPage < 3 && ri >= 3) {
+        }
+        this.newPage();
+        if (hh) drawHead();
+        onPage = 0;
+        if (ri + 2 < rows.length && hs.slice(ri, ri + 2).reduce((a, b) => a + b, 0) > room()) {
+        }
+      }
+      if (ri % 2 === 1) this.op({ k: "r", x: M, y: this.y, w: W, h, fill: "#F8F9FB" });
+      let x = M;
+      r.forEach((c, i) => {
+        const v = typeof c === "string" ? { text: c } : c;
+        const lines = this.wrap(o.firstColBold && i === 0 && !v.text.startsWith("**") ? `**${v.text}**` : v.text, size, cols[i] - padX * 2);
+        lines.forEach((l, li) => this.line(li === 0 && v.bold ? l.map((q) => ({ ...q, bold: true })) : l, x + padX, this.y + padY + size * 0.95 + li * size * 1.32, size, v.color ?? C.text));
+        x += cols[i];
+      });
+      this.y += h;
+      onPage++;
+      this.op({ k: "l", x1: M, y1: this.y, x2: M + W, y2: this.y, color: C.rule, lw: 0.4 });
+    });
+  }
+  /** Finishes: header (pages ≥ 2), footer with page numbers. */
+  finish() {
+    const n = this.pages.length;
+    this.pages.forEach((p, i) => {
+      const pn = i + 1;
+      if (pn > this.firstPage) {
+        p.ops.push({ k: "t", x: M, y: TOP - 24, size: S.small, color: C.sec, text: this.headerLeft });
+        const r = this.headerRight;
+        p.ops.push({ k: "t", x: M + W - this.width(r, S.small), y: TOP - 24, size: S.small, color: C.sec, text: r });
+        p.ops.push({ k: "l", x1: M, y1: TOP - 16, x2: M + W, y2: TOP - 16, color: C.rule, lw: 0.5 });
+      }
+      if (pn >= this.firstPage) {
+        const t = `Page ${pn - this.firstPage + 1} sur ${n - this.firstPage + 1}`;
+        p.ops.push({ k: "t", x: M + (W - this.width(t, S.small)) / 2, y: BOTTOM + 26, size: S.small, color: C.sec, text: t });
+      }
+    });
+    void this.noHeader;
+  }
+  headerLeft = "";
+  headerRight = "";
+  fills() {
+    return this.maxY.map((m) => (m - TOP) / (BOTTOM - TOP));
+  }
+};
+async function renderPdf(eng, fonts, meta) {
+  const r = await buildPdf(fonts, eng.pages, meta);
+  return r;
+}
+
+// src/pdf/compose.ts
+var qMean = (q) => q.scores.reduce((a, b) => a + b, 0) / Math.max(1, q.scores.length);
+var overall = (p) => {
+  const qs = p.questions.filter((q) => q.scores.length === 5);
+  return qs.length ? qs.reduce((a, q) => a + qMean(q), 0) / qs.length : p.summary.overall;
+};
+function tocLabels(p) {
+  const l = [
+    { level: 0, label: "R\xE9sum\xE9" },
+    { level: 0, label: "1  Rappel du poste et donn\xE9es partag\xE9es" },
+    { level: 0, label: "2  Le contexte vu par l'entreprise" },
+    { level: 0, label: "3  Analyse de l'entretien, question par question" },
+    ...p.questions.map((q) => ({ level: 1, label: q.title })),
+    { level: 0, label: "4  Questions \xE0 pr\xE9parer pour l'entretien r\xE9el" },
+    { level: 0, label: "5  Pi\xE8ges \xE0 \xE9viter" },
+    { level: 0, label: "6  Conclusion" },
+    { level: 0, label: "Annexe : transcription de l'entretien" }
+  ];
+  return l;
+}
+function compose(e, p, tocPages) {
+  const m = p.meta;
+  e.headerLeft = `Rapport d'entretien \xB7 ${m.company}`;
+  e.headerRight = "AI Coach Entretien Cadre";
+  e.firstPage = 1;
+  e.y += 60;
+  e.op({ k: "t", x: M, y: e.y, size: S.small, color: C.sec, tracking: 1.2, text: "AI COACH ENTRETIEN CADRE \xB7 RAPPORT D'ENTRETIEN" });
+  e.y += 46;
+  e.op({ k: "t", x: M, y: e.y, size: S.body, color: C.sec, text: "Pr\xE9paration au poste de" });
+  e.y += 30;
+  {
+    const lines = e.wrap(m.role, S.h0, W);
+    for (const l of lines) {
+      e.y += S.h0 * 1.2;
+      e.op({ k: "t", x: M, y: e.y, size: S.h0, bold: true, color: C.accent, text: l.map((r) => r.text).join("") });
+    }
+    e.y -= S.h0 * 1.2;
+  }
+  e.para(m.location ? `${m.company} \u2014 ${m.location}` : m.company, { size: S.body, color: C.sec, gap: 6 });
+  e.y += 18;
+  e.op({ k: "l", x1: M, y1: e.y, x2: M + W, y2: e.y, color: C.rule, lw: 0.6 });
+  e.y += 18;
+  const rows = [["Candidat", m.candidate], ["S\xE9niorit\xE9 vis\xE9e", m.seniority], ["Type d'entreprise", m.company_type], ["\xC9tape de recrutement", m.stage], ["Comp\xE9tences \xE0 valoriser", m.skills], ["Point \xE0 travailler", m.focus], ["Date de l'entretien", m.interview_date], ["Dur\xE9e", m.duration], ["Langue", m.language], ["R\xE9f\xE9rence", m.reference]].filter((r) => r[1]);
+  e.table([150, W - 150], [], rows, { size: S.body, firstColBold: true });
+  const bottomBlock = () => {
+    e.box("info", "Retour de pratique", "Ce document ne constitue pas une d\xE9cision de recrutement. Il est construit \xE0 partir de la transcription de l'entretien, des informations partag\xE9es et de la fiche de poste. Il est conserv\xE9 24 heures, puis supprim\xE9.", 10);
+    e.label("Comment lire ce rapport", 12);
+    e.para(p.reading_guide, { size: S.body, color: C.text });
+  };
+  const need = e.measure(bottomBlock);
+  e.y = Math.min(BOTTOM - need, Math.max(e.y + 60, TOP + 560));
+  bottomBlock();
+  e.breakPage();
+  e.h1("", "R\xE9sum\xE9");
+  const ov = overall(p);
+  e.y += 10;
+  e.op({ k: "t", x: M, y: e.y + S.big * 0.95, size: S.big, bold: true, color: scoreColor(ov), text: fr1(ov) });
+  const nw = e.width(fr1(ov), S.big, true);
+  e.op({ k: "t", x: M + nw + 4, y: e.y + S.big * 0.95, size: S.body, color: C.sec, text: "/ 5" });
+  e.op({ k: "t", x: M + nw + 60, y: e.y + S.h2 * 0.95, size: S.h2, bold: true, color: C.accent, text: p.summary.level || "Niveau atteint" });
+  e.y += S.big * 1.15 + 6;
+  e.para(p.summary.sentence, { size: S.body });
+  e.label("Ce que le poste exige", 12);
+  e.bullets(p.summary.demands.slice(0, 3));
+  e.label("Vos 3 forces", 12);
+  e.bullets(p.summary.strengths.slice(0, 3));
+  e.label("Vos 3 priorit\xE9s", 12);
+  e.numbered(p.summary.priorities.slice(0, 3));
+  e.label("Notes par axe", 12);
+  e.table([W / 6, W / 6, W / 6, W / 6, W / 6, W / 6], ["Clart\xE9", "Preuves", "Pertinence", "R\xF4le pers.", "Alignement"].slice(0, p.summary.axes.length), [p.summary.axes.map((a) => ({ text: fr1(a.score) + " / 5", color: scoreColor(a.score), bold: true }))]);
+  e.box("action", "Le message cl\xE9", p.summary.message, 16);
+  e.breakPage();
+  e.h1("", "Table des mati\xE8res");
+  e.y += 8;
+  const labels = tocLabels(p);
+  labels.forEach((t, i) => {
+    const pg = tocPages ? tocPages[i] : 0;
+    const size = t.level ? S.body : S.body;
+    const x = M + t.level * 16;
+    const label = t.label.length > 72 ? t.label.slice(0, 71) + "\u2026" : t.label;
+    e.ensure(S.body * 2.45);
+    e.y += S.body * 2.45 * 0.78;
+    e.op({ k: "t", x, y: e.y, size, bold: !t.level, color: !t.level ? C.accent : C.text, text: label });
+    const lw = e.width(label, size, !t.level), pw = e.width(String(pg), size);
+    const x1 = x + lw + 6, x2 = M + W - pw - 6;
+    if (x2 > x1 + 10) e.op({ k: "l", x1, y1: e.y + 2, x2, y2: e.y + 2, color: C.rule, lw: 0.5 });
+    e.op({ k: "t", x: M + W - pw, y: e.y, size, color: t.level ? C.sec : C.accent, text: String(pg) });
+    e.y += S.body * 2.45 * 0.22;
+  });
+  e.breakPage();
+  e.h1("1", "Rappel du poste et donn\xE9es partag\xE9es");
+  e.label("Informations saisies avant l'entretien", 4);
+  e.table([150, W - 150], [], [["Poste vis\xE9", m.role], ["S\xE9niorit\xE9 vis\xE9e", m.seniority], ["Type d'entreprise", m.company_type], ["\xC9tape de recrutement", m.stage], ["Comp\xE9tences \xE0 valoriser", m.skills], ["Point \xE0 travailler", m.focus], ["Soci\xE9t\xE9 vis\xE9e", m.company], ["Langue de l'entretien", m.language]].filter((r) => r[1]), { size: S.body, firstColBold: true });
+  e.label("Synth\xE8se de l'entreprise", 12);
+  e.para(p.role_data.company_synthesis);
+  e.label("Fiche de poste fournie", 12);
+  e.para(p.role_data.jd_summary || "Aucune fiche de poste n'a \xE9t\xE9 fournie.");
+  if (p.role_data.jd_note) e.box("info", "Note sur la fiche", p.role_data.jd_note, 10);
+  e.label("Lecture crois\xE9e", 12);
+  e.numbered(p.role_data.cross.slice(0, 3));
+  e.h1("2", "Le contexte vu par l'entreprise");
+  e.label("Ce que l'entreprise recherche et la valeur du poste", 4);
+  e.para(p.context.wants);
+  e.label("Comment la performance est mesur\xE9e, et pourquoi", 12);
+  e.table([W * 0.34, W * 0.66], ["Indicateur", "Pourquoi l'entreprise le suit"], p.context.kpis.map((k) => [k.kpi, k.why]), { size: S.small });
+  e.label("Les enjeux de l'entreprise et ce qu'ils imposent au poste", 14);
+  e.table([W * 0.28, W * 0.36, W * 0.36], ["Enjeu", "Ce qui se passe", "Ce que cela impose au poste"], p.context.stakes.map((s) => [s.stake, s.happening, s.imposed]), { size: S.small, firstColBold: true });
+  e.box("info", "Rapport avec le r\xE9cit du candidat", p.context.fit, 14);
+  e.h1("3", "Analyse de l'entretien, question par question");
+  e.para("Chaque question r\xE9ellement pos\xE9e est reprise telle que le recruteur l'a formul\xE9e. Les sujets que vous avez abord\xE9s de vous-m\xEAme sont analys\xE9s comme des questions implicites. Chaque analyse suit le m\xEAme plan : pourquoi la question est pos\xE9e, une r\xE9ponse de base, une r\xE9ponse qui diff\xE9rencie, votre r\xE9ponse, la lecture de votre r\xE9ponse, la grille de notes et, si la question revient, la mani\xE8re d'y r\xE9pondre.");
+  e.label("Comment lire vos notes", 12);
+  e.table([W * 0.3, W * 0.7], ["Crit\xE8re", "Niveau attendu pour ce poste"], CRITERIA.map((c, i) => [c, ["R\xE9ponse structur\xE9e, 60 \xE0 90 secondes, sans d\xE9tour", "Chiffres r\xE9els, contexte, r\xE9sultat, dur\xE9e", "Vocabulaire m\xE9tier de l'entreprise, cas comparable", "Votre contribution pr\xE9cise, ce qui vous distingue", "Lien explicite avec les enjeux de l'entreprise"][i]]), { size: S.small, firstColBold: true });
+  p.questions.forEach((q, qi) => {
+    const draw = () => {
+      e.h2(q.title);
+      e.box("quote", `${q.kind === "implicit" ? "Sujet abord\xE9 de vous-m\xEAme" : "Recruteur"} \xB7 ${q.time}`, q.quote);
+      e.label("Pourquoi cette question est pos\xE9e", 6);
+      e.para(q.why);
+      e.label("Exemple de r\xE9ponse de base", 10);
+      e.para(q.base_answer);
+      e.label("Exemple de r\xE9ponse qui diff\xE9rencie", 10);
+      e.para(q.strong_answer);
+      e.label("Votre r\xE9ponse", 10);
+      e.box("quote", `Candidat \xB7 ${q.time}`, q.your_answer, 2);
+      e.label("Lecture de votre r\xE9ponse", 10);
+      e.para(q.analysis);
+      e.label("Grille de notes", 10);
+      const rows2 = CRITERIA.map((c, i) => [c, { text: `${fr1(q.scores[i] ?? 0)} / 5`, color: scoreColor(q.scores[i] ?? 0), bold: true }, q.reasons[i] || ""]);
+      rows2.push([{ text: "**Note de la question**", bold: true }, { text: `**${fr1(qMean(q))} / 5**`, color: scoreColor(qMean(q)) }, "Moyenne des crit\xE8res"]);
+      e.table([W * 0.28, 52, W * 0.72 - 52], ["Crit\xE8re", "Note", "Justification"], rows2, { size: S.small });
+      e.label("Si la question revient, comment r\xE9pondre", 12);
+      e.bullets(q.if_returns.slice(0, 4));
+    };
+    const h = e.measure(draw);
+    const remaining = BOTTOM - e.y;
+    if (remaining < h && e.fill >= 0.4) e.newPage();
+    draw();
+    void qi;
+  });
+  e.h1("4", "Questions \xE0 pr\xE9parer pour l'entretien r\xE9el");
+  e.para("Ces questions sont probables pour ce poste sans avoir \xE9t\xE9 pos\xE9es pendant l'entretien. Pr\xE9parez-les avec les m\xEAmes crit\xE8res que la grille de notes.");
+  p.prepare.slice(0, 5).forEach((q) => {
+    e.h2(q.question);
+    e.label("Pourquoi elle est pos\xE9e", 4);
+    e.para(q.why);
+    e.label("R\xE9ponse de base", 8);
+    e.para(q.base_answer);
+    e.label("R\xE9ponse qui diff\xE9rencie", 8);
+    e.para(q.strong_answer);
+  });
+  e.h1("5", "Pi\xE8ges \xE0 \xE9viter");
+  e.table([W * 0.4, W * 0.6], ["Pi\xE8ge observ\xE9", "\xC0 faire \xE0 la place"], p.pitfalls.slice(0, 6).map((x) => [x.pitfall, x.instead]), { size: S.small, firstColBold: true });
+  e.h1("6", "Conclusion");
+  e.label("Synth\xE8se", 4);
+  e.para(p.conclusion.synthesis);
+  e.label("Notes de l'entretien", 12);
+  e.table([W * 0.5, 56, W * 0.5 - 56], ["Question", "Note", "Crit\xE8re le plus faible"], [
+    ...p.questions.map((q) => [q.title, { text: fr1(qMean(q)) + " / 5", color: scoreColor(qMean(q)), bold: true }, CRITERIA[q.scores.indexOf(Math.min(...q.scores))] || ""]),
+    [{ text: "**Note globale**", bold: true }, { text: `**${fr1(ov)} / 5**`, color: scoreColor(ov) }, `Niveau attendu : ${p.summary.level || "\u2014"}`]
+  ], { size: S.small });
+  e.label("Vos 3 forces \xE0 valoriser", 12);
+  e.bullets(p.conclusion.strengths.slice(0, 3));
+  e.label("Vos 3 actions prioritaires avant l'entretien", 12);
+  e.numbered(p.conclusion.actions.slice(0, 3));
+  e.label("Plan d'action sur 7 jours", 12);
+  e.table([58, W * 0.56 - 58, W * 0.44], ["Jour", "Action", "R\xE9sultat attendu"], p.conclusion.plan.slice(0, 8).map((x) => [x.day, x.action, x.result]), { size: S.small, firstColBold: true });
+  e.box("action", "Le message cl\xE9", p.conclusion.message, 14);
+  e.para("Il s'agit d'un retour de pratique, pas d'une d\xE9cision de recrutement. Ce rapport est conserv\xE9 24 heures seulement apr\xE8s l'entretien, puis supprim\xE9. Le compte rendu gratuit re\xE7u par e-mail ne conserve aucune autre donn\xE9e.", { size: S.small, color: C.sec, gap: 12 });
+  e.para(`${SIG.title}${SIG.subtitle ? " \u2014 " + SIG.subtitle : ""}`, { size: S.small, color: C.text, gap: 4 });
+  e.breakPage();
+  e.h1("", "Annexe : transcription de l'entretien");
+  e.y += 6;
+  const colW = (W - 18) / 2;
+  let col = 0, colTop = 0;
+  const colX = () => M + col * (colW + 18);
+  e.op({ k: "l", x1: M + colW + 9, y1: TOP, x2: M + colW + 9, y2: BOTTOM, color: C.rule, lw: 0.5 });
+  const blocks = p.annex.map((a) => {
+    const who = a.who === "Candidat" ? "Candidat" : "Recruteur";
+    const lines = e.wrap(a.text, S.small, colW);
+    return { a, who, lines, h: S.small * 1.45 + lines.length * S.small * 1.32 + 7 };
+  });
+  const total = blocks.reduce((s2, x) => s2 + x.h, 0);
+  const CAP = BOTTOM - TOP;
+  const target = total <= 2 * CAP ? total / 2 : Infinity;
+  e.annexPages.push(e.page);
+  colTop = e.y;
+  let acc = 0;
+  for (const bk of blocks) {
+    if (acc >= target && col === 0) {
+      col = 1;
+      e.y = colTop;
+    }
+    if (e.y + bk.h > BOTTOM) {
+      if (col === 0) {
+        col = 1;
+        e.y = colTop;
+      } else {
+        e.newPage();
+        e.annexPages.push(e.page);
+        colTop = TOP;
+        col = 0;
+        e.op({ k: "l", x1: M + colW + 9, y1: TOP, x2: M + colW + 9, y2: BOTTOM, color: C.rule, lw: 0.5 });
+      }
+    }
+    e.y += S.small * 1.45 * 0.78;
+    e.op({ k: "t", x: colX(), y: e.y, size: S.small, bold: true, color: bk.who === "Recruteur" ? C.accent : C.sec, text: `${bk.who} \xB7 ${bk.a.time}` });
+    e.y += S.small * 1.45 * 0.22 + 1;
+    bk.lines.forEach((l, i) => {
+      if (i) e.y += S.small * 1.32;
+      e.line(l, colX(), e.y + S.small * 0.8, S.small);
+    });
+    e.y += 6;
+    acc += bk.h;
+  }
+  return e.tocs;
+}
+var SIG = { title: "AI Coach Entretien Cadre", subtitle: "Entra\xEEnement d'entretien pour cadres" };
+function fixFills(e, minFill = 0.65, maxShift = 6) {
+  const H = BOTTOM - TOP;
+  const fixed = [];
+  const firstAnnex = e.annexPages.length ? Math.min(...e.annexPages) : e.pages.length;
+  e.pages.forEach((pg, i) => {
+    if (i === 0 || i >= e.pages.length - 1 || e.annexPages.includes(i)) return;
+    const shift0 = i === firstAnnex - 1 ? 15 : maxShift;
+    const used = e.maxY[i] - TOP;
+    const f = used / H;
+    if (f >= minFill || used <= 0) return;
+    const delta = Math.min((minFill - f) * H, shift0 * Math.max(1, used / (S.body * 1.42)));
+    for (const op of pg.ops) {
+      const shift = (y) => delta * Math.max(0, Math.min(1, (y - TOP) / used));
+      if (op.k === "t") op.y += shift(op.y);
+      else if (op.k === "r") op.y += shift(op.y);
+      else {
+        const a = shift(op.y1), b = shift(op.y2);
+        op.y1 += a;
+        op.y2 += b;
+      }
+    }
+    e.maxY[i] += delta;
+    fixed.push(i + 1);
+  });
+  return fixed;
+}
+function checkPdf(e, sizes, fonts) {
+  const fills = e.fills();
+  const skip = /* @__PURE__ */ new Set([0, fills.length - 1, ...e.annexPages]);
+  const short = fills.map((f, i) => ({ page: i + 1, fill: Math.round(f * 100) })).filter((x) => !skip.has(x.page - 1) && x.fill < 65);
+  return {
+    pages: e.pages.length,
+    fonts: fonts.length === 1 ? ["Liberation Sans"] : fonts,
+    sizes: sizes.length,
+    maxSizes: sizes.length <= 6,
+    minFillOk: short.length === 0,
+    shortPages: short,
+    fills: fills.map((f) => Math.round(f * 100))
+  };
+}
+
+// src/reportpdf.ts
+var FONT_BASE = "https://ceofounder.github.io/liveavatar-office/fr/fonts/";
+var fontCache = null;
+async function getFonts(env) {
+  if (fontCache) return fontCache;
+  const base = env.FR_FONT_BASE || FONT_BASE;
+  const get = async (f) => {
+    const c = caches.default;
+    const key = new Request(base + f);
+    const hit = await c.match(key);
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+    const r = await fetch(key.toString());
+    if (!r.ok) throw new Error("font " + f + " " + r.status);
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b.length < 1e5 || b[0] !== 0 || b[1] !== 1) throw new Error("font " + f + " invalide");
+    await c.put(key, new Response(b, { headers: { "Cache-Control": "public, max-age=604800" } }));
+    return b;
+  };
+  const [regular, bold] = await Promise.all([get("LiberationSans-Regular.ttf"), get("LiberationSans-Bold.ttf")]);
+  fontCache = { regular, bold };
+  return fontCache;
+}
+async function pdfFromPlan(env, plan, title) {
+  const fonts = await getFonts(env);
+  const dry = new Eng(fonts.regular, fonts.bold);
+  dry.dry = true;
+  compose(dry, plan, null);
+  const eng = new Eng(fonts.regular, fonts.bold);
+  compose(eng, plan, dry.tocs.map((t) => t.page + 1));
+  fixFills(eng);
+  eng.finish();
+  const r = await renderPdf(eng, fonts, { title: "Rapport d'entretien " + (plan?.meta?.company || ""), author: "AI Coach Entretien Cadre", subject: title });
+  return { bytes: r.bytes, pages: eng.pages.length, checks: checkPdf(eng, r.sizes, r.fonts), fonts: r.fonts, sizes: r.sizes };
+}
+async function buildReportPdf(env, ctx) {
+  const plan = await generatePlan(env, ctx);
+  const out = await pdfFromPlan(env, plan, plan.meta.role);
+  return { ...out, plan };
+}
+async function storePdf(env, token, out, ttlMs2) {
+  const now = Date.now();
+  try {
+    await env.DB.prepare("DELETE FROM report_pdfs WHERE expires_at < ?").bind(now).run();
+  } catch (e) {
+    console.error("[frPdf] purge", e.message);
+  }
+  const info = JSON.stringify({ pages: out.pages, minFillOk: out.checks.minFillOk, sizes: out.checks.sizes, fonts: out.checks.fonts, shortPages: out.checks.shortPages }).slice(0, 1e3);
+  await env.DB.prepare("INSERT OR REPLACE INTO report_pdfs (token, bytes, pages, info, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, out.bytes, out.pages, info, now, now + ttlMs2).run();
+}
+
 // src/report.ts
 var DETAIL_URL = "https://ceofounder.github.io/liveavatar-office/fr/detail.html";
 var DETAIL_PRICE = "83,30 \u20AC";
+var DETAIL_PAGES = "20";
 var ttlMs = (env) => Math.max(1e-3, Number(env.FR_DETAIL_TTL_HOURS ?? 24) || 24) * 3600 * 1e3;
 var SYSTEM = "Vous \xEAtes un coach de recrutement pour cadres, form\xE9 sur 30 ans de direction en finance. R\xE9digez en fran\xE7ais, vouvoiement (m\xEAme si l'entretien s'est d\xE9roul\xE9 dans une autre langue), le compte rendu gratuit de cette pratique d'entretien d'embauche : bienveillant, direct et concret. N'\xE9voquez jamais l'\xE2ge, le sexe, la famille, l'origine, la sant\xE9, la religion ou toute donn\xE9e discriminante. Ce n'est pas une d\xE9cision de recrutement. Appuyez-vous sur les questions du recruteur ET les r\xE9ponses du candidat (lignes \xAB Recruteur : \xBB et \xAB Candidat : \xBB). Format Markdown, 140 mots maximum, aucun titre principal : 1) une phrase d'ensemble ; 2) la ligne \xAB **Vos 5 points prioritaires \xE0 travailler** \xBB suivie d'EXACTEMENT cinq lignes commen\xE7ant par \xAB - \xBB, une seule action concr\xE8te par ligne, chacune citant entre guillemets un court extrait d'une vraie r\xE9ponse du candidat (si la transcription est courte, compl\xE9tez avec les r\xE9flexes attendus au niveau vis\xE9) ; 3) une courte phrase finale d'encouragement, concr\xE8te et li\xE9e au point le plus important de l'entretien (jamais de formule g\xE9n\xE9rale comme \xAB Il est important de continuer \xE0 travailler sur ces points \xBB ni \xAB pour atteindre vos objectifs professionnels \xBB). Pas de notes, pas de tableau, pas d'autres sections.";
 var SYSTEM_DETAIL = "Vous \xEAtes un coach de recrutement pour cadres, form\xE9 sur 30 ans de direction en finance. R\xE9digez en fran\xE7ais, vouvoiement (m\xEAme si l'entretien s'est d\xE9roul\xE9 dans une autre langue), le rapport d\xE9taill\xE9 payant de cette pratique d'entretien d'embauche : bienveillant, direct, pr\xE9cis, 350 mots maximum. N'\xE9voquez jamais l'\xE2ge, le sexe, la famille, l'origine, la sant\xE9, la religion ou toute donn\xE9e discriminante. Ce n'est pas une d\xE9cision de recrutement. Appuyez-vous sur les questions du recruteur ET les r\xE9ponses du candidat. Dans les versions propos\xE9es et les notes, n'invente aucun chiffre ni fait : reprends uniquement ceux dits par le candidat, sinon \xE9cris \xAB [montant ou % \xE0 pr\xE9ciser] \xBB. Format Markdown strict, aucun titre principal, dans cet ordre : 1) une phrase d'ensemble ; 2) un tableau Markdown \xE0 deux colonnes \xAB Axe | Note /5 \xBB avec EXACTEMENT ces cinq lignes : Clart\xE9 et concision, R\xE9alisations chiffr\xE9es, Pertinence m\xE9tier et financi\xE8re, Posture et communication, Motivation et projet professionnel ; 3) la ligne \xAB **Vos points forts** \xBB suivie de trois lignes commen\xE7ant par \xAB - \xBB ; 4) la ligne \xAB **Vos axes d'am\xE9lioration** \xBB suivie de trois points num\xE9rot\xE9s \xAB 1. \xBB, \xAB 2. \xBB, \xAB 3. \xBB, chacun expliquant en une phrase puis proposant une r\xE9\xE9criture sur la forme \xAB Version propos\xE9e : \xAB \u2026 \xBB \xBB d'une vraie r\xE9ponse du candidat ; 5) la ligne \xAB **La question \xE0 retravailler** \xBB suivie d'une phrase et d'un exemple de bonne r\xE9ponse ; 6) une phrase finale d'encouragement. Pas d'autres sections.";
@@ -627,6 +1942,52 @@ async function detailedReport(env, messages) {
   ]).catch(() => "");
   return ok(retry) || retry && !ok(first) && retry.length > first.length ? retry : first;
 }
+var MONTHS = ["janvier", "f\xE9vrier", "mars", "avril", "mai", "juin", "juillet", "ao\xFBt", "septembre", "octobre", "novembre", "d\xE9cembre"];
+var DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+function interviewMeta(meta, wizard, token) {
+  const started = Number(meta?.started_at) || Date.now();
+  const sec = Number(meta?.seconds) || 0;
+  const d = new Date(started);
+  const hh = (n) => String(n).padStart(2, "0");
+  const date = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh(d.getUTCHours())}:${hh(d.getUTCMinutes())} UTC`;
+  const duration = sec >= 60 ? `${Math.max(1, Math.round(sec / 60))} minutes` : sec ? `${sec} secondes` : "entretien court";
+  const exp = new Date(Date.now() + 24 * 36e5);
+  const reference = `R\xE9f. ${token.slice(0, 8).toUpperCase()} \xB7 valable jusqu'au ${exp.getUTCDate()} ${MONTHS[exp.getUTCMonth()]}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC`;
+  const language = /^(en|es|de|it|pt)/i.test(String(wizard?.language || wizard?.lang || "fr")) ? "Fran\xE7ais (rapport)" : "Fran\xE7ais";
+  return { date, duration, language, reference };
+}
+async function handleDetailPdf(req, env) {
+  const url = new URL(req.url);
+  const t = url.searchParams.get("t") || "";
+  if (req.method !== "GET") return json({ code: 405, message: "M\xE9thode non autoris\xE9e." }, 405);
+  if (!/^[a-f0-9]{32}$/.test(t)) return json({ code: 404, message: "Rapport introuvable." }, 404);
+  const admin = await isAdmin(env, url, req);
+  const row = await env.DB.prepare("SELECT p.paid AS paid, d.name AS name FROM detailed_reports p WHERE p.token = ?").bind(t).first().catch(() => null);
+  if (!admin && !row?.paid) return json({ code: 402, message: "Le PDF est disponible apr\xE8s l'achat du rapport d\xE9taill\xE9." }, 402);
+  const pdf = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+  if (!pdf?.bytes) return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conserv\xE9 24 heures)." }, 410);
+  const bytes = pdf.bytes instanceof ArrayBuffer ? pdf.bytes : pdf.bytes.buffer.slice(pdf.bytes.byteOffset, pdf.bytes.byteOffset + pdf.bytes.byteLength);
+  const safe = String(row?.name || "candidat").normalize("NFD").replace(/[^A-Za-z0-9]/g, "") || "candidat";
+  return new Response(bytes, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Rapport_Entretien_${safe}.pdf"`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+async function adminReportPreview(req, env) {
+  const b = await req.json().catch(() => ({}));
+  const exchange = String(b.exchange || "").slice(0, 16e3);
+  if (exchange.length < 40) return json({ code: 400, message: "Transcription trop courte." }, 400);
+  const wizard = b.wizard && typeof b.wizard === "object" ? b.wizard : {};
+  const t0 = Date.now();
+  try {
+    const info = typeof b.info === "string" ? b.info : await companyInfo(wizard.company_url);
+    const out = b.plan ? await pdfFromPlan(env, b.plan, "Rapport") : await buildReportPdf(env, { wizard, transcript: exchange, info, meta: { ...interviewMeta(b.meta, wizard, randomHex(16)), jdText: String(wizard.job_description || b.jd || "").slice(0, 4e3) } });
+    let bin = "";
+    const u = new Uint8Array(out.bytes);
+    for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192));
+    const b64 = btoa(bin);
+    return json({ code: 100, ms: Date.now() - t0, pages: out.pages, checks: out.checks, pdf_base64: b64 });
+  } catch (e) {
+    return json({ code: 502, ms: Date.now() - t0, message: String(e.message).slice(0, 300) }, 502);
+  }
+}
 function detailLink(env, token) {
   const base = env.FR_DETAIL_URL || DETAIL_URL;
   return base + (base.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(token);
@@ -664,7 +2025,7 @@ function bilanHtml(name, md, detailUrl, sig = DEFAULT_SIGNATURE) {
   h = h.replace(/^###? (.*)$/gm, "<h3>$1</h3>").replace(/([^\n])\n(\*\*[^*\n]+\*\*)/g, "$1\n\n$2").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/^\s*[-*] (.*)$/gm, "<li>$1</li>").replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>").replace(/\n{2,}/g, "<p></p>");
   h = h.replace(/\u0000(\d+)\u0000/g, (_s, i) => rows[+i]).replace(/<p><\/p>/g, "</p><p>");
   const note = "Il s'agit d'un retour de pratique, pas d'une d\xE9cision de recrutement. Aucune autre donn\xE9e n'est conserv\xE9e : le compte rendu est r\xE9dig\xE9 puis envoy\xE9 ; seul le rapport d\xE9taill\xE9 est gard\xE9 24 heures, puis supprim\xE9.";
-  const more = detailUrl ? `Pour aller plus loin, le rapport d\xE9taill\xE9 de cet entretien (notes par axe, r\xE9ponses r\xE9\xE9crites) est d\xE9j\xE0 r\xE9dig\xE9 et gard\xE9 24 heures seulement, puis supprim\xE9 : <a href="${escapeHtml(detailUrl)}">page d'achat du rapport d\xE9taill\xE9 (${DETAIL_PRICE})</a>.` : `Pour aller plus loin, le rapport d\xE9taill\xE9 de cet entretien (notes par axe, r\xE9ponses r\xE9\xE9crites) est r\xE9dig\xE9 \xE0 la fin de l'entretien et conserv\xE9 24 heures seulement.`;
+  const more = detailUrl ? `Pour aller plus loin, le rapport d\xE9taill\xE9 de cet entretien (${DETAIL_PAGES} pages au moins, r\xE9sum\xE9 d'une page, PDF t\xE9l\xE9chargeable) est d\xE9j\xE0 r\xE9dig\xE9 et gard\xE9 24 heures seulement, puis supprim\xE9 : <a href="${escapeHtml(detailUrl)}">page d'achat du rapport d\xE9taill\xE9 (${DETAIL_PRICE})</a>.` : `Pour aller plus loin, le rapport d\xE9taill\xE9 de cet entretien (${DETAIL_PAGES} pages au moins, r\xE9sum\xE9 d'une page, PDF t\xE9l\xE9chargeable) est r\xE9dig\xE9 \xE0 la fin de l'entretien et conserv\xE9 24 heures seulement.`;
   return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
 <p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entra\xEEnement d'entretien de cadre :</p><div>${h}</div>
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
@@ -767,7 +2128,7 @@ async function handleReport(req, env) {
       return json({ code: 100, sent: false, markdown: md, email_error: why || "refus\xE9" });
     }
     const emailId = String(body2?.id || "");
-    let stored = false;
+    let stored = false, pdf = null;
     if (token) {
       try {
         await storeDetail(env, token, emailId, name === "vous" ? "" : name, detail);
@@ -775,8 +2136,18 @@ async function handleReport(req, env) {
       } catch (e) {
         console.error("[frReport] storeDetail", e.message);
       }
+      if (stored) {
+        try {
+          const out = await buildReportPdf(env, { wizard: b.wizard || {}, transcript: full, info: await companyInfo(b.wizard?.company_url), meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } });
+          await storePdf(env, token, out, ttlMs(env));
+          pdf = { pages: out.pages, checks: out.checks };
+          console.log("[frReport] pdf", JSON.stringify(pdf).slice(0, 300));
+        } catch (e) {
+          console.error("[frReport] pdf", e.message);
+        }
+      }
     }
-    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env) } : {} });
+    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env), pdf: pdf || void 0 } : {} });
   } catch (e) {
     console.error("[frReport] failed", e.message);
     return json({ code: 502, message: "Le compte rendu n'a pas pu \xEAtre envoy\xE9. R\xE9essayez.", ...env.FR_DEBUG ? { debug: String(e.message).slice(0, 300) } : {} }, 502);
@@ -1046,6 +2417,11 @@ var index_default = {
       if (path === "/api/fr/session" && req.method === "POST") return wrap(await handleSession(req, env));
       if (path === "/api/fr/report" && req.method === "POST") return wrap(await handleReport(req, env));
       if (path === "/api/fr/detail") return wrap(await handleDetail(req, env));
+      if (path === "/api/fr/detail/pdf") return handleDetailPdf(req, env);
+      if (path === "/api/fr/admin/report/preview" && req.method === "POST") {
+        if (!await isAdmin(env, url, req)) return json({ code: 403, message: "Acc\xE8s refus\xE9." }, 403);
+        return wrap(await adminReportPreview(req, env));
+      }
       if (path === "/api/fr/resend/webhook") return handleResendWebhook(req, env);
       if (path === "/api/fr/admin/detail" && req.method === "GET") {
         if (!await isAdmin(env, url, req)) return json({ code: 403, message: "Acc\xE8s refus\xE9." }, 403);

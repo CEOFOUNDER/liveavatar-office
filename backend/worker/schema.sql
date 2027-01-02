@@ -58,3 +58,15 @@ CREATE TABLE IF NOT EXISTS detailed_reports (
 );
 CREATE INDEX IF NOT EXISTS detailed_reports_exp ON detailed_reports(expires_at);
 CREATE INDEX IF NOT EXISTS detailed_reports_email ON detailed_reports(email_id);
+
+-- Detailed report PDF (spec v2.0): deterministic layout of the report plan, Liberation Sans (SIL OFL) subset embedded.
+-- Same lifetime as detailed_reports (FR_DETAIL_TTL_HOURS, default 24 h); served only once paid (or to the admin).
+CREATE TABLE IF NOT EXISTS report_pdfs (
+  token TEXT PRIMARY KEY,
+  bytes BLOB NOT NULL,
+  pages INTEGER NOT NULL DEFAULT 0,
+  info TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS report_pdfs_exp ON report_pdfs(expires_at);

@@ -24,6 +24,7 @@ export interface Env {
   FR_DETAIL_URL?: string;
   FR_DETAIL_TTL_HOURS?: string;
   FR_DETAIL_PER_IP?: string;
+  FR_FONT_BASE?: string;
   ADMIN_TOKEN?: string;
   SUPPORT_EMAIL?: string;
   AVATAR_ID?: string;

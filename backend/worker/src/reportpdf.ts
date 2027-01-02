@@ -1,0 +1,60 @@
+/**
+ * Detailed report PDF (spec v2.0 §8): plan (LLM JSON) → deterministic layout → automatic checks → PDF bytes.
+ * Fonts: Liberation Sans (SIL OFL 1.1), published from the GitHub repository (fr/fonts), fetched once and cached.
+ */
+import type { Env } from "./util";
+import { generatePlan, type PlanCtx } from "./reportplan";
+import { compose, fixFills, checkPdf } from "./pdf/compose";
+import { Eng, renderPdf } from "./pdf/layout";
+
+export const FONT_BASE = "https://ceofounder.github.io/liveavatar-office/fr/fonts/";
+let fontCache: { regular: Uint8Array; bold: Uint8Array } | null = null;
+
+async function getFonts(env: Env): Promise<{ regular: Uint8Array; bold: Uint8Array }> {
+  if (fontCache) return fontCache;
+  const base = env.FR_FONT_BASE || FONT_BASE;
+  const get = async (f: string) => {
+    const c = caches.default;
+    const key = new Request(base + f);
+    const hit = await c.match(key);
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+    const r = await fetch(key.toString());
+    if (!r.ok) throw new Error("font " + f + " " + r.status);
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b.length < 100000 || b[0] !== 0 || b[1] !== 1) throw new Error("font " + f + " invalide");
+    await c.put(key, new Response(b, { headers: { "Cache-Control": "public, max-age=604800" } }));
+    return b;
+  };
+  const [regular, bold] = await Promise.all([get("LiberationSans-Regular.ttf"), get("LiberationSans-Bold.ttf")]);
+  fontCache = { regular, bold };
+  return fontCache;
+}
+
+export interface PdfOut { bytes: Uint8Array; pages: number; checks: ReturnType<typeof checkPdf>; fonts: string[]; sizes: number[] }
+
+/** Builds the PDF from an already generated plan (two layout passes: the table of contents needs page numbers). */
+export async function pdfFromPlan(env: Env, plan: any, title: string): Promise<PdfOut> {
+  const fonts = await getFonts(env);
+  const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; compose(dry, plan, null);
+  const eng = new Eng(fonts.regular, fonts.bold);
+  compose(eng, plan, dry.tocs.map((t) => t.page + 1));
+  fixFills(eng);
+  eng.finish();
+  const r = await renderPdf(eng, fonts, { title: "Rapport d'entretien " + (plan?.meta?.company || ""), author: "AI Coach Entretien Cadre", subject: title });
+  return { bytes: r.bytes, pages: eng.pages.length, checks: checkPdf(eng, r.sizes, r.fonts), fonts: r.fonts, sizes: r.sizes };
+}
+
+/** Full pipeline: model → plan → PDF. Throws when the plan cannot be produced. */
+export async function buildReportPdf(env: Env, ctx: PlanCtx): Promise<PdfOut & { plan: any }> {
+  const plan = await generatePlan(env, ctx);
+  const out = await pdfFromPlan(env, plan, plan.meta.role);
+  return { ...out, plan };
+}
+
+/** Stores the PDF beside the detailed report (same token, same 24 h lifetime). */
+export async function storePdf(env: Env, token: string, out: PdfOut, ttlMs: number) {
+  const now = Date.now();
+  try { await env.DB.prepare("DELETE FROM report_pdfs WHERE expires_at < ?").bind(now).run(); } catch (e) { console.error("[frPdf] purge", (e as Error).message); }
+  const info = JSON.stringify({ pages: out.pages, minFillOk: out.checks.minFillOk, sizes: out.checks.sizes, fonts: out.checks.fonts, shortPages: out.checks.shortPages }).slice(0, 1000);
+  await env.DB.prepare("INSERT OR REPLACE INTO report_pdfs (token, bytes, pages, info, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, out.bytes, out.pages, info, now, now + ttlMs).run();
+}

@@ -114,14 +114,16 @@ async function load() {
   $("msg").hidden = true; const box = $("report"); box.hidden = false;
   const price = esc(d.price || "83,30 €");
   if (d.markdown) {
-    box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement. Retour de pratique, pas une décision de recrutement.</p>${md(d.markdown)}`;
+    const pdfUrl = `${WORKER}/api/fr/detail/pdf?t=${encodeURIComponent(token)}`;
+    box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement. Retour de pratique, pas une décision de recrutement.</p>
+      <div class="buy"><div class="price">Votre rapport en PDF</div><p>Document de 20 pages et plus, résumé d'une page, tableau des matières et plan d'action sur 7 jours.</p><button type="button" onclick="location.href='${pdfUrl}'">Télécharger le PDF</button></div>${md(d.markdown)}`;
   } else {
     const axes = Array.isArray(d.axes) && d.axes.length ? `<ul class="axes">${d.axes.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "";
     box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement, le ${fmtDate(d.created_at)}. Retour de pratique, pas une décision de recrutement.</p>
       ${d.teaser ? `<div class="teaser">${esc(d.teaser)}</div>` : ""}${axes}
       ${REPORT_DESC}
       <div class="buy"><div class="price">Rapport détaillé : ${price}</div>
-      <p>Votre rapport est déjà rédigé et conservé pour vous. Le paiement en ligne est en cours d'activation : vous pourrez l'acheter dès son ouverture, avant expiration.</p>
+      <p>Votre rapport (20 pages et plus, PDF téléchargeable) est déjà rédigé et conservé pour vous. Le paiement en ligne est en cours d'activation : vous pourrez l'acheter dès son ouverture, avant expiration.</p>
       <button type="button" disabled>Acheter le rapport détaillé (${price}) — paiement bientôt disponible</button></div>`;
   }
   $("keep").textContent = `Ce rapport est conservé jusqu'au ${fmtDate(d.expires_at)} seulement, puis supprimé automatiquement.`;

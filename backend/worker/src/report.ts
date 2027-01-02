@@ -6,10 +6,13 @@
 import type { Env } from "./util";
 import { LV, clean, clientIp, json, body, escapeHtml, randomHex } from "./util";
 import { readReportToken } from "./session";
+import { buildReportPdf, pdfFromPlan, storePdf } from "./reportpdf";
 import { allow, companyInfo } from "./session";
+import { isAdmin } from "./minutes";
 
 export const DETAIL_URL = "https://ceofounder.github.io/liveavatar-office/fr/detail.html";
 export const DETAIL_PRICE = "83,30 €";
+export const DETAIL_PAGES = "20";
 const ttlMs = (env: Env) => Math.max(0.001, Number(env.FR_DETAIL_TTL_HOURS ?? 24) || 24) * 3600 * 1000;
 
 const SYSTEM =
@@ -119,6 +122,56 @@ async function detailedReport(env: Env, messages: { role: string; content: strin
   return ok(retry) || (retry && !ok(first) && retry.length > first.length) ? retry : first;
 }
 
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+/** Interview date/duration/language for the report plan (UTC, French). */
+export function interviewMeta(meta: any, wizard: any, token: string) {
+  const started = Number(meta?.started_at) || Date.now();
+  const sec = Number(meta?.seconds) || 0;
+  const d = new Date(started);
+  const hh = (n: number) => String(n).padStart(2, "0");
+  const date = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh(d.getUTCHours())}:${hh(d.getUTCMinutes())} UTC`;
+  const duration = sec >= 60 ? `${Math.max(1, Math.round(sec / 60))} minutes` : sec ? `${sec} secondes` : "entretien court";
+  const exp = new Date(Date.now() + 24 * 3600e3);
+  const reference = `Réf. ${token.slice(0, 8).toUpperCase()} · valable jusqu'au ${exp.getUTCDate()} ${MONTHS[exp.getUTCMonth()]}, ${hh(exp.getUTCHours())}:${hh(exp.getUTCMinutes())} UTC`;
+  const language = /^(en|es|de|it|pt)/i.test(String(wizard?.language || wizard?.lang || "fr")) ? "Français (rapport)" : "Français";
+  return { date, duration, language, reference };
+}
+
+/** Public/admin: the detailed report PDF (paid report, or admin token). */
+export async function handleDetailPdf(req: Request, env: Env): Promise<Response> {
+  const url = new URL(req.url);
+  const t = url.searchParams.get("t") || "";
+  if (req.method !== "GET") return json({ code: 405, message: "Méthode non autorisée." }, 405);
+  if (!/^[a-f0-9]{32}$/.test(t)) return json({ code: 404, message: "Rapport introuvable." }, 404);
+  const admin = await isAdmin(env, url, req);
+  const row: any = await env.DB.prepare("SELECT p.paid AS paid, d.name AS name FROM detailed_reports p WHERE p.token = ?").bind(t).first().catch(() => null);
+  if (!admin && !row?.paid) return json({ code: 402, message: "Le PDF est disponible après l'achat du rapport détaillé." }, 402);
+  const pdf: any = await env.DB.prepare("SELECT bytes, pages FROM report_pdfs WHERE token = ? AND expires_at > ?").bind(t, Date.now()).first().catch(() => null);
+  if (!pdf?.bytes) return json({ code: 410, message: "Le PDF de ce rapport n'est plus disponible (conservé 24 heures)." }, 410);
+  const bytes: ArrayBuffer = pdf.bytes instanceof ArrayBuffer ? pdf.bytes : (pdf.bytes.buffer.slice(pdf.bytes.byteOffset, pdf.bytes.byteOffset + pdf.bytes.byteLength));
+  const safe = String(row?.name || "candidat").normalize("NFD").replace(/[^A-Za-z0-9]/g, "") || "candidat";
+  return new Response(bytes, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Rapport_Entretien_${safe}.pdf"`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
+/** Admin only: builds the detailed PDF from a transcript (tests, without a live interview). Body: {exchange, wizard, info}. */
+export async function adminReportPreview(req: Request, env: Env): Promise<Response> {
+  const b: any = await req.json().catch(() => ({}));
+  const exchange = String(b.exchange || "").slice(0, 16000);
+  if (exchange.length < 40) return json({ code: 400, message: "Transcription trop courte." }, 400);
+  const wizard = b.wizard && typeof b.wizard === "object" ? b.wizard : {};
+  const t0 = Date.now();
+  try {
+    const info = typeof b.info === "string" ? b.info : await companyInfo(wizard.company_url);
+    const out = b.plan ? await pdfFromPlan(env, b.plan, "Rapport") : await buildReportPdf(env, { wizard, transcript: exchange, info, meta: { ...interviewMeta(b.meta, wizard, randomHex(16)), jdText: String(wizard.job_description || b.jd || "").slice(0, 4000) } });
+    let bin = ""; const u = new Uint8Array(out.bytes); for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192));
+    const b64 = btoa(bin);
+    return json({ code: 100, ms: Date.now() - t0, pages: out.pages, checks: out.checks, pdf_base64: b64 });
+  } catch (e) {
+    return json({ code: 502, ms: Date.now() - t0, message: String((e as Error).message).slice(0, 300) }, 502);
+  }
+}
+
 export function detailLink(env: Env, token: string) {
   const base = env.FR_DETAIL_URL || DETAIL_URL;
   return base + (base.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(token);
@@ -169,8 +222,8 @@ export function bilanHtml(name: string, md: string, detailUrl?: string, sig: { t
   h = h.replace(/\u0000(\d+)\u0000/g, (_s, i: string) => rows[+i]).replace(/<p><\/p>/g, "</p><p>");
   const note = "Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Aucune autre donnée n'est conservée : le compte rendu est rédigé puis envoyé ; seul le rapport détaillé est gardé 24 heures, puis supprimé.";
   const more = detailUrl
-    ? `Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est déjà rédigé et gardé 24 heures seulement, puis supprimé : <a href="${escapeHtml(detailUrl)}">page d'achat du rapport détaillé (${DETAIL_PRICE})</a>.`
-    : `Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est rédigé à la fin de l'entretien et conservé 24 heures seulement.`;
+    ? `Pour aller plus loin, le rapport détaillé de cet entretien (${DETAIL_PAGES} pages au moins, résumé d'une page, PDF téléchargeable) est déjà rédigé et gardé 24 heures seulement, puis supprimé : <a href="${escapeHtml(detailUrl)}">page d'achat du rapport détaillé (${DETAIL_PRICE})</a>.`
+    : `Pour aller plus loin, le rapport détaillé de cet entretien (${DETAIL_PAGES} pages au moins, résumé d'une page, PDF téléchargeable) est rédigé à la fin de l'entretien et conservé 24 heures seulement.`;
   return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
 <p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entraînement d'entretien de cadre :</p><div>${h}</div>
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
@@ -283,9 +336,20 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
       return json({ code: 100, sent: false, markdown: md, email_error: why || "refusé" });
     }
     const emailId = String(body?.id || "");
-    let stored = false;
-    if (token) { try { await storeDetail(env, token, emailId, name === "vous" ? "" : name, detail); stored = true; } catch (e) { console.error("[frReport] storeDetail", (e as Error).message); } }
-    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...(stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env) } : {}) });
+    let stored = false, pdf: any = null;
+    if (token) {
+      try { await storeDetail(env, token, emailId, name === "vous" ? "" : name, detail); stored = true; } catch (e) { console.error("[frReport] storeDetail", (e as Error).message); }
+      // Detailed PDF (spec v2.0): plan → deterministic layout → checks. Never blocks the free report.
+      if (stored) {
+        try {
+          const out = await buildReportPdf(env, { wizard: b.wizard || {}, transcript: full, info: await companyInfo(b.wizard?.company_url), meta: { ...interviewMeta(b.meta, b.wizard || {}, token), jdText: String(b.wizard?.job_description || "") } });
+          await storePdf(env, token, out, ttlMs(env));
+          pdf = { pages: out.pages, checks: out.checks };
+          console.log("[frReport] pdf", JSON.stringify(pdf).slice(0, 300));
+        } catch (e) { console.error("[frReport] pdf", (e as Error).message); }
+      }
+    }
+    return json({ code: 100, sent: true, email_id: emailId, markdown: md, detailed_chars: detail.length, ...(stored ? { detail_url: detailUrl, detail_expires_at: Date.now() + ttlMs(env), pdf: pdf || undefined } : {}) });
   } catch (e) {
     console.error("[frReport] failed", (e as Error).message);
     return json({ code: 502, message: "Le compte rendu n'a pas pu être envoyé. Réessayez.", ...((env as any).FR_DEBUG ? { debug: String((e as Error).message).slice(0, 300) } : {}) }, 502);

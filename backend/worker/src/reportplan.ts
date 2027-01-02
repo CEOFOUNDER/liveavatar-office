@@ -1,0 +1,188 @@
+/**
+ * Detailed report plan (spec v2.0 §8, steps 1-2): the model writes structured JSON only; compose.ts lays it out.
+ * Sections: summary + role/company context (call A), questions analysed one by one (call B), closing (call C).
+ * Normalisation (lengths, scores, counts) happens here so the layout never receives invalid content.
+ */
+import type { Env } from "./util";
+import { clean } from "./util";
+import type { Plan, PlanQuestion } from "./pdf/compose";
+
+type Msg = { role: string; content: string };
+const FORBID = /(expérience enrichissante|moment agréable|belle expérience|bonne prestation dans l'ensemble|n'hésitez pas)/i;
+
+const RULES =
+  "Règles : français, vouvoiement ; jamais l'âge, le sexe, la famille, l'origine, la santé, la religion ni aucune donnée discriminante ; ce n'est pas une décision de recrutement. " +
+  "Rien de générique : chaque affirmation renvoie à une question posée, une réponse du candidat, la fiche de poste ou l'entreprise. Aucun compliment sans preuve tirée de la transcription. " +
+  "N'invente aucun chiffre ni fait : ceux du candidat seulement ; sinon écris un repère entre crochets, par exemple [X jours de délai]. Tu ne mets ni titre principal, ni Markdown, ni emoji : du texte simple. " +
+  "Étiquettes à la fin d'une phrase quand l'information le demande : [[fiche]] (vient de la fiche de poste), [[typique]] (usage courant du métier), [[hypothèse]] (reconstitution). Phrases interdites : « expérience enrichissante », « n'hésitez pas ».";
+
+const SYS = "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance et d'entrepreneuriat. Vous rédigez, pour le candidat, un rapport d'entretien détaillé de niveau cabinet de recrutement : direct, précis, utile. Réponds uniquement par un objet JSON valide, sans commentaire. " + RULES;
+
+export interface PlanCtx {
+  wizard: any;
+  transcript: string; // "Recruteur : ..." / "Candidat : ..." lines, with [mm:ss] when available
+  info: string; // quick company research
+  meta: { date: string; duration: string; language: string; reference: string; jdText: string };
+}
+
+function ctxText(c: PlanCtx) {
+  const w = c.wizard || {};
+  return [
+    `Candidat : ${clean(w.first_name, 40) || "candidat"}`,
+    w.role && `Poste visé : ${clean(w.role, 120)}`,
+    w.job_title && `Intitulé de la fiche : ${clean(w.job_title, 160)}`,
+    w.seniority && `Niveau : ${clean(w.seniority, 60)}`,
+    w.company_type && `Type d'entreprise : ${clean(w.company_type, 60)}`,
+    w.interview_stage && `Étape : ${clean(w.interview_stage, 60)}`,
+    w.skills && `Compétences à valoriser : ${clean(w.skills, 300)}`,
+    w.weak && `Point à travailler : ${clean(w.weak, 200)}`,
+    w.company_url && `Société visée : ${clean(String(w.company_url).replace(/^https?:\/\//i, "").replace(/\/.*$/, ""), 80)}`,
+    c.info && `Recherche rapide sur la société (source : site officiel) : ${clean(c.info, 1200)}`,
+    c.meta.jdText && `Fiche de poste fournie (texte brut, peut être incomplet) : ${c.meta.jdText.slice(0, 3500)}`,
+    `Date de l'entretien : ${c.meta.date} · Durée : ${c.meta.duration} · Langue : ${c.meta.language}`,
+  ].filter(Boolean).join("\n");
+}
+
+const SCHEMA_OVERVIEW = `{"meta":{"role":"intitulé du poste préparé","company":"nom de la société","location":"société, lieu ou « poste à distance »","candidate":"prénom","seniority":"...","company_type":"...","stage":"...","skills":"...","focus":"...","interview_date":"...","duration":"...","language":"...","reference":"..."},
+"summary":{"level":"phrase de niveau, 6 mots max","sentence":"3 phrases : niveau atteint et preuve","demands":["3 exigences du poste, 1 ligne"],"strengths":["3 forces, 1 ligne, avec preuve"],"priorities":["3 priorités, 1 ligne"],"axes":[{"name":"Clarté et concision","score":2.0},{"name":"Preuves chiffrées","score":2.0},{"name":"Pertinence métier","score":2.0},{"name":"Rôle personnel et différenciation","score":2.0},{"name":"Alignement avec l'entreprise","score":2.0}],"message":"60 mots max, le conseil clé à appliquer"},
+"role_data":{"company_synthesis":"2 paragraphes (220 mots) sur l'entreprise et le poste vus de l'extérieur, [[fiche]]/[[typique]]/[[hypothèse]]","jd_summary":"la fiche reformulée en 180 à 260 mots (missions, responsabilités, profil) ; si absente : 120 mots sur le poste type","jd_note":"une phrase si la fiche est incomplète ou absente, sinon chaîne vide","cross":["3 points de lecture croisée fiche + entretien + société, 30 mots chacun"]},
+"context":{"wants":"2 paragraphes, 280 mots : ce que l'entreprise recherche et la valeur qu'elle accorde au poste","kpis":[{"kpi":"indicateur","why":"pourquoi l'entreprise le suit, 20 mots"}],"stakes":[{"stake":"enjeu","happening":"ce qui se passe sur le marché, 20 mots","imposed":"ce que cela impose au poste, 20 mots"}]},
+"pitfalls":[{"pitfall":"piège observé dans cet entretien","instead":"ce qu'il faut faire à la place, 20 mots"}],
+"conclusion":{"synthesis"ême conseil que le résumé"}}`;
+
+const SCHEMA_PREPARE = `{"prepare":[{"question":"question probable non posée pendant l'entretien","why":"pourquoi elle sera posée, 45 mots","base_answer":"réponse de base, 110 mots","strong_answer":"réponse qui différencie, 160 mots reliés aux enjeux"}]}`;
+const SCHEMA_CLOSE = `{"conclusion":{"synthesis":"2 paragraphes, 230 mots : niveau atteint, ce qui change la donne","strengths":["3 forces à valoriser, 1 ligne avec preuve"],"actions":["3 actions concrètes avant l'entretien réel, 35 mots chacune"],"plan":[{"day":"J1","action":"action concrète, 25 mots","result":"résultat attendu, 15 mots"}],"message":"60 mots max, le conseil clé à appliquer"}}`;
+const SCHEMA_QUESTION = `{"q":{"kind":"real" ou "implicit","title":"Question 1 — intitulé court de la question","time":"mm:ss","quote":"la question telle que le recruteur l'a formulée (pour un sujet implicite : la phrase du candidat qui l'a ouvert)","why":"pourquoi cette question est posée, 4 phrases (90 mots)","base_answer":"exemple de réponse de base, 90 mots","strong_answer":"exemple de réponse qui différencie, 150 mots, relié aux enjeux de l'entreprise","your_answer":"ce que le candidat a répondu, nettoyé, 60 à 110 mots","analysis":"lecture de la réponse, 4 phrases (100 mots)","scores":[0],"reasons":["justification 1 ligne"],"if_returns":["4 conseils pour la réponse si la question revient, 25 mots chacun"]}}`;
+
+/** Runs up to 3 promise factories at a time (Workers AI and the test proxy cap concurrency). */
+function runLimited<T extends readonly (() => Promise<any>)[]>(fns: T): Promise<{ [K in keyof T]: Awaited<ReturnType<T[K]>> }> {
+  const out: any[] = new Array(fns.length); let i = 0;
+  const worker = async () => { while (i < fns.length) { const k = i++; out[k] = await fns[k](); } };
+  return Promise.all(Array.from({ length: Math.min(3, fns.length) }, worker)).then(() => out as any);
+}
+async function llmOnce(env: Env, messages: Msg[], maxTokens: number, json: boolean): Promise<{ text: string; finish: string }> {
+  if (env.REPORT_API_URL) {
+    const r = await fetch(env.REPORT_API_URL.replace(/\/+$/, "") + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.REPORT_API_KEY || ""}` },
+      body: JSON.stringify({ model: env.REPORT_MODEL || "gpt-4.1-mini", messages, max_completion_tokens: maxTokens, temperature: 0.45, reasoning: { effort: env.REPORT_REASONING || "low" }, ...(json ? { response_format: { type: "json_object" } } : {}) }),
+    });
+    const raw = await r.text(); let d: any = {}; try { d = JSON.parse(raw); } catch {}
+    if ((globalThis as any).__DBG) console.log("HTTP", r.status, raw.slice(0, 300));
+    if (!r.ok) throw new Error("plan api " + r.status + " " + String(d?.error?.message || raw).slice(0, 120));
+    const ch = d?.choices?.[0];
+    return { text: String(ch?.message?.content ?? ""), finish: String(ch?.finish_reason || "") };
+  }
+  const model = env.REPORT_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+  const out: any = await env.AI.run(model as any, { messages, max_tokens: maxTokens, temperature: 0.45, ...(json ? { response_format: { type: "json_mode" } } : {}) } as any);
+  return { text: String(out?.response ?? out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.choices?.[0]?.finish_reason ?? "") };
+}
+
+/** Calls the model, parses its JSON; one retry with a shorter answer if the JSON is absent or truncated. */
+async function llm(env: Env, sys: string, user: string, maxTokens: number, json = true): Promise<any> {
+  let messages: Msg[] = [{ role: "system", content: sys }, { role: "user", content: user }];
+  let last = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await llmOnce(env, messages, Math.min(4000, maxTokens + attempt * 400), json);
+    last = r.text;
+    const s = last.indexOf("{"), e = last.lastIndexOf("}");
+    if (s >= 0 && e > s) { try { return JSON.parse(last.slice(s, e + 1)); } catch {} }
+    messages = [...messages, { role: "assistant", content: last.slice(0, 2000) }, { role: "user", content: "Ta réponse JSON était invalide ou tronquée. Renvoie UNIQUEMENT un objet JSON complet et valide au même schéma, environ 20 % plus court (textes plus concis, mêmes clés)." }];
+  }
+  throw new Error("plan: JSON absent (" + last.slice(0, 60).replace(/\s+/g, " ") + ")");
+}
+
+const arr = (v: any, n: number) => (Array.isArray(v) ? v : []).map((x) => clean(typeof x === "string" ? x : x?.text ?? "", 600)).filter(Boolean).slice(0, n);
+const txt = (v: any, n = 1500) => clean(typeof v === "string" ? v : "", n);
+const score = (v: any) => { const n = Number(String(v).replace(",", ".")); return Math.max(1, Math.min(5, Number.isFinite(n) ? Math.round(n * 2) / 2 : 2.5)); };
+
+export function normalizeQuestion(q: any, i: number): PlanQuestion | null {
+  if (!q || typeof q !== "object") return null;
+  const quote = txt(q.quote, 500);
+  if (!quote) return null;
+  const sc = Array.isArray(q.scores) ? q.scores.slice(0, 5).map(score) : [];
+  while (sc.length < 5) sc.push(2.5);
+  const reasons = Array.isArray(q.reasons) ? q.reasons.slice(0, 5).map((r: any) => txt(r, 200)) : [];
+  while (reasons.length < 5) reasons.push("");
+  return {
+    kind: q.kind === "implicit" ? "implicit" : "real",
+    title: txt(q.title, 110) || `Question ${i + 1}`,
+    time: txt(q.time, 12) || "0:00",
+    quote,
+    why: txt(q.why, 1200), base_answer: txt(q.base_answer, 1200), strong_answer: txt(q.strong_answer, 1600),
+    your_answer: txt(q.your_answer, 1500), analysis: txt(q.analysis, 1200),
+    scores: sc, reasons, if_returns: Array.isArray(q.if_returns) ? q.if_returns.slice(0, 4).map((x: any) => txt(x, 300)) : [],
+  };
+}
+
+function paragraphs(t: string) {
+  return t.split(/\n\s*\n/).map((s) => clean(s, 4000)).filter(Boolean);
+}
+
+export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
+  const ctx = ctxText(c);
+  const tr = c.transcript.slice(0, 16000);
+  const base = `${ctx}\n\nÉchanges de l'entretien (chronologiques, horodatés) :\n${tr}`;
+  const pA = () => llm(env, SYS, `${base}\n\nTâche A. Produis l'overview du rapport. Schéma (clés exactes, texte simple) :\n${SCHEMA_OVERVIEW}\n` +
+    `Exigences de volume : role_data.company_synthesis 220 mots ; context.wants 280 mots ; context.kpis 4 à 6 lignes ; context.stakes 4 à 6 lignes ; pitfalls 4 à 6 lignes. ` +
+    `summary.axes reprend les 5 axes dans l'ordre, notes cohérentes avec les questions (niveau réellement observé, de 1 à 5 par pas de 0,5). ${c.wizard?.first_name ? "Prénom du candidat : " + clean(c.wizard.first_name, 40) + "." : ""}`, 3800);
+  const pD = () => llm(env, SYS, `${base}\n\nTâche D. 4 questions probables pour ce poste qui n'ont PAS été posées pendant l'entretien (max 70 mots par champ « why », 100 mots « base_answer », 140 mots « strong_answer »). Schéma :\n${SCHEMA_PREPARE}`, 3200);
+  const pE = () => llm(env, SYS, `${base}\n\nTâche E. Conclusion du rapport. Schéma :\n${SCHEMA_CLOSE}\nExigences : plan sur 7 jours, J1 à J7.`, 2000);
+  const idx = await llm(env, SYS, `${base}\n\nTâche B. Liste d'abord, sans analyse, les questions à analyser : {"real":[{"title":"Question 1 — intitulé court","time":"mm:ss","quote":"question exacte du recruteur"}],"implicit":[{"title":"Sujet implicite — intitulé court","time":"mm:ss","quote":"phrase exacte du candidat qui ouvre le sujet"}]}. « real » = questions réellement posées par le recruteur (au plus 3, y compris l'ouverture) ; « implicit » = jusqu'à 4 sujets importants traités par le candidat sans question, un par sujet : présentation ou parcours, réalisation chiffrée, échec ou apprentissage, projet ou motivation. Horodatage mm:ss depuis le début de l'entretien.`, 1200);
+  const list: { kind: string; title: string; time: string; quote: string }[] = [
+    ...(Array.isArray(idx?.real) ? idx.real.slice(0, 3) : []).map((q: any) => ({ kind: "real", title: txt(q?.title, 110), time: txt(q?.time, 10), quote: txt(q?.quote, 400) })),
+    ...(Array.isArray(idx?.implicit) ? idx.implicit.slice(0, 4) : []).map((q: any) => ({ kind: "implicit", title: txt(q?.title, 110), time: txt(q?.time, 10), quote: txt(q?.quote, 400) })),
+  ].filter((q) => q.quote.length > 5);
+  if (!list.length) throw new Error("plan: aucune question");
+  const qreq = (q: typeof list[number]) => `Schéma :\n${SCHEMA_QUESTION}\nkind « ${q.kind} », title « ${q.title} », time « ${q.time} », quote = « ${q.quote} ». ` +
+    "Exigences : 430 à 560 mots au total ; scores = 5 notes de 1 à 5 par pas de 0,5 dans l'ordre : Clarté et concision, Preuves chiffrées, Pertinence métier, Rôle personnel et différenciation, Alignement avec l'entreprise ; sois exigeant et cohérent (une réponse sans chiffre ne dépasse pas 2,5 en Preuves chiffrées).";
+  const [a, d, e, ...rawQ] = await runLimited([pA, pD, pE, ...list.map((q) => () => llm(env, SYS, `${base}\n\nTâche C. Analyse UNIQUEMENT ${q.kind === "real" ? "la question posée par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : « ${q.quote} ». ${qreq(q)}`, 1800))]);
+  const qs = rawQ.map((r: any, i: number) => normalizeQuestion({ ...(r?.q || {}), kind: list[i].kind, title: txt(r?.q?.title, 110) || list[i].title, time: txt(r?.q?.time, 12) || list[i].time, quote: txt(r?.q?.quote, 500) || list[i].quote }, i)).filter(Boolean) as PlanQuestion[];
+  if (!qs.length) throw new Error("plan: questions illisibles");
+  const m = a?.meta || {};
+  const w = c.wizard || {};
+  const plan: Plan = {
+    meta: {
+      role: txt(m.role, 120) || clean(w.role, 80), company: txt(m.company, 80), location: txt(m.location, 120), candidate: txt(m.candidate, 40) || clean(w.first_name, 40),
+      seniority: txt(m.seniority, 80), company_type: txt(m.company_type, 80), stage: txt(m.stage, 80), skills: txt(m.skills, 200), focus: txt(m.focus, 120),
+      interview_date: txt(m.interview_date, 80) || c.meta.date, duration: txt(m.duration, 60) || c.meta.duration, language: txt(m.language, 40) || c.meta.language, reference: c.meta.reference,
+    },
+    summary: {
+      overall: 0, level: txt(a?.summary?.level, 80), sentence: txt(a?.summary?.sentence, 700),
+      demands: arr(a?.summary?.demands, 3), strengths: arr(a?.summary?.strengths, 3), priorities: arr(a?.summary?.priorities, 3),
+      axes: ["Clarté et concision", "Preuves chiffrées", "Pertinence métier", "Rôle personnel et différenciation", "Alignement avec l'entreprise"].map((n, i) => ({ name: n, score: score(a?.summary?.axes?.[i]?.score ?? qs.reduce((s, q) => s + q.scores[i], 0) / qs.length) })),
+      message: txt(a?.summary?.message, 450),
+    },
+    role_data: { company_synthesis: paragraphs(txt(a?.role_data?.company_synthesis, 2500)).join("\n\n"), jd_summary: txt(a?.role_data?.jd_summary, 2000), jd_note: txt(a?.role_data?.jd_note, 300), cross: arr(a?.role_data?.cross, 3) },
+    context: {
+      wants: paragraphs(txt(a?.context?.wants, 2500)).join("\n\n"),
+      kpis: (Array.isArray(a?.context?.kpis) ? a.context.kpis : []).slice(0, 6).map((k: any) => ({ kpi: txt(k?.kpi, 160), why: txt(k?.why, 300) })).filter((k: any) => k.kpi),
+      stakes: (Array.isArray(a?.context?.stakes) ? a.context.stakes : []).slice(0, 6).map((k: any) => ({ stake: txt(k?.stake, 160), happening: txt(k?.happening, 300), imposed: txt(k?.imposed, 300) })).filter((k: any) => k.stake),
+      fit: txt(a?.context?.fit, 700),
+    },
+    reading_guide: "La note globale est la moyenne des notes obtenues sur chaque question analysée. Les 5 parties suivent l'ordre de l'entretien : données partagées, contexte de l'entreprise, questions analysées une par une, préparation de l'entretien réel, puis conclusion et plan d'action. Les étiquettes [fiche], [typique] et [hypothèse] indiquent l'origine de chaque information.",
+    questions: qs.slice(0, 5),
+    prepare: (Array.isArray(d?.prepare) ? d.prepare : []).slice(0, 5).map((p: any) => ({ question: txt(p?.question, 200), why: txt(p?.why, 600), base_answer: txt(p?.base_answer, 900), strong_answer: txt(p?.strong_answer, 1200) })).filter((p: any) => p.question),
+    pitfalls: (Array.isArray(a?.pitfalls) ? a.pitfalls : []).slice(0, 6).map((p: any) => ({ pitfall: txt(p?.pitfall, 300), instead: txt(p?.instead, 300) })).filter((p: any) => p.pitfall),
+    conclusion: {
+      synthesis: paragraphs(txt(e?.conclusion?.synthesis, 2500)).join("\n\n"), strengths: arr(e?.conclusion?.strengths, 3), actions: arr(e?.conclusion?.actions, 3),
+      plan: (Array.isArray(e?.conclusion?.plan) ? e.conclusion.plan : []).slice(0, 7).map((x: any) => ({ day: txt(x?.day, 20), action: txt(x?.action, 300), result: txt(x?.result, 200) })).filter((x: any) => x.action),
+      message: txt(e?.conclusion?.message, 450),
+    },
+    annex: annexOf(c.transcript),
+  };
+  if (!plan.summary.sentence || !plan.questions.length) throw new Error("plan: incomplet");
+  plan.summary.sentence = plan.summary.sentence.replace(FORBID, "").trim() || plan.summary.sentence;
+  plan.conclusion.message = plan.conclusion.message.replace(FORBID, "").trim() || plan.conclusion.message;
+  return plan;
+}
+
+/** Annex: transcript lines with mm:ss when present in "[mm:ss] Recruteur : ..." form. */
+function annexOf(t: string) {
+  return t.split(/\r?\n/).map((l) => {
+    const m = /^\[?(\d{1,2}:\d{2})\]?\s*(Recruteur|Candidat)\s*:\s*(.+)$/.exec(l.trim());
+    if (m) return { time: m[1], who: m[2], text: clean(m[3], 1500) };
+    const m2 = /^(Recruteur|Candidat)\s*:\s*(.+)$/.exec(l.trim());
+    return m2 ? { time: "—", who: m2[1], text: clean(m2[2], 1500) } : null;
+  }).filter(Boolean).slice(0, 80) as { time: string; who: string; text: string }[];
+}

@@ -366,7 +366,8 @@ function toast(t, ms = 3500) { toastEl.textContent = t; toastEl.classList.add("s
 function setStatus(t) { statusEl.textContent = t; }
 function setLive(t, on) { live.textContent = t; dot.classList.toggle("live", !!on); }
 let capTimer, buf = "", exchange = [], pend = "";
-function logLine(who, t) { t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length < 2) return; exchange.push(`${who} : ${t}`); if (exchange.length > 120) exchange.splice(0, exchange.length - 120); }
+function mmss(ms) { const s = Math.max(0, Math.round(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }
+function logLine(who, t) { t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length < 2) return; exchange.push(`${legStart ? "[" + mmss(Date.now() - legStart) + "] " : ""}${who} : ${t}`); if (exchange.length > 120) exchange.splice(0, exchange.length - 120); }
 // Recruiter speech arrives as chunks: keep them and record the sentence before the candidate's reply.
 function commitRec() { if (pend.trim().length > 2) logLine("Recruteur", pend); pend = ""; }
 function showCaption(t) { if (!t) return; captions.textContent = t; captions.classList.add("show"); clearTimeout(capTimer); capTimer = setTimeout(() => captions.classList.remove("show"), 6000); }
@@ -690,21 +691,22 @@ function stop(notify = true) {
   if (remainingSec != null && legStart) remainingSec = Math.max(0, Math.round((remainingSec - (Date.now() - legStart) / 1000) * 10) / 10);
   // closeLeg reads legStart and sessionIds synchronously: call it before either is reset.
   const closing = notify ? closeLeg() : null;
+  const interviewMeta = { started_at: legStart || null, seconds: legStart ? Math.round((Date.now() - legStart) / 1000) : null };
   legStart = 0;
   if (notify && reportToken && !reportDone) {
     reportDone = true;
     const w = wizard(); const tok = reportToken; sessionIds = [];
     setStatus(`Entretien terminé.${minSummary()} Rédaction de votre compte rendu, il arrive par e-mail à ${em.replace(/^(.).*@/, "$1***@")} dans quelques minutes…`);
-    (closing || Promise.resolve()).then(() => sendReport(tok, w, em));
+    (closing || Promise.resolve()).then(() => sendReport(tok, w, em, interviewMeta));
   } else { sessionIds = []; if (closing) closing.catch(() => {}); setStatus(`Entretien terminé.${minSummary()} Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.`); }
 }
-async function sendReport(tok, w, em) {
+async function sendReport(tok, w, em, meta) {
   const masked = em.replace(/^(.).*@/, "$1***@");
   try {
     const exchangeText = exchange.join("\n").slice(-14000); exchange = [];
-    const r = await fetch(`${WORKER}/api/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report_token: tok, wizard: w, exchange: exchangeText }) });
+    const r = await fetch(`${WORKER}/api/fr/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report_token: tok, wizard: w, exchange: exchangeText, meta: meta || null }) });
     const d = await r.json().catch(() => ({}));
-    if (r.ok && d.sent) { setStatus(`Entretien terminé. Votre compte rendu a été envoyé à ${masked}. Pensez à vérifier vos spams.${minSummary()} Seul le rapport détaillé est gardé 24 heures, puis supprimé.`); if (d.detail_url) offerEl.innerHTML = `Aller plus loin : le <b>rapport détaillé</b> de votre entretien (notes par axe, réponses réécrites) est déjà rédigé : <a href="${d.detail_url}">le consulter (83,30 €)</a>. Il est conservé 24 heures seulement, puis supprimé.`; }
+    if (r.ok && d.sent) { setStatus(`Entretien terminé. Votre compte rendu a été envoyé à ${masked}. Pensez à vérifier vos spams.${minSummary()} Seul le rapport détaillé est gardé 24 heures, puis supprimé.`); if (d.detail_url) offerEl.innerHTML = `Aller plus loin : le <b>rapport détaillé</b> de votre entretien (20 pages et plus, résumé d'une page, PDF téléchargeable) est déjà rédigé : <a href="${d.detail_url}">le consulter (83,30 €)</a>. Il est conservé 24 heures seulement, puis supprimé.`; }
     else if (r.ok && d.markdown) { showReport(d.markdown, masked); setStatus(`Entretien terminé. Votre compte rendu est affiché ci-dessous ; il sera aussi envoyé par e-mail à ${masked} dès que l'envoi sera activé.${minSummary()} Vous pouvez recommencer quand vous voulez : rien n'a été conservé.`); }
     else setStatus(`Entretien terminé. Le compte rendu n'a pas pu être rédigé (${d.message || "erreur"}).${minSummary()} Recommencez l'entretien quand vous voulez.`);
   } catch { setStatus(`Entretien terminé. Le compte rendu n'a pas pu partir.${minSummary()} Recommencez l'entretien quand vous voulez.`); }

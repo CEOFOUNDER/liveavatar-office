@@ -322,13 +322,20 @@ async function companyInfo(raw) {
   if (b.extract) parts.push(`${b.title} : ${b.extract}`);
   return clean(parts.join(" | "), 900) || host;
 }
+function fitDv(v, max = 980) {
+  const s = String(v ?? "").replace(/\s+/g, " ").trim();
+  if (s.length <= max) return s;
+  const head = s.slice(0, Math.round(max * 0.65)).replace(/\s+\S*$/, "");
+  const tail = s.slice(-Math.round(max * 0.32)).replace(/^\S*\s+/, "");
+  return head + " [\u2026] " + tail;
+}
 function frVars(env, wizard = {}, prior = {}, capMinutes = 30, info = "") {
   const cap = Math.max(1, Math.min(Number(capMinutes) || 30, 30));
   const dur = Math.max(1, Math.min(Number(wizard.duration_minutes) || cap, cap, 30));
   const seniority = ["manager", "head", "director", "c-level", "board"].includes(wizard.seniority) ? wizard.seniority : "director";
   const company = ["grand groupe", "ETI", "PME", "startup / scale-up", "fonds d'investissement", "cabinet de conseil"].includes(wizard.company_type) ? wizard.company_type : "ETI";
   const stage = ["cabinet_recrutement", "rh", "manager", "direction", "final"].includes(wizard.interview_stage) ? wizard.interview_stage : "direction";
-  return {
+  const vars = {
     candidate_first_name: firstName(wizard.first_name) || "Bonjour",
     role: clean(wizard.role, 80) || "Cadre",
     seniority,
@@ -356,6 +363,8 @@ function frVars(env, wizard = {}, prior = {}, capMinutes = 30, info = "") {
     job_description: clean(wizard.job_description, 3e3) || "non fournie",
     opening: openingLine(wizard)
   };
+  for (const k of Object.keys(vars)) vars[k] = fitDv(vars[k]);
+  return vars;
 }
 var reportSecret = (env) => env.REPORT_SECRET || env.LIVEAVATAR_API_KEY || "";
 async function makeReportToken(env, payload) {
@@ -674,7 +683,13 @@ async function handleDetail(req, env) {
   if (row.paid) return json({ ...base, markdown: md });
   const intro = md.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !/^\|/.test(s) && !/points forts/i.test(s)) || "";
   const axes = md.split(/\r?\n/).filter((l) => /^\|\s*[^|:-]+\s*\|/.test(l) && !/axe|note\s*\/\s*5/i.test(l)).map((l) => l.trim().replace(/^\||\|$/g, "").split("|")[0].trim()).filter(Boolean).slice(0, 5);
-  return json({ ...base, teaser: clean(intro.replace(/[*#_`]/g, ""), 400), axes });
+  let teaser = clean(intro.replace(/[*#_`]/g, ""), 400);
+  if (!teaser) {
+    const line = md.split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^\|/.test(l) && !/^#/.test(l) && !/^\*\*points forts/i.test(l)) || "";
+    teaser = clean(line.replace(/[*#_`]/g, ""), 400);
+  }
+  if (!teaser) teaser = `Rapport d\xE9taill\xE9 de cet entretien${row.name ? " de " + row.name : ""} r\xE9dig\xE9 \xE0 la fin de l'entretien : notes par axe, points forts, axes d'am\xE9lioration et question \xE0 retravailler.`;
+  return json({ ...base, teaser, axes });
 }
 async function adminDetail(env, url) {
   const t = url.searchParams.get("t") || "", id = url.searchParams.get("id") || "";

@@ -192,7 +192,14 @@ export async function handleDetail(req: Request, env: Env): Promise<Response> {
   // Purchase page before payment: overall sentence, the axes reviewed, what the report contains. Full text only once paid.
   const intro = md.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !/^\|/.test(s) && !/points forts/i.test(s)) || "";
   const axes = md.split(/\r?\n/).filter((l) => /^\|\s*[^|:-]+\s*\|/.test(l) && !/axe|note\s*\/\s*5/i.test(l)).map((l) => l.trim().replace(/^\||\|$/g, "").split("|")[0].trim()).filter(Boolean).slice(0, 5);
-  return json({ ...base, teaser: clean(intro.replace(/[*#_`]/g, ""), 400), axes });
+  // Fallback when the model opened the report with the table: first plain line, else a neutral sentence, so the page never shows "unavailable".
+  let teaser = clean(intro.replace(/[*#_`]/g, ""), 400);
+  if (!teaser) {
+    const line = md.split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^\|/.test(l) && !/^#/.test(l) && !/^\*\*points forts/i.test(l)) || "";
+    teaser = clean(line.replace(/[*#_`]/g, ""), 400);
+  }
+  if (!teaser) teaser = `Rapport détaillé de cet entretien${row.name ? " de " + row.name : ""} rédigé à la fin de l'entretien : notes par axe, points forts, axes d'amélioration et question à retravailler.`;
+  return json({ ...base, teaser, axes });
 }
 
 /** Admin only: existence and dates of a prepared detailed report (id = Resend e-mail id), or its text with t=. */

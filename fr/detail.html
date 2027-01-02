@@ -83,7 +83,7 @@ async function load() {
   let r, d;
   try { r = await fetch(`${WORKER}/api/fr/detail?t=${encodeURIComponent(token)}`, { cache: "no-store" }); d = await r.json().catch(() => ({})); }
   catch { $("msg").innerHTML = `<h2>Connexion impossible</h2><p>Réessayez dans un instant.</p>`; return; }
-  if (!r.ok || !(d.markdown || d.teaser)) return expired(r.status === 410 ? "Lien expiré" : "Rapport indisponible");
+  if (!r.ok) return expired(r.status === 410 ? "Lien expiré" : "Rapport indisponible");
   const name = d.name ? ` ${esc(d.name)}` : "";
   $("msg").hidden = true; const box = $("report"); box.hidden = false;
   const price = esc(d.price || "83,30 €");
@@ -92,7 +92,7 @@ async function load() {
   } else {
     const axes = Array.isArray(d.axes) && d.axes.length ? `<ul class="axes">${d.axes.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "";
     box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement, le ${fmtDate(d.created_at)}. Retour de pratique, pas une décision de recrutement.</p>
-      <div class="teaser">${esc(d.teaser)}</div>${axes}
+      ${d.teaser ? `<div class="teaser">${esc(d.teaser)}</div>` : ""}${axes}
       <p class="locked">Le rapport complet contient : notes sur 5 par axe, trois points forts, trois axes d'amélioration avec une réécriture proposée de vos réponses, la question à retravailler et une phrase finale.</p>
       <div class="buy"><div class="price">Rapport détaillé : ${price}</div>
       <p>Votre rapport est déjà rédigé et conservé pour vous. Le paiement en ligne est en cours d'activation : vous pourrez l'acheter dès son ouverture, avant expiration.</p>

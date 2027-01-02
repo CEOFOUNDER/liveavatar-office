@@ -77,13 +77,22 @@ export async function companyInfo(raw: unknown): Promise<string> {
   return clean(parts.join(" | "), 900) || host;
 }
 
+/** LiveAvatar rejects any dynamic variable value longer than 1000 characters (400 "Request validation errors"):
+ * keep the head and the tail on word boundaries, so a long pasted job description still reaches the interviewer. */
+export function fitDv(v: unknown, max = 980) {
+  const s = String(v ?? "").replace(/\s+/g, " ").trim();
+  if (s.length <= max) return s;
+  const head = s.slice(0, Math.round(max * 0.65)).replace(/\s+\S*$/, "");
+  const tail = s.slice(-Math.round(max * 0.32)).replace(/^\S*\s+/, "");
+  return head + " […] " + tail;
+}
 export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes = 30, info = "") {
   const cap = Math.max(1, Math.min(Number(capMinutes) || 30, 30));
   const dur = Math.max(1, Math.min(Number(wizard.duration_minutes) || cap, cap, 30));
   const seniority = ["manager", "head", "director", "c-level", "board"].includes(wizard.seniority) ? wizard.seniority : "director";
   const company = ["grand groupe", "ETI", "PME", "startup / scale-up", "fonds d'investissement", "cabinet de conseil"].includes(wizard.company_type) ? wizard.company_type : "ETI";
   const stage = ["cabinet_recrutement", "rh", "manager", "direction", "final"].includes(wizard.interview_stage) ? wizard.interview_stage : "direction";
-  return {
+  const vars: Record<string, string> = {
     candidate_first_name: firstName(wizard.first_name) || "Bonjour",
     role: clean(wizard.role, 80) || "Cadre",
     seniority,
@@ -105,6 +114,8 @@ export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes =
     job_description: clean(wizard.job_description, 3000) || "non fournie",
     opening: openingLine(wizard),
   };
+  for (const k of Object.keys(vars)) vars[k] = fitDv(vars[k]);
+  return vars;
 }
 
 const reportSecret = (env: Env) => env.REPORT_SECRET || env.LIVEAVATAR_API_KEY || "";

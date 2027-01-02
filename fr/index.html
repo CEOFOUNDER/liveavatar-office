@@ -188,7 +188,7 @@
       <label>Site de l'entreprise qui recrute<input id="companyUrl" type="url" maxlength="300" inputmode="url" placeholder="https://www.entreprise.fr"></label>
       <label style="grid-column:1/-1">Fiche de poste : coller le texte ou choisir un fichier .txt
         <textarea id="jdText" rows="3" maxlength="3000" placeholder="Missions, responsabilités, compétences attendues…"></textarea></label>
-      <label style="grid-column:1/-1">Fichier .txt de la fiche de poste<input id="jdFile" type="file" accept=".txt,.md,text/plain"></label>
+      <label style="grid-column:1/-1">Fichier de la fiche de poste (.txt, .md, .docx)<input id="jdFile" type="file" accept=".txt,.md,.docx,text/plain"></label>
     </div>
     </details>
     <div class="actions">
@@ -502,12 +502,26 @@ $("duration").addEventListener("change", () => { showAllowance(); updateStatusTe
 
 let jdFromFile = "";
 function jdText(){ const t = $("jdText").value.trim(); return (t || jdFromFile).slice(0, 3000); }
+// Word (.docx) job descriptions: unzip in the browser (JSZip, loaded on demand) and keep the paragraph text.
+async function docxText(f) {
+  if (!window.JSZip) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  const z = await window.JSZip.loadAsync(f);
+  const xml = await z.file("word/document.xml").async("string");
+  const un = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  return (xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).map((p) => un((p.match(/<w:t[^>]*>([^<]*)<\/w:t>/g) || []).map((x) => x.replace(/<[^>]+>/g, "")).join(""))).join("\n");
+}
 $("jdFile").addEventListener("change", async (ev) => {
   const f = ev.target.files && ev.target.files[0];
   jdFromFile = "";
   if (!f) return;
-  if (f.size > 200000) { alert("Fichier trop volumineux (200 Ko maximum)."); ev.target.value = ""; return; }
-  jdFromFile = (await f.text()).replace(/\s+/g, " ").trim().slice(0, 3000);
+  if (f.size > 2000000) { alert("Fichier trop volumineux (2 Mo maximum)."); ev.target.value = ""; return; }
+  let text = "";
+  try {
+    if (/\.docx$/i.test(f.name)) text = await docxText(f);
+    else if (/\.(txt|md)$/i.test(f.name) || /^text\//.test(f.type || "")) text = await f.text();
+    else { alert("Formats acceptés pour la fiche de poste : .txt, .md ou .docx (copiez-collez le texte pour les autres)."); ev.target.value = ""; return; }
+  } catch (e) { alert("Lecture du fichier impossible : copiez-collez le texte de la fiche de poste."); ev.target.value = ""; return; }
+  jdFromFile = text.replace(/\s+/g, " ").trim().slice(0, 3000);
   if (jdFromFile && !$("jdText").value.trim()) $("jdText").placeholder = jdFromFile.slice(0, 400) + (jdFromFile.length > 400 ? "…" : "");
 });
 function wizard() {

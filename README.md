@@ -11,6 +11,7 @@ LiveAvatar / HeyGen pages for Gilles Bonelli (seethenextmove.com).
 | `.github/workflows/deploy-worker.yml` | GitHub Actions deployment of the backend (path A) |
 | `.github/workflows/docs-check.yml` | Read-only documentation check on every push and pull request |
 | `docs/AI-COACH-SPEC.md` / `.pdf` | Functional specification (v4.25); live backend: https://frcoach-api.gilles-bonelli.workers.dev |
+| `docs/rapport-detaille-v4.md` | Detailed interview report specification v4.0, draft for approval (three text styles, no small grey text, no rounded corners, no non-punctuation signs, report in the interview language) |
 | `docs/rapport-detaille-v3.md` | Detailed interview report specification v3.0 (fixed template, writing rules, content budgets, automated checks), implemented in the Worker; `rapport-detaille-v2.md` is superseded |
 | `tools/docs_sync.py` | Documentation check and publishing (`--push`) |
 | `backend/worker/e2e/` | End-to-end harness, scenarios and quality review (`REVIEW.md`) |

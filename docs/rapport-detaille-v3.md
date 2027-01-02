@@ -1,6 +1,6 @@
 # Specification: detailed interview report (v3.0)
 
-Status: authoritative, 2 January 2027. Supersedes v2.0 (`rapport-detaille-v2.md`). Text of the report: French. This specification: English.
+Status: superseded on 2 January 2027 by `rapport-detaille-v4.md` (draft submitted for approval, 15:52 UTC). Kept until v4.0 is approved. Supersedes v2.0 (`rapport-detaille-v2.md`). Text of the report: French. This specification: English.
 
 Scope: the PDF report attached to the end-of-interview e-mail (link valid 24 hours). Implementation: `backend/worker/src/reportplan.ts` (content), `backend/worker/src/langfr.ts` (writing rules), `backend/worker/src/pdf/layout.ts` and `compose.ts` (template), `backend/worker/src/reportpdf.ts` (assembly). The specification and the code change together; one never changes without the other.
 

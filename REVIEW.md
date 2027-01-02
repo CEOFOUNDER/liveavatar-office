@@ -1,21 +1,26 @@
 # AI Coach Entretien Cadre — quality review (2 January 2027)
 
-Scope: live tests on the published page https://ceofounder.github.io/liveavatar-office/fr/ with the production Worker (`frcoach-api`, bundle `36fab98e…6f10`) and the standard trial account `gilles.bonelli@gmail.com`. Full detail in `docs/AI-COACH-SPEC.md` (sections 12F and 7G).
+Scope: live tests on the published page https://ceofounder.github.io/liveavatar-office/fr/ with the production Worker `frcoach-api` (bundle `frcoach-api.js` SHA-256 `84cb2fe9…c946`, commit `bd57401`) and the trial account `gilles.bonelli@gmail.com`. Full detail in `docs/AI-COACH-SPEC.md` (sections 12F, 12G and 7G).
 
 ## Verdict
 
 | Area | Verdict | Evidence |
 |---|---|---|
-| Microphone heard by the avatar | **OK** | Nine interviews (07:21–07:48 UTC) plus four later runs: the recruiter acknowledged every answer, asked follow-ups and closed with a conclusion; simulated mic recorded as outbound audio (`sender`). |
-| Interview discussion, context-dependent | **OK after fix** | One interview per job type (DAF, DG, commercial EN, DRH with job description, transformation with company URL, DSI/CTO DE, operations ES, industrial FR, other executive role). Questions followed the role, seniority, company type and language. Defect: the ES run switched to French on its second reply; fixed with a per-session language lock (context v1.6), re-tested live in Spanish. |
-| Short e-mail report (top 5) — content | **OK** | 1,127–1,415 characters, French, exactly five priorities, consistent with the transcript. |
-| Short e-mail report — delivery | **KO (blocked by Resend key)** | Every send refused: « You can only send testing emails to your own email address (gilles.bonelli@seethenextmove.com) … please verify a domain ». Reception cannot be checked until a domain is verified in Resend or a « Full access » key is installed. The report is shown on the page in the meantime. |
-| Detailed report | **OK (content), not e-mailed** | Longer structured report generated on request; same Resend restriction applies. |
-| Duration choice (7G) | **OK** | Default trial 2 min; 15/30/60 min only with enough balance; otherwise the pricing proposal (Membre 200 min/mois, 149 €/mois, sans engagement, annulable à tout moment) appears; 15-minute session counted 15:00 → 14:41 then refunded; trial on a credited account refunded. |
-| Countdown | **OK** | Follows the granted session (2:00 or the chosen duration); stops at the session end. |
-| Balance and admin | **OK** | Account deletion removes minutes, next visit recreates 3 min (2 free); only `gilles.bonelli@seethenextmove.com` (1,780 min) remains in production. |
-| GitHub-only publishing | **OK** | Page and Worker source in `CEOFOUNDER/liveavatar-office`; Pages builds verified by `tools/docs_sync.py` (19/19 checks). Worker deploys currently via the Cloudflare API from the verified bundle; Workers Builds still to be connected by the owner (section 14). |
+| Microphone heard by the avatar | **OK** | Nine interviews of the 07:21–07:48 UTC campaign plus later live runs: the recruiter acknowledged every answer, asked follow-ups and closed with a conclusion; outbound audio recorded in the harness (`sender`). |
+| Interview discussion, context-dependent | **OK** | One interview per job type (DAF, DG, commercial EN, DRH with job description, transformation with company URL, DSI/CTO DE, operations ES, industrial FR, other executive role); questions follow role, seniority, company type and language; per-session language lock (context v1.6) keeps ES/DE in their language. |
+| Short e-mail report — content | **OK** | French, exactly five priorities, consistent with the transcript (1,127–1,415 characters in the 07:21 campaign; 1,288 in the 10:18 UTC live run). |
+| Short e-mail report — delivery | **OK** | Resend domain `seethenextmove.ai` verified; every live run since 10:09 UTC `sent=true` with webhook `email.delivered` (e.g. `01a2d5e9-5712-7976-929d-c2968b554d0f`). |
+| E-mail signature | **OK after fix** | Thin rule, then « AI Coach Entretien Cadre » (bold) / « Entraînement d'entretien pour cadres »; bold headings on their own line. Signature is now a backend variable (`REPORT_SIGNATURE_TITLE` / `REPORT_SIGNATURE_SUBTITLE`), agreed wording as default (L37). |
+| Detailed report (€83.30) | **OK** | Written when the e-mail is sent (2,927 characters, 5 axes), kept 24 h in `detailed_reports`, token valid, `/api/fr/detail` and `fr/detail.html?t=…` answer 200; deleted automatically after expiry. Payment online still to build. |
+| Duration choice (7G) | **OK** | Default trial 2 min; 15/30/60 min only with enough balance; otherwise the pricing proposal (Membre 200 min/mois, 149 €/mois, sans engagement, annulable à tout moment); 15-minute session counted 15:00 → 14:41 then refunded. |
+| Countdown | **OK** | Follows the granted session (2:00 trial or chosen duration), stops with the session. |
+| Balance and admin | **OK** | Account deletion removes minutes; next visit recreates 3 min (2 free); only `gilles.bonelli@seethenextmove.com` (1,780 min) remains in production. |
+| GitHub-only publishing | **OK** | Page, Worker source and verified bundle `backend/worker/dist/` in `CEOFOUNDER/liveavatar-office`; Pages builds checked by `tools/docs_sync.py`; the Worker is deployed from the GitHub bundle after its SHA-256 check. Workers Builds still to be connected by the owner (section 14). |
+
+## Test caps
+
+Temporary values for campaigns: `FR_DEMO_DAILY_CAP` 300, `FR_REPORT_PER_IP` 60, `FR_SESSION_PER_IP` 30 (lesson L36). Restore `FR_DEMO_DAILY_CAP` 50 and the per-IP defaults (10) after the next full campaign.
 
 ## Ready for human testing
 
-Not yet: the e-mailed report cannot reach `gilles.bonelli@gmail.com` (or any visitor) until Resend has a verified domain or a full-access key. Everything else passed on the published page. Once that is done, one live interview with a real microphone confirms the e-mail end to end.
+Yes: the full flow (collect → page 2 → 2-minute trial → automatic close → e-mailed top-5 report with the agreed signature → €83.30 detailed report kept 24 h) passes live, and the report e-mail is delivered to gilles.bonelli@gmail.com. Gilles validates this first test, then the nine-role campaign is re-run end to end.

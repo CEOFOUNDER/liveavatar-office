@@ -156,7 +156,7 @@ async function llm(env: Env, sys: string, user: string, maxTokens: number, json 
   let messages: Msg[] = [{ role: "system", content: sys }, { role: "user", content: user }];
   let last = "", len = false;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await llmOnce(env, messages, Math.min(4500, maxTokens + attempt * (len ? 1500 : 400)), json);
+    const r = await llmOnce(env, messages, Math.min(3400, maxTokens + attempt * (len ? 900 : 300)), json);
     last = r.text; len = r.finish === "length";
     const ok = readJson(last);
     if (ok && typeof ok === "object" && Object.keys(ok).length) return ok;
@@ -171,7 +171,7 @@ async function polish(env: Env, base: string, task: string, obj: any, maxTokens:
   let cur: any = v, issues = lintDeep(cur, lang);
   for (let k = 0; k < 2 && issues.length; k++) try {
     const list = issues.slice(0, 24).map((x) => `- ${x.rule} (${x.hint}) : « ${x.text} »`).join("\n");
-    const r = await llm(env, _SYS(lang), `${base}\n\nTâche ${task}. Corrige le style du JSON ci-dessous. Mêmes clés, même schéma, même contenu et mêmes volumes de mots ; réécris seulement les passages fautifs. Ne supprime aucune clé.\nDéfauts :\n${list}\nJSON à corriger :\n${JSON.stringify(cur).slice(0, 14000)}`, Math.min(4500, maxTokens + 200));
+    const r = await llm(env, _SYS(lang), `${base}\n\nTâche ${task}. Corrige le style du JSON ci-dessous. Mêmes clés, même schéma, même contenu et mêmes volumes de mots ; réécris seulement les passages fautifs. Ne supprime aucune clé.\nDéfauts :\n${list}\nJSON à corriger :\n${JSON.stringify(cur).slice(0, 14000)}`, Math.min(3400, maxTokens + 200));
     const n = fixDeep(r, lang), ni = lintDeep(n, lang);
     if (ni.length < issues.length && Object.keys(n || {}).length >= Object.keys(cur || {}).length) { cur = n; issues = ni; }
   } catch { break; }

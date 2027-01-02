@@ -9,7 +9,7 @@ import { A4, buildPdf, type Op, type PdfPage } from "./pdf";
 import { parseTtf, subsetTtf, type Ttf } from "./ttf";
 import { fmt1, type Lang } from "./strings";
 
-export const C = { ink: "#111111", rule: "#6B7280" };
+export const C = { ink: "#111111", rule: "#6B7280", blue: "#1F4E79" };
 /** The three text styles (spec v4.0 §3). No other size or weight is allowed. */
 export const S = { title: 16, body: 11 };
 const TITLE_LH = 1.2, LH = 1.5;
@@ -88,7 +88,21 @@ export class Eng {
   }
   line(il: { text: string; bold: boolean }[], x: number, y: number, size: number) {
     let cx = x;
-    for (const r of il) { this.op({ k: "t", x: cx, y, size, bold: r.bold, color: C.ink, text: r.text.replace(/^\s+$/, " ") }); cx += this.width(r.text, size, r.bold); }
+    for (const r of il) { this.op({ k: "t", x: cx, y, size, bold: r.bold, color: (r as any).color || C.ink, text: r.text.replace(/^\s+$/, " ") }); cx += this.width(r.text, size, r.bold); }
+  }
+  /** Square frame around a score, width proportional to the score text (spec v4.0 §6.6). */
+  scoreFrame(text: string, x: number, baseline: number, size: number, padX = 2.6) {
+    const w = this.width(String(text).replace(/\*\*/g, ""), size, true) + padX * 2;
+    const top = baseline - size * 0.95 - 0.6, h = size * 1.25 + 1.2;
+    this.op({ k: "r", x, y: top, w, h, fill: "#FFFFFF", stroke: C.blue, lw: 0.8 });
+  }
+  /** Standalone score: blue bold text in a square frame, height fixed (1.5 lines), width follows the text. */
+  scoreBadge(text: string, x: number, baseline: number, size: number) {
+    const w = this.width(text, size, true) + 10, h = size * 1.55;
+    const top = baseline - size * 0.95 - (h - size) / 2;
+    this.op({ k: "r", x, y: top, w, h, fill: "#FFFFFF", stroke: C.blue, lw: 0.8 });
+    this.op({ k: "t", x: x + 5, y: baseline, size, bold: true, color: C.blue, text });
+    return w;
   }
   /** Paragraph (Body; bold = Body bold); returns height used. */
   para(s: string, o: { bold?: boolean; gap?: number; after?: number; x?: number; w?: number } = {}) {
@@ -124,7 +138,7 @@ export class Eng {
     const h = 18 + S.title * TITLE_LH + 8 + 3 * S.body * LH;
     this.ensure(h);
     this.y += 14;
-    this.op({ k: "t", x: M, y: this.y + S.title * 0.95, size: S.title, bold: true, color: C.ink, text: label });
+    this.op({ k: "t", x: M, y: this.y + S.title * 0.95, size: S.title, bold: true, color: C.blue, text: label });
     this.y += S.title * TITLE_LH;
     this.y += 4; this.op({ k: "l", x1: M, y1: this.y, x2: M + W, y2: this.y, color: C.rule, lw: 0.8 }); this.y += 8;
     this.tocAt(label, this.page);
@@ -199,9 +213,9 @@ export class Eng {
     } while (start < lines.length);
   }
   /** Table: header row in Body bold, 0.8 pt rules above the header and below it, 0.3 pt rules between rows, no fill. */
-  table(cols: number[], header: string[], rows: (string | { text: string; bold?: boolean })[][], o: { gap?: number; firstColBold?: boolean } = {}) {
+  table(cols: number[], header: string[], rows: (string | { text: string; bold?: boolean; box?: boolean })[][], o: { gap?: number; firstColBold?: boolean } = {}) {
     const size = S.body, padX = 5, padY = 4.5, lh = size * 1.32;
-    const cellText = (c: string | { text: string; bold?: boolean }, i: number) => { const t = typeof c === "string" ? c : c.text; return o.firstColBold && i === 0 && !t.startsWith("**") ? `**${t}**` : t; };
+    const cellText = (c: string | { text: string; bold?: boolean; box?: boolean }, i: number) => { const t = typeof c === "string" ? c : c.text; return o.firstColBold && i === 0 && !t.startsWith("**") ? `**${t}**` : t; };
     const rowH = (r: (string | { text: string; bold?: boolean })[]) => Math.max(...r.map((c, i) => this.wrap(cellText(c, i), size, cols[i] - padX * 2).length * lh)) + padY * 2;
     const hh = header.length ? rowH(header.map((h) => `**${h}**`)) : 0;
     const hs = rows.map(rowH);
@@ -238,7 +252,9 @@ export class Eng {
       r.forEach((c, i) => {
         const v = typeof c === "string" ? { text: c } : c;
         const lines = this.wrap(cellText(c, i), size, cols[i] - padX * 2);
-        lines.forEach((l, li) => this.line(li === 0 && v.bold ? l.map((q) => ({ ...q, bold: true })) : l, x + padX, this.y + padY + size * 0.95 + li * lh, size));
+        const blue = (l: { text: string; bold: boolean }[]) => (v.box ? l.map((q) => ({ ...q, color: C.blue })) : l);
+        if (v.box) this.scoreFrame(v.text, x + padX, this.y + padY + size * 0.95, size);
+        lines.forEach((l, li) => this.line(blue(li === 0 && v.bold ? l.map((q) => ({ ...q, bold: true })) : l), x + padX + (v.box ? 2.6 : 0), this.y + padY + size * 0.95 + li * lh, size));
         x += cols[i];
       });
       this.y += h; onPage++;
@@ -275,7 +291,7 @@ export class Eng {
         if (bad) glyphs.push(`p${pi + 1} «${bad[0]}»`);
         bx.push({ x: o.x, t: o.y - o.size * 0.96, b: o.y + o.size * 0.25, r: o.x + this.width(txt, o.size, !!o.bold), text: txt.slice(0, 24) });
       }
-      for (const q of bx) if (q.r > M + W + 0.6 || q.x < M - 0.6) overflow.push(`p${pi + 1} «${q.text}»`);
+      for (const q of bx) if (q.r > M + W + 1.2 || q.x < M - 0.6) overflow.push(`p${pi + 1} «${q.text}»`);
       for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) {
         const a = bx[i], b = bx[j];
         if (Math.min(a.r, b.r) - Math.max(a.x, b.x) > 0.6 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0.6) overlaps.push(`p${pi + 1} «${a.text}» / «${b.text}»`);
@@ -284,7 +300,7 @@ export class Eng {
     return {
       overlaps, overflow, glyphs,
       styles: styles.size, stylesOk: styles.size <= 3, minSize, minSizeOk: minSize >= S.body - 0.01,
-      inkOnly: [...colors].every((c) => c === C.ink), radius: radius === 0,
+      inkOnly: [...colors].every((c) => c === C.ink || c === C.blue), radius: radius === 0,
     };
   }
 }

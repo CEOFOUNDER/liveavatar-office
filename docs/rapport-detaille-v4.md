@@ -1,6 +1,6 @@
 # Specification: detailed interview report (v4.0)
 
-Status: approved by Gilles Bonelli on 2 January 2027 (reply "Update the documentation for the report specification. When done redo the test end to end change the focus to be about the practice of English."). Replaces v3.0 (`rapport-detaille-v3.md`). This specification is written in English. The report itself is written in the language the visitor chose for the interview. Bilingual mode (section 2.1, Gilles, 2 January 2027, 16:11 UTC: « il s'agissait d'un entretien ayant pour but d'évaluer le niveau d'anglais … l'entretien se déroule en français et en anglais »; 16:13 UTC: « le retour portera donc sur une évaluation du niveau »).
+Status: approved by Gilles Bonelli on 2 January 2027 (reply "Update the documentation for the report specification. When done redo the test end to end change the focus to be about the practice of English."). Replaces v3.0 (`rapport-detaille-v3.md`). This specification is written in English. The report itself is written in the language the visitor chose for the interview. Revision of 2 January 2027, 17:00 UTC (Gilles: « Les deux dernière pages sont particulièrement mal présentées car la ligne verticale du milieu coupe le texte. Adopter la couleur bleu sobre uniquement pour les titres du document et de chaque page ainsi que les notes données. Les notes doivent être encadrées avec un cadre à angle droit proportionné à la largeur. »): section 5.3 (sober blue), section 6.6 (boxed scores), section 4 (annex). Bilingual mode (section 2.1, Gilles, 2 January 2027, 16:11 UTC: « il s'agissait d'un entretien ayant pour but d'évaluer le niveau d'anglais … l'entretien se déroule en français et en anglais »; 16:13 UTC: « le retour portera donc sur une évaluation du niveau »).
 
 ## 1. Purpose and fixed constraints
 
@@ -79,7 +79,7 @@ The evaluation rests only on the candidate's English turns, measured against an 
 | 5 | Pitfalls to avoid | table: pitfall observed, what to do instead (4 to 6 rows) | 1 |
 | 6 | Conclusion | synthesis, three strengths, three actions, seven-day plan, disclaimer, signature | 1 to 2 |
 | 7 | Profile by criterion and training plan | added once, without any model call, only when parts 1 to 6 end under 20 pages | 0 to 1 |
-| annex | Interview transcript | recruiter and candidate turns with time, two columns | 1 to 2 |
+| annex | Interview transcript | recruiter and candidate turns with time, two columns separated by a 24 mm gutter, no vertical rule (the rule crossed the text), speaker and time in Body bold | 1 to 2 |
 
 Question headings are written by the template: « Question 1 · Ouverture » for a question asked by the recruiter, « Sujet implicite · Réalisation chiffrée » for a topic opened by the candidate (« Question 1 · Opening », « Implicit topic · … » in English). The model gives a short noun phrase without number or type.
 
@@ -103,11 +103,13 @@ Paragraph spacing is fixed: 6 pt before a paragraph that follows another paragra
 
 | Element | Colour |
 | --- | --- |
-| All text | ink #111111 |
+| Document title (role on the cover) and every part title | sober blue #1F4E79 |
+| Scores (figure and frame of every score) | sober blue #1F4E79 |
+| All other text | ink #111111 |
 | Rules (table lines, under a part heading, left rule of a quote) | rule grey #6B7280 |
 | Everything else | white |
 
-No grey text, no coloured text, no coloured score, no filled background behind text.
+No grey text, no other colour, no filled background behind text. The automated check accepts exactly two text colours, ink and sober blue, and any other colour fails the report.
 
 ### 5.4 Layout
 
@@ -139,7 +141,13 @@ Table header row in Body bold with a 0.8 pt rule above and below; rows separated
 
 ### 6.6 Scores
 
-A score is drawn in Body bold as « 3.3 / 5 », followed by the level in Body (« Niveau attendu »). No large score figure, no colour.
+A score is written in Body bold, sober blue, as « 3.3 / 5 » and framed by a square-cornered rectangle with a 0.8 pt sober blue outline, no radius, white inside. The frame is proportional to the score: its width is the text width plus 5.2 mm, its height one line plus 1.2 mm; the text is indented 2.6 mm inside the frame.
+
+- Grid of a question, score table of the conclusion, criterion table of the profile and the five scores of the summary: one frame per score.
+- Mean row (« Note de la question ») and global score: framed in the same way.
+- Summary: the overall score stands alone above the level sentence in Title (16 pt) bold blue inside a frame 10 mm wider than the text and 1.55 lines high; the text column below it is shifted by the frame height.
+
+The level text (« Niveau attendu ») stays in ink after the score.
 
 ## 7. Prohibited elements
 
@@ -182,6 +190,8 @@ Every PDF is checked before storage; the results are stored with the PDF (`repor
 | Overlaps | no two text boxes overlap | yes |
 | Overflow | no text outside the text column | yes |
 | Short pages | no page under 65 % (cover, table of contents, last content page and annex excepted) | yes |
+| Colours | ink and sober blue only; blue only on titles and scores | yes |
+| Annex | no vertical rule between the columns; text width = column width − 6 mm | yes |
 | Last content page | at least 40 % | yes |
 | Language of fixed strings | all fixed strings in the interview language | yes |
 | Table of contents | every entry and page number correct | yes |
@@ -254,7 +264,7 @@ Acceptance of v4.0 (all must hold on the new test report):
 
 Files: `backend/worker/src/pdf/layout.ts` (template, `Eng.defects()`), `pdf/compose.ts` (document from the plan, `checkPdf`), `pdf/strings.ts` (fixed strings `R` for the report, `E` for the free e-mail, fr/en/es/de/it; `fmt1`, `langOf`, `LANG_NAME`), `langfr.ts` (`normalizeText(lang)`, `lintDeep(v, lang)`, `RULES_PROMPT(lang)`), `reportplan.ts` (language of the plan in `meta.lang`, budgets of section 11, criteria names from the dictionary), `report.ts` (e-mail in the interview language, subject « Votre compte rendu d'entretien de cadre » / "Your executive interview summary", date, duration and reference written in that language) and `reportpdf.ts` (normalisation before layout, `blocking()` checks, results stored in `report_pdfs.info`).
 
-Layout choices: each section heading flows with at least three following lines instead of forcing a page break; only the annex starts on a new page. Questions start on a new page only when their title, quotation and first paragraph do not fit. Lists keep a hanging indent. Annex speakers are recognised in the five languages.
+Layout choices: each section heading flows with at least three following lines instead of forcing a page break; only the annex starts on a new page. Questions start on a new page only when their title, quotation and first paragraph do not fit. Lists keep a hanging indent. Annex speakers are recognised in the five languages. Annex: two columns with a 24 mm gutter, no vertical rule, text wrapped 6 mm short of the column edge. 2 January 2027, 17:00 UTC: sober blue #1F4E79 for the cover title, part titles and scores; every score inside a square 0.8 pt blue frame proportional to the text; overall score of the summary in a 16 pt frame.
 
 Blocking checks of section 9 are evaluated before storage. The template checks (styles, size, ink, corners, glyphs) are deterministic; when a blocking check fails on a model-built plan, the plan is regenerated once and the version with fewer failures is kept. `report_pdfs.info.blocked` lists the failures, empty when the report passes.
 

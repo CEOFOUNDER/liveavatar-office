@@ -3,7 +3,7 @@
  * The plan is written in the language of the interview; every fixed string comes from the dictionary in strings.ts.
  * Every page decision goes through the layout engine; the plan never controls fonts, sizes, colours or breaks.
  */
-import { Eng, S, M, W, BOTTOM, TOP, levelOf, fmtScore } from "./layout";
+import { Eng, S, M, W, BOTTOM, TOP, levelOf, fmtScore, C } from "./layout";
 import { stripTitle, normalizeText } from "../langfr";
 import { R, LR_FR, langOf, type Lang, type ReportStr } from "./strings";
 
@@ -40,7 +40,7 @@ export function qHeads(p: Plan, L: ReportStr = R.fr): string[] {
 }
 /** The quotation label of a question (speaker and time). */
 const qSpeaker = (q: PlanQuestion, L: ReportStr) => `${q.kind === "implicit" ? L.implicitIntro : L.interviewer}, ${q.time}`;
-const scoreCell = (v: number, l: Lang) => ({ text: fmtScore(v, l), bold: true });
+const scoreCell = (v: number, l: Lang) => ({ text: fmtScore(v, l), bold: true, box: true });
 const levelText = (v: number, L: ReportStr) => L.levels[levelOf(v)];
 
 /** Section keys in page order; the number shown before each title is its rank (the language section shifts the rest). */
@@ -81,7 +81,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   e.y += 40;
   e.para(L.coverFor, { after: 0 });
   e.y += 10;
-  { const lines = e.wrap(role, S.title, W, true); for (const l of lines) { e.y += S.title * 1.2; e.op({ k: "t", x: M, y: e.y - S.title * 0.25, size: S.title, bold: true, color: "#111111", text: l.map((r) => r.text).join("") }); } }
+  { const lines = e.wrap(role, S.title, W, true); for (const l of lines) { e.y += S.title * 1.2; e.op({ k: "t", x: M, y: e.y - S.title * 0.25, size: S.title, bold: true, color: C.blue, text: l.map((r) => r.text).join("") }); } }
   e.y += 6;
   e.para(location ? `${company}${location.startsWith(company) ? ", " + location.slice(company.length).replace(/^[\s,]+/, "") : ", " + location}` : company, { after: 0 });
   e.rule(18, 0.8); e.y += 18;
@@ -103,9 +103,9 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   e.h1("", L.summaryTitle);
   const ov = overall(p);
   e.y += 14;
-  e.op({ k: "t", x: M, y: e.y + S.title * 0.95, size: S.title, bold: true, color: "#111111", text: fmtScore(ov, lang) });
+  const bw = e.scoreBadge(fmtScore(ov, lang), M, e.y + S.title * 0.95, S.title);
   e.op({ k: "t", x: M, y: e.y + S.title + S.body * 1.4, size: S.body, color: "#111111", text: n(p.summary.level) || L.levelFallback });
-  e.y += S.title + S.body * 2.6;
+  e.y += S.title * 1.55 + 2 + S.body * 1.4;
   e.para(n(p.summary.sentence));
   e.label(L.demands); e.bullets(p.summary.demands.slice(0, 3).map(n));
   e.label(L.strengths); e.bullets(p.summary.strengths.slice(0, 3).map(n));
@@ -174,7 +174,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
     e.label(L.grid, 12);
     const qm = qMean(q);
     const rows: any[][] = L.criteria.map((c, i) => [c, scoreCell(q.scores[i] ?? 0, lang), `${n(q.reasons[i] || "")} (${levelText(q.scores[i] ?? 0, L)})`]);
-    rows.push([`**${L.qMean}**`, `**${fmtScore(qm, lang)}**`, `${L.qMeanWhy}, ${levelText(qm, L)}`]);
+    rows.push([`**${L.qMean}**`, { text: fmtScore(qm, lang), bold: true, box: true }, `${L.qMeanWhy}, ${levelText(qm, L)}`]);
     e.table([W * 0.28, 60, W * 0.72 - 60], L.gridH, rows);
     e.label(L.ifBack, 16); e.bullets(q.if_returns.slice(0, 4).map(n));
   });
@@ -225,7 +225,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   e.label(L.scoresLabel, 16);
   e.table([W * 0.5, 60, W * 0.5 - 60], L.scoresH, [
     ...p.questions.map((q) => [n(q.title), scoreCell(qMean(q), lang), L.criteria[q.scores.indexOf(Math.min(...q.scores))] || ""]),
-    [`**${L.globalScore}**`, `**${fmtScore(ov, lang)}**`, `${L.levelExpected}, ${n(p.summary.level) || L.levelFallback}`],
+    [`**${L.globalScore}**`, { text: fmtScore(ov, lang), bold: true, box: true }, `${L.levelExpected}, ${n(p.summary.level) || L.levelFallback}`],
   ]);
   e.label(L.forcesLabel, 16); e.bullets(p.conclusion.strengths.slice(0, 3).map(n));
   e.label(L.actionsLabel, 16); e.numbered(p.conclusion.actions.slice(0, 3).map(n));
@@ -268,13 +268,12 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   e.breakPage();
   e.h1("", L.annex);
   e.y += 8;
-  const colW = (W - 18) / 2, lh = S.body * 1.32;
+  const GUT = 24, colW = (W - GUT) / 2, tw = colW - 6, lh = S.body * 1.32;
   let col = 0, colTop = 0;
-  const colX = () => M + col * (colW + 18);
-  e.op({ k: "l", x1: M + colW + 9, y1: TOP, x2: M + colW + 9, y2: BOTTOM, color: "#6B7280", lw: 0.3 });
+  const colX = () => M + col * (colW + GUT);
   const blocks = p.annex.map((a) => {
     const who = /^(candidat|candidate|candidato|kandidat)/i.test(a.who) ? L.candidate : L.interviewer;
-    const lines = e.wrap(n(a.text), S.body, colW);
+    const lines = e.wrap(n(a.text), S.body, tw);
     return { a, who, lines, h: lh * 1.9 + lines.length * lh + 8 };
   });
   const total = blocks.reduce((s2, x) => s2 + x.h, 0);
@@ -286,7 +285,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   for (const bk of blocks) {
     if (acc >= target && col === 0) { col = 1; e.y = colTop; }
     if (e.y + bk.h > BOTTOM) {
-      if (col === 0) { col = 1; e.y = colTop; } else { e.newPage(); e.annexPages.push(e.page); colTop = TOP; col = 0; e.op({ k: "l", x1: M + colW + 9, y1: TOP, x2: M + colW + 9, y2: BOTTOM, color: "#6B7280", lw: 0.3 }); }
+      if (col === 0) { col = 1; e.y = colTop; } else { e.newPage(); e.annexPages.push(e.page); colTop = TOP; col = 0; }
     }
     e.y += lh * 1.25;
     e.op({ k: "t", x: colX(), y: e.y, size: S.body, bold: true, color: "#111111", text: `${bk.who}, ${bk.a.time === "—" || bk.a.time === "-" ? "" : bk.a.time}`.replace(/, $/, "") });

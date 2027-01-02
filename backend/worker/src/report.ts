@@ -158,7 +158,7 @@ export function bilanHtml(name: string, md: string, detailUrl?: string) {
   return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
 <p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entraînement d'entretien de cadre :</p><div>${h}</div>
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
-<p style="color:#666;font-size:13px"><strong>AI Coach Entretien Cadre</strong><br>Entraînement d'entretien pour cadres</p></body></html>`;
+<p style="margin:28px 0 0;padding-top:14px;border-top:1px solid #e2d6b8;color:#222;font-size:15px;line-height:1.4"><strong>AI Coach Entretien Cadre</strong><br><span style="color:#555">Entraînement d'entretien pour cadres</span></p></body></html>`;
 }
 
 /** Public: the purchase page reads the prepared detailed report; expired or unknown token → 410 and the row is deleted. */
@@ -251,7 +251,7 @@ export async function handleReport(req: Request, env: Env): Promise<Response> {
     const r = await fetch(`${env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.REPORT_FROM || "Gilles Bonelli <onboarding@resend.dev>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md, detailUrl) }),
+      body: JSON.stringify({ from: env.REPORT_FROM || "AI Coach Entretien Cadre <coach@seethenextmove.ai>", to: [t.e], subject: "Votre compte rendu d'entretien de cadre", html: bilanHtml(name, md, detailUrl) }),
     });
     const body: any = await r.json().catch(() => ({}));
     if (!r.ok) {

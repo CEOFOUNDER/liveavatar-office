@@ -610,10 +610,11 @@ function stop(notify = true) {
   legStart = 0;
   if (notify && reportToken && sessionIds.length && !reportDone) {
     reportDone = true;
-    const w = wizard(); const tok = reportToken; sessionIds = [];
+    const w = wizard(); const tok = reportToken;
     setStatus(`Entretien terminé.${minSummary()} Rédaction de votre compte rendu, il arrive par e-mail à ${em.replace(/^(.).*@/, "$1***@")} dans quelques minutes…`);
-    closeLeg().then(() => sendReport(tok, w, em));
-  } else { sessionIds = []; setStatus(`Entretien terminé.${minSummary()} Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.`); closeLeg(); }
+    const closing = closeLeg(); sessionIds = []; // settle the minutes first: closeLeg reads the last session id
+    closing.then(() => sendReport(tok, w, em));
+  } else { const closing = closeLeg(); sessionIds = []; setStatus(`Entretien terminé.${minSummary()} Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.`); closing.catch(() => {}); }
 }
 async function sendReport(tok, w, em) {
   const masked = em.replace(/^(.).*@/, "$1***@");

@@ -27,7 +27,7 @@
   <header><b>AI Coach Entretien Cadre</b><span>Entraînement d'entretien pour cadres</span></header>
   <div class="card">
     <h1>Confidentialité</h1>
-    <p>AI Coach Entretien Cadre · contact : <a href="mailto:coach@seethenextmove.ai">coach@seethenextmove.ai</a></p>
+    <p>AI Coach Entretien Cadre · contact : <a class="ct" href="mailto:coach@seethenextmove.ai">coach@seethenextmove.ai</a></p>
     <p>Le service ne demande qu'un prénom et un email : nous ne savons rien d'autre de vous.</p>
 
     <h2>Ce qui est gardé, et combien de temps</h2>
@@ -41,7 +41,7 @@
     <p>Pour conduire l'entretien, envoyer le compte rendu et protéger le service contre les abus (art. 6 du RGPD). Seuls des prestataires techniques nécessaires traitent ces données (hébergement, avatar, envoi d'email) ; certains hors de l'Union européenne, avec les garanties prévues (clauses types de la Commission, Data Privacy Framework). Aucune vente, aucune publicité.</p>
 
     <h2>Vos droits</h2>
-    <p>Accès, correction, effacement, opposition : un simple email à <a href="mailto:coach@seethenextmove.ai">coach@seethenextmove.ai</a>, réponse sous un mois. Réclamation : <a href="https://www.cnil.fr" rel="noopener">CNIL, cnil.fr</a>.</p>
+    <p>Accès, correction, effacement, opposition : un simple email à <a class="ct" href="mailto:coach@seethenextmove.ai">coach@seethenextmove.ai</a>, réponse sous un mois. Réclamation : <a href="https://www.cnil.fr" rel="noopener">CNIL, cnil.fr</a>.</p>
 
     <h2>Cookies</h2>
     <p>Aucun cookie, aucun traceur.</p>
@@ -51,5 +51,12 @@
   </div>
   <footer><a href="./">Retour à l'accueil</a></footer>
 </div>
+<script>
+/* Adresse de contact fixée dans l'espace d'administration (backend Cloudflare D1). Valeur par défaut si indisponible. */
+fetch("https://frcoach-api.gilles-bonelli.workers.dev/api/fr/contact",{cache:"no-cache"}).then(function(r){return r.json();}).then(function(d){
+  var e=String(d&&d.email||"");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return;
+  document.querySelectorAll("a.ct").forEach(function(a){a.href="mailto:"+e;a.textContent=e;});
+}).catch(function(){});
+</script>
 </body>
 </html>

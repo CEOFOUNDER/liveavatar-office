@@ -10,6 +10,7 @@ import { handleResendWebhook } from "./resendwh";
 import { handleReport, handleDetail, adminDetail, emailStatus, resendAdmin, handleDetailPdf, adminReportPreview, adminReportQueue, adminReportPlanPut, adminSrcUpdate, runPdfJobs, purgeExpired } from "./report";
 import { handleMinutes, isAdmin } from "./minutes";
 import { handleBank } from "./bank";
+import { handleSettings, handleContact } from "./settings";
 import { adminPage, notAdminPage } from "./adminPage";
 
 const ALLOWED = [
@@ -75,6 +76,11 @@ export default {
         return wrap(await adminReportPlanPut(req, env));
       }
       if (path === "/api/fr/resend/webhook") return handleResendWebhook(req, env);
+      if (path === "/api/fr/contact" && req.method === "GET") return wrap(await handleContact(env));
+      if (path === "/api/fr/admin/settings" && (req.method === "GET" || req.method === "POST")) {
+        if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
+        return wrap(await handleSettings(env, url, req));
+      }
       if (path === "/api/fr/admin/detail" && req.method === "GET") {
         if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
         return wrap(await adminDetail(env, url));

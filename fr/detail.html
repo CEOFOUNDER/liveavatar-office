@@ -26,6 +26,17 @@
   .buy .price { font-size:22px; font-weight:700; color:var(--acc); }
   .buy p { color:var(--muted); margin:6px 0 12px; font-size:14px; }
   .buy button { font:inherit; border-radius:10px; padding:11px 18px; border:1px solid #ffffff26; background:#f2b544; color:#1a1a1a; font-weight:600; cursor:not-allowed; opacity:.75; }
+  .rd { margin:16px 0 6px; }
+  .rd h3 { font-size:17px; margin:0 0 6px; color:var(--acc); }
+  .rd .lead { font-size:15px; line-height:1.5; color:var(--muted); margin:0 0 10px; }
+  .rd .meta { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:0; list-style:none; }
+  .rd .meta li { font-size:13px; background:#f2b54418; border:1px solid #f2b54466; color:var(--acc); border-radius:999px; padding:3px 10px; }
+  .rd ol.parts { margin:0; padding-left:20px; font-size:15px; line-height:1.5; }
+  .rd ol.parts li { margin:3px 0; }
+  .rd .blur { position:relative; margin:12px 0 4px; max-height:120px; overflow:hidden; border:1px dashed #ffffff2e; border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.55; color:#c9d4e4; background:#0e142066; }
+  .rd .blur div { filter:blur(4.5px); }
+  .rd .blur::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(14,20,32,0), #162033 60%, #162033 100%); }
+  .rd .locknote { font-size:13px; color:var(--muted); margin:8px 0 0; }
   .teaser { font-size:16px; line-height:1.55; border-left:3px solid var(--acc); padding-left:12px; margin:10px 0 14px; }
   .axes { margin:8px 0 0; padding-left:20px; } .axes li { margin:4px 0; }
   .locked { color:var(--muted); font-size:14px; margin-top:8px; }
@@ -78,6 +89,21 @@ function expired(why) {
   m.innerHTML = `<h2>${esc(why || "Lien expiré")}</h2><p>Ce rapport détaillé a expiré. Il est conservé 24 heures seulement après l'entretien, puis supprimé automatiquement.</p><p class="muted">Pour un nouveau rapport détaillé, refaites un entretien avec l'AI Coach.</p>`;
   $("keep").textContent = "";
 }
+const REPORT_DESC = `<div class="rd">
+  <h3>Votre rapport détaillé en PDF</h3>
+  <p class="lead">Un document de travail professionnel, au format d'un débriefing de cabinet de recrutement, construit à partir de la transcription de votre entretien, de la fiche de poste et du contexte de l'entreprise.</p>
+  <ul class="meta"><li>20 pages et plus</li><li>Résumé d'une page</li><li>PDF téléchargeable</li><li>Questions de l'entretien reprises</li><li>Modèles de réponses</li></ul>
+  <ol class="parts">
+    <li>Résumé d'une page : note globale, forces et priorités</li>
+    <li>Rappel du poste et des informations partagées</li>
+    <li>Le contexte vu par l'entreprise : ce qu'elle recherche, comment la performance est mesurée, les enjeux de son marché</li>
+    <li>Chaque question posée : pourquoi elle est posée, un exemple de réponse de base, un exemple de réponse qui différencie, votre réponse, votre note et comment répondre si elle revient</li>
+    <li>Les questions à préparer pour l'entretien réel</li>
+    <li>Pièges à éviter, conclusion, plan d'action sur 7 jours</li>
+  </ol>
+  <div class="blur" aria-hidden="true"><div>Tabl[e] des matières · 1. Rappel du poste · 2. Le contexte vu par l'entreprise · 3. Analyse de l'entretien · 3.1 Ouverture et prise de contact · 3.2 Présentation du parcours · Note : 2,0/5 — Justification : chronologique et compréhensible… · 3.3 Plus grande réalisation · Exemple de réponse qui différencie : ma plus grande réalisation…</div></div>
+  <p class="locknote">Le contenu de votre rapport n'est dévoilé qu'après l'achat.</p>
+</div>`;
 async function load() {
   if (!/^[a-f0-9]{32}$/.test(token)) return expired("Lien invalide");
   let r, d;
@@ -93,7 +119,7 @@ async function load() {
     const axes = Array.isArray(d.axes) && d.axes.length ? `<ul class="axes">${d.axes.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "";
     box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement, le ${fmtDate(d.created_at)}. Retour de pratique, pas une décision de recrutement.</p>
       ${d.teaser ? `<div class="teaser">${esc(d.teaser)}</div>` : ""}${axes}
-      <p class="locked">Le rapport complet contient : notes sur 5 par axe, trois points forts, trois axes d'amélioration avec une réécriture proposée de vos réponses, la question à retravailler et une phrase finale.</p>
+      ${REPORT_DESC}
       <div class="buy"><div class="price">Rapport détaillé : ${price}</div>
       <p>Votre rapport est déjà rédigé et conservé pour vous. Le paiement en ligne est en cours d'activation : vous pourrez l'acheter dès son ouverture, avant expiration.</p>
       <button type="button" disabled>Acheter le rapport détaillé (${price}) — paiement bientôt disponible</button></div>`;
@@ -101,6 +127,7 @@ async function load() {
   $("keep").textContent = `Ce rapport est conservé jusqu'au ${fmtDate(d.expires_at)} seulement, puis supprimé automatiquement.`;
 }
 load();
+
 </script>
 </body>
 </html>

@@ -23,7 +23,7 @@ LinkedIn project descriptions and public pages must not disclose platforms or an
 | LiveAvatar voice agent (persona) | `88861439-8322-4cee-a9ad-cb56c42c84c6` (`FR_CADRES_AGENT`) | Superseded the first agent `3107cd01-…`; context v1.5 `a63d6e50-b0ad-443e-9255-0cfc2325bbbf` (non-negotiable language, `opening` line per language, role, company, job description; v1.4 `56051e1e-…` kept for rollback). Update an agent with `PATCH /v1/voice_agents/<id>`; contexts are created again and re-attached |
 | LiveAvatar avatar | `ac68b98f-a2e8-45e2-b5a5-0867256b9695` (`AVATAR_ID`) | Gilles' LiveAvatar look |
 | Intro video | `fr/intro11_1080.mp4` (desktop), `fr/intro11_720.mp4` (≤ 820 px), `fr/poster11.jpg` | HeyGen video from Gilles' Drive footage (intro10 script), on a green screen, composited on `background.jpg` |
-| Email | Resend (`RESEND_API_KEY`, `REPORT_FROM`) | Optional: without a key the report is shown on screen instead |
+| Email | Resend (`RESEND_API_KEY`; sender editable in admin, `REPORT_FROM` as fallback, see §12R) | Optional: without a key the report is shown on screen instead |
 | Payments | Stripe, **UK personal account (Stripe Link)**, euro payments | **To build**: purchases are credited to the same minutes balance (trial + paid credits) |
 
 ## 3. Visitor flow (end to end)
@@ -646,3 +646,29 @@ Deliverable: `fr/confidentialite.html` (controller, data/finality/legal basis ta
 18:18 UTC, bilingual opening: the first full test with context v1.7 (saxe0102v8) showed the avatar speaking the fixed `opening_text` without the purpose sentence; the model rule was skipped. Context v1.8 (`8b644e0c-110d-4c8b-8150-8efbb3094c17`, built by `backend/e2e/ctx_update2.py`) puts `${purpose_line}` inside `opening_text`; the Worker sends an empty `purpose_line` in monolingual mode. Test saxe0102v9 (55 s) heard "Aujourd'hui, l'entretien se déroule en français et en anglais, pour évaluer votre niveau d'anglais." in the opening; e-mail delivered.
 
 Report engine, same evening: a retry now reuses the plan stored in `report_plans` instead of regenerating it, and a deterministic "Annexe B : journal de pratique" (practice log, both languages) is added when the report still has fewer than 20 pages after section 7, so the 20-page minimum no longer depends on content length.
+
+## 12R. Sending and receiving addresses configurable in the backend (2 January 2027, 19:16 UTC)
+
+Gilles asked why the report comes from coach@seethenextmove.ai and whether it can be changed in the backend without changing Resend. coach@seethenextmove.ai is the sender on the domain seethenextmove.ai, verified in Resend (SPF, DKIM `resend._domainkey`, MX records), and the contact address of the privacy page. Resend only sends: any local part on a verified domain works without a Resend change; only another domain needs to be added and verified in Resend.
+
+Backend, two fields with the same default (coach@seethenextmove.ai), stored in D1 table `settings(key, value, updated_at, updated_by)` (`backend/worker/src/settings.ts`):
+
+| Field | Keys | Used for | Changed without Resend? |
+|---|---|---|---|
+| Envoi (sending) | `from_email`, `from_name` | Resend "from" of the report e-mail (`Name <email>`) | Yes on a verified domain; a new domain needs verification in Resend |
+| Réception (receiving) | `reply_to` | Resend `reply_to` of the report e-mail, and the contact address of the privacy page | Yes; reception is handled by the domain's mail provider (MX), not Resend |
+
+`sender(env)` reads the settings (30 s cache per isolate), else the `REPORT_FROM` binding, else the default; `reply_to` defaults to coach@seethenextmove.ai. `GET /api/fr/admin/settings` (admin token) returns both fields and the Resend status of the sending domain (`GET https://api.resend.com/domains`; a send-only key, 401/403, is reported as "limited"). `POST /api/fr/admin/settings` (admin token, `X-FR-CSRF: 1`) validates both addresses, strips `<`, `>`, quotes and line breaks from the name, stores the three keys, and returns `advice`, the list of what the administrator still has to do, computed from the change:
+
+- sending address changed, same domain: nothing to do in Resend; a reminder that replies still go to the unchanged reception address;
+- sending address changed, other domain: add it in Resend → Domains and copy its DNS records at the domain's DNS provider (verified: nothing to do; not verified: sending is refused until then);
+- reception address changed, free-mail box (gmail, outlook, orange…): nothing to do on the domain side; it becomes the contact address of the privacy page;
+- reception address changed, same domain family: nothing to do in Resend; create the address or a forward at the mail provider that holds the MX records (found with DNS-over-HTTPS MX lookup, here Namecheap eForward), which rejects undeclared addresses; send a test e-mail.
+
+`GET /api/fr/contact` (public, `max-age=60`) returns `{email: reception, name}`. `fr/confidentialite.html` takes its two contact links (`a.ct`) from it and keeps coach@seethenextmove.ai in the markup as fallback. Admin area: tab « Envoi du compte rendu », with the « À faire » list after every save. No Resend setting is touched by the deployment: 12 bindings unchanged and the `* * * * *` cron kept.
+
+Tests, 2 January 2027 (UTC):
+
+- 19:21 v11: sending address contact@seethenextmove.ai, reception coach@; 55 s bilingual interview to gilles.bonelli@gmail.com; Resend `email.delivered` (id 01a2d7db-b38f-744a-93ad-ca3d1b2cf1a4).
+- 19:27: sending coach@, reception gilles.bonelli@gmail.com; `/api/fr/contact` returns the gmail box; advice: "Réception : rien à configurer du côté du domaine… boîte externe chez Google".
+- 19:28 v12: 55 s interview with coach@seethenextmove.ai as candidate e-mail; checks whether coach@ is declared at the mail provider (delivered or bounced, reported by the Resend webhook).

@@ -442,9 +442,11 @@ export async function runPdfJobs(env: Env, budgetMs = 60000): Promise<string> {
   try {
     await env.DB.prepare(JOBS_DDL).run();
     const now = Date.now();
-    await env.DB.prepare("UPDATE pdf_jobs SET status = 'pending' WHERE status = 'running' AND updated_at < ?").bind(now - 20 * 60000).run();
-    // One build at a time: a long build keeps its lease for 20 minutes, so the next cron invocation does not start a second one (Workers AI timeouts under parallel load).
-    const busy: any = await env.DB.prepare("SELECT 1 AS b FROM pdf_jobs WHERE status = 'running' AND updated_at > ? LIMIT 1").bind(now - 20 * 60000).first().catch(() => null);
+    // Lease with heartbeat: a live build refreshes updated_at every 30 s, so the next cron does not start a second one (Workers AI timeouts under parallel load);
+    // a build whose isolate died stops refreshing and is retried after LEASE_MS.
+    const LEASE_MS = 3 * 60000;
+    await env.DB.prepare("UPDATE pdf_jobs SET status = 'pending' WHERE status = 'running' AND updated_at < ?").bind(now - LEASE_MS).run();
+    const busy: any = await env.DB.prepare("SELECT 1 AS b FROM pdf_jobs WHERE status = 'running' AND updated_at > ? LIMIT 1").bind(now - LEASE_MS).first().catch(() => null);
     if (busy?.b) return "busy";
     await env.DB.prepare("DELETE FROM pdf_jobs WHERE expires_at < ?").bind(now).run();
     while (Date.now() - t0 < budgetMs) {
@@ -452,6 +454,7 @@ export async function runPdfJobs(env: Env, budgetMs = 60000): Promise<string> {
       if (!j) break;
       const lease = await env.DB.prepare("UPDATE pdf_jobs SET status = 'running', updated_at = ? WHERE token = ? AND status = 'pending'").bind(Date.now(), j.token).run();
       if (!(lease as any)?.meta?.changes) continue;
+      const hb = setInterval(() => { try { env.DB.prepare("UPDATE pdf_jobs SET updated_at = ? WHERE token = ? AND status = 'running'").bind(Date.now(), j.token).run().catch(() => {}); } catch {} }, 30000);
       try {
         await buildPdfBg(env, String(j.token), JSON.parse(String(j.ctx)));
         await env.DB.prepare("DELETE FROM pdf_jobs WHERE token = ?").bind(j.token).run();
@@ -461,7 +464,7 @@ export async function runPdfJobs(env: Env, budgetMs = 60000): Promise<string> {
         await env.DB.prepare("UPDATE pdf_jobs SET attempts = attempts + 1, status = CASE WHEN attempts + 1 >= 3 THEN 'failed' ELSE 'pending' END, err = ?, updated_at = ? WHERE token = ?").bind(err, Date.now(), j.token).run();
         console.error("[frPdf] job", String(j.token).slice(0, 6), err);
         done.push(String(j.token).slice(0, 6) + " err " + err);
-      }
+      } finally { clearInterval(hb as any); }
     }
   } catch (e) { console.error("[frPdf] cron", (e as Error).message); }
   return done.join(" | ");

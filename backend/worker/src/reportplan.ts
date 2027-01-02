@@ -214,12 +214,15 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
   return fixDeep(plan, lang);
 }
 
-/** Annex: transcript lines with mm:ss when present in "[mm:ss] Recruteur : ..." form. */
+/** Annex: transcript lines with mm:ss when present, in any of the five languages ("[mm:ss] Recruteur : ...", "Interviewer: ..."). */
+const SPEAKER = "(Recruteur|Candidat|Interviewer|Candidate|Entrevistador|Candidato|Interviewer|Kandidat|Intervistatore)";
 function annexOf(t: string) {
+  const r1 = new RegExp("^\\[?(\\d{1,2}:\\d{2})\\]?\\s*" + SPEAKER + "\\s*[:,\\u2013\\u2014-]\\s*(.+)$");
+  const r2 = new RegExp("^" + SPEAKER + "\\s*[:,\\u2013\\u2014-]\\s*(.+)$");
   return t.split(/\r?\n/).map((l) => {
-    const m = /^\[?(\d{1,2}:\d{2})\]?\s*(Recruteur|Candidat)\s*:\s*(.+)$/.exec(l.trim());
+    const m = r1.exec(l.trim());
     if (m) return { time: m[1], who: m[2], text: clean(m[3], 1500) };
-    const m2 = /^(Recruteur|Candidat)\s*:\s*(.+)$/.exec(l.trim());
-    return m2 ? { time: "—", who: m2[1], text: clean(m2[2], 1500) } : null;
+    const m2 = r2.exec(l.trim());
+    return m2 ? { time: "", who: m2[1], text: clean(m2[2], 1500) } : null;
   }).filter(Boolean).slice(0, 80) as { time: string; who: string; text: string }[];
 }

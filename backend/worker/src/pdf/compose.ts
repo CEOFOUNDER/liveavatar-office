@@ -231,7 +231,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   const colX = () => M + col * (colW + 18);
   e.op({ k: "l", x1: M + colW + 9, y1: TOP, x2: M + colW + 9, y2: BOTTOM, color: "#6B7280", lw: 0.3 });
   const blocks = p.annex.map((a) => {
-    const who = a.who === L.candidate || /^candidat|^candidate/i.test(a.who) ? L.candidate : L.interviewer;
+    const who = /^(candidat|candidate|candidato|kandidat)/i.test(a.who) ? L.candidate : L.interviewer;
     const lines = e.wrap(n(a.text), S.body, colW);
     return { a, who, lines, h: lh * 1.9 + lines.length * lh + 8 };
   });

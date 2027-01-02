@@ -72,6 +72,20 @@ export class Eng {
     if (cur.length) lines.push(cur);
     return lines;
   }
+  /** Wrap with a hanging indent: first line width w1, following lines width w2, all lines start at x. */
+  wrapHang(s: string, size: number, w1: number, w2: number): { text: string; bold: boolean }[][] {
+    const words = s.split(/\s+/).filter(Boolean);
+    const lines: { text: string; bold: boolean }[][] = []; let cur: { text: string; bold: boolean }[] = []; let cw = 0;
+    for (const wd of words) {
+      const w = this.width(wd + " ", size);
+      if (cw + w > (lines.length ? w2 : w1) + 0.01 && cur.length) { lines.push(cur); cur = []; cw = 0; }
+      const lastR = cur[cur.length - 1];
+      if (lastR && !lastR.bold) lastR.text += " " + wd; else cur.push({ text: (cur.length ? " " : "") + wd, bold: false });
+      cw += w;
+    }
+    if (cur.length) lines.push(cur);
+    return lines;
+  }
   line(il: { text: string; bold: boolean }[], x: number, y: number, size: number) {
     let cx = x;
     for (const r of il) { this.op({ k: "t", x: cx, y, size, bold: r.bold, color: C.ink, text: r.text.replace(/^\s+$/, " ") }); cx += this.width(r.text, size, r.bold); }
@@ -132,11 +146,11 @@ export class Eng {
     if (gap) { this.ensure(gap + S.body * LH); this.y += gap; }
     for (const it of items) {
       const x = M + 13, w = W - 13;
-      const lines = this.wrap(it, S.body, w);
+      const lines = this.wrapHang(it, S.body, w, w - 13);
       if (this.y + lines.length * S.body * LH > BOTTOM + 0.01) this.newPage();
       this.y += S.body * LH * 0.78;
       this.op({ k: "r", x: M + 1, y: this.y + S.body * 0.28, w: 3.2, h: 3.2, fill: C.ink }); // square bullet, no radius
-      lines.forEach((l, i) => { if (i) this.y += S.body * LH; this.line(l, x, this.y, S.body); });
+      lines.forEach((l, i) => { if (i) this.y += S.body * LH; this.line(l, i ? x + 13 : x, this.y, S.body); });
       this.y += S.body * LH * 0.22 + 2;
     }
   }
@@ -144,11 +158,11 @@ export class Eng {
     if (gap) { this.ensure(gap + S.body * LH); this.y += gap; }
     items.forEach((it, n) => {
       const x = M + 17, w = W - 17;
-      const lines = this.wrap(it, S.body, w);
+      const lines = this.wrapHang(it, S.body, w, w - 17);
       if (this.y + lines.length * S.body * LH > BOTTOM + 0.01) this.newPage();
       this.y += S.body * LH * 0.78;
       this.op({ k: "t", x: M, y: this.y, size: S.body, bold: true, color: C.ink, text: `${n + 1}.` });
-      lines.forEach((l, i) => { if (i) this.y += S.body * LH; this.line(l, x, this.y, S.body); });
+      lines.forEach((l, i) => { if (i) this.y += S.body * LH; this.line(l, i ? x + 17 : x, this.y, S.body); });
       this.y += S.body * LH * 0.22 + 2;
     });
   }

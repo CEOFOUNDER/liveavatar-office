@@ -146,6 +146,7 @@ export function bilanHtml(name: string, md: string, detailUrl?: string) {
   });
   h = h
     .replace(/^###? (.*)$/gm, "<h3>$1</h3>")
+    .replace(/([^\n])\n(\*\*[^*\n]+\*\*)/g, "$1\n\n$2")
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/^\s*[-*] (.*)$/gm, "<li>$1</li>")
     .replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>")
@@ -158,7 +159,7 @@ export function bilanHtml(name: string, md: string, detailUrl?: string) {
   return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
 <p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entraînement d'entretien de cadre :</p><div>${h}</div>
 <p style="color:#666;font-size:13px">${note}</p><p style="color:#666;font-size:13px">${more}</p>
-<p style="margin:28px 0 0;padding-top:14px;border-top:1px solid #e2d6b8;color:#222;font-size:15px;line-height:1.4"><strong>AI Coach Entretien Cadre</strong><br><span style="color:#555">Entraînement d'entretien pour cadres</span></p></body></html>`;
+<hr style="border:0;border-top:1px solid #e2d6b8;margin:28px 0 14px"><div style="color:#222;font-size:15px;line-height:1.45"><div style="font-weight:bold">AI Coach Entretien Cadre</div><div style="color:#555">Entraînement d'entretien pour cadres</div></div></body></html>`;
 }
 
 /** Public: the purchase page reads the prepared detailed report; expired or unknown token → 410 and the row is deleted. */

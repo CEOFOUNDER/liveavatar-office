@@ -1,6 +1,6 @@
 # AI Coach Entretien Cadre — Functional Specification
 
-_Version 4.18 — 2 January 2027. 4.18 Detailed report written at the end of the interview. The €83.30 detailed report (F13 format) is written when the free e-mail is sent, kept at most 24 hours in D1 (`detailed_reports`: token, report text, first name, times) and deleted automatically — when it is read after expiry and on every new report send. The e-mail and the page link to its purchase page `fr/detail.html?t=…`; after 24 hours the link answers 410 « lien expiré ». The « sur demande auprès de Gilles Bonelli : LinkedIn » line is removed. New signature: « AI Coach Entretien Cadre — Entraînement d'entretien pour cadres »._
+_Version 4.18 — 2 January 2027. 4.18 Detailed report written at the end of the interview. The €83.30 detailed report (F13 format) is written when the free e-mail is sent, kept at most 24 hours in D1 (`detailed_reports`: token, report text, first name, times) and deleted automatically — when it is read after expiry and on every new report send. The e-mail and the page link to its purchase page `fr/detail.html?t=…`; after 24 hours the link answers 410 « lien expiré ». The « sur demande auprès de Gilles Bonelli : LinkedIn » line is removed. New signature block, set apart by a thin rule: « AI Coach Entretien Cadre » (bold) / « Entraînement d'entretien pour cadres »; the sender display name is « AI Coach Entretien Cadre » <coach@seethenextmove.ai>. A bold heading line in the short report always starts its own paragraph in the e-mail._
 
 ## 1. Purpose and users
 

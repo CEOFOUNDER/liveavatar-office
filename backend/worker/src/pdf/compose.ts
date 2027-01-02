@@ -23,7 +23,16 @@ export const qMean = (q: PlanQuestion) => q.scores.reduce((a, b) => a + b, 0) / 
 /** Overall = mean of the questions analysed (spec §10.6); the plan's own value is ignored. */
 export const overall = (p: Plan) => { const qs = p.questions.filter((q) => q.scores.length === 5); return qs.length ? qs.reduce((a, q) => a + qMean(q), 0) / qs.length : p.summary.overall; };
 
-export function tocLabels(p: Plan) {
+export interface ComposeOpts { extended?: boolean }
+/** Static, deterministic advice per criterion (used by section 7 when the report needs more pages). */
+export const CRITERION_ADVICE = [
+  "Une réponse de 60 à 90 secondes : une phrase de contexte, l'action, le résultat chiffré, puis l'arrêt. Les recruteurs de cadres notent la capacité à conclure.",
+  "Un chiffre avant, un chiffre après et une durée. Sans chiffre, l'exemple reste une anecdote ; avec un chiffre, il devient une preuve transférable.",
+  "Le vocabulaire de l'entreprise (KPI, marges, délais de clôture, ROI) et un cas comparable à son métier. Cela montre que le poste a été compris, pas seulement le CV.",
+  "Ce que le candidat a fait lui-même, décidé, arbitré. « Nous avons fait » efface la contribution ; « j'ai convaincu le COMEX en deux semaines » la rend visible.",
+  "Un lien explicite avec un enjeu de l'entreprise et le poste : comment la première action des 90 jours sert cet enjeu.",
+];
+export function tocLabels(p: Plan, extended = false) {
   const l: { level: number; label: string }[] = [
     { level: 0, label: "Résumé" },
     { level: 0, label: "1  Rappel du poste et données partagées" },
@@ -33,12 +42,14 @@ export function tocLabels(p: Plan) {
     { level: 0, label: "4  Questions à préparer pour l'entretien réel" },
     { level: 0, label: "5  Pièges à éviter" },
     { level: 0, label: "6  Conclusion" },
+    ...(extended ? [{ level: 0, label: "7  Profil par critère et plan d'entraînement" }] : []),
     { level: 0, label: "Annexe : transcription de l'entretien" },
   ];
   return l;
 }
 
-export function compose(e: Eng, p: Plan, tocPages: number[] | null) {
+export interface TocHit { label: string; page: number }
+export function compose(e: Eng, p: Plan, tocPages: TocHit[] | null, opts: ComposeOpts = {}) {
   const m = p.meta;
   e.headerLeft = `Rapport d'entretien · ${m.company}`;
   e.headerRight = "AI Coach Entretien Cadre";
@@ -84,9 +95,10 @@ export function compose(e: Eng, p: Plan, tocPages: number[] | null) {
   // ---------- 3. Table of contents ----------
   e.h1("", "Table des matières");
   e.y += 8;
-  const labels = tocLabels(p);
-  labels.forEach((t, i) => {
-    const pg = tocPages ? tocPages[i] : 0;
+  const labels = tocLabels(p, !!opts.extended);
+  labels.forEach((t) => {
+    const hit = tocPages ? tocPages.find((h) => h.label === t.label) : undefined;
+    const pg = hit ? hit.page : 0;
     const size = t.level ? S.body : S.body;
     const x = M + t.level * 16;
     const label = t.label.length > 72 ? t.label.slice(0, 71) + "…" : t.label;
@@ -139,9 +151,14 @@ export function compose(e: Eng, p: Plan, tocPages: number[] | null) {
       e.table([W * 0.28, 52, W * 0.72 - 52], ["Critère", "Note", "Justification"], rows, { size: S.small });
       e.label("Si la question revient, comment répondre", 12); e.bullets(q.if_returns.slice(0, 4));
     };
-    const h = e.measure(draw);
-    const remaining = BOTTOM - e.y;
-    if (remaining < h && e.fill >= 0.4) e.newPage();
+    // Start the question on the current page when its header, the quoted question and "why" fit (no half-empty page);
+    // otherwise start it on a fresh page. The rest flows (tables split, boxes split).
+    const head = e.measure(() => {
+      e.h2(q.title);
+      e.box("quote", `${q.kind === "implicit" ? "Sujet abordé de vous-même" : "Recruteur"} · ${q.time}`, q.quote);
+      e.label("Pourquoi cette question est posée", 6); e.para(q.why);
+    });
+    if (BOTTOM - e.y < head + 4 && e.fill >= 0.25) e.newPage();
     draw();
     void qi;
   });
@@ -172,6 +189,40 @@ export function compose(e: Eng, p: Plan, tocPages: number[] | null) {
   e.box("action", "Le message clé", p.conclusion.message, 14);
   e.para("Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Ce rapport est conservé 24 heures seulement après l'entretien, puis supprimé. Le compte rendu gratuit reçu par e-mail ne conserve aucune autre donnée.", { size: S.small, color: C.sec, gap: 12 });
   e.para(`${SIG.title}${SIG.subtitle ? " — " + SIG.subtitle : ""}`, { size: S.small, color: C.text, gap: 4 });
+  // ---------- 9b. Criterion profile & training plan (spec v2.0 §3.6-3.9; added when the report needs its 20 pages) ----------
+  if (opts.extended) {
+    e.h1("7", "Profil par critère et plan d'entraînement");
+    e.para("Ce profil agrège la grille de notes de toutes les questions. Il montre où chaque critère a coûté des points et ce qu'il faut travailler en priorité avant l'entretien réel.");
+    e.label("Votre profil par critère", 8);
+    const sc = p.questions.filter((q) => q.scores.length === 5);
+    const crit = CRITERIA.map((c, i) => {
+      const vals = sc.map((q) => q.scores[i]);
+      const m = vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : 0;
+      const wi = vals.length ? vals.indexOf(Math.min(...vals)) : -1;
+      const weakQ = wi >= 0 ? sc[wi] : null;
+      const tip = weakQ && weakQ.if_returns && weakQ.if_returns[0] ? weakQ.if_returns[0] : CRITERION_ADVICE[i];
+      return { c, i, m, tip };
+    });
+    e.table([W * 0.24, 72, W * 0.76 - 72], ["Critère", "Moyenne", "Ce qui fait la différence et votre point à travailler"], crit.map((x) => [x.c, { text: fr1(x.m) + " / 5", color: scoreColor(x.m), bold: true }, `${CRITERION_ADVICE[x.i]} Point à travailler : ${x.tip}`]), { size: S.small, firstColBold: true });
+    const weak = [...crit].sort((a, b) => a.m - b.m);
+    e.label("Plan d'entraînement sur 3 semaines", 14);
+    const wk = ["Semaine 1", "Semaine 2", "Semaine 3"];
+    const ex = [
+      `Reprendre les questions les plus faibles en ${weak[0].c.toLowerCase()} et réécrire chaque réponse en 70 mots maximum, avec un chiffre. Se chronométrer (60 à 90 secondes).`,
+      `Travailler ${weak[1].c.toLowerCase()} : préparer trois exemples carrés (situation, action, résultat) et les relier à un enjeu de l'entreprise.`,
+      `Simulation complète : les questions de ce rapport et les questions de la partie 4, à voix haute. Vérifier que chaque réponse tient dans le temps imparti.`,
+    ];
+    const rs = ["Réponses courtes et chiffrées", "Exemples transférables au poste", "Fluidité et aisance à l'oral"];
+    e.table([W * 0.18, W * 0.54, W * 0.28], ["Période", "Exercice", "Résultat attendu"], wk.map((w, i) => [w, ex[i], rs[i]]), { size: S.small, firstColBold: true });
+    e.label("Méthode pour chaque réponse", 14);
+    e.numbered([
+      "**Contexte en une phrase** : où, quand, quelle taille d'équipe et quel enjeu.",
+      "**Action personnelle** : ce que vous avez décidé et fait, avec la résistance rencontrée.",
+      "**Résultat chiffré** : ce qui a changé, de combien, en combien de temps.",
+      "**Lien avec le poste** : pourquoi cet exemple compte pour cette entreprise maintenant.",
+    ]);
+    e.box("action", "Règle d'or", `Le recruteur retient un exemple, pas une liste. Pour chaque compétence mise en avant (${p.meta.skills || "vos compétences clés"}), préparez un exemple unique, chiffré et relié à un enjeu de ${p.meta.company || "l'entreprise"}.`, 12);
+  }
   // ---------- 10. Annex ----------
   e.breakPage();
   e.h1("", "Annexe : transcription de l'entretien");
@@ -210,12 +261,12 @@ export function compose(e: Eng, p: Plan, tocPages: number[] | null) {
 export const SIG = { title: "AI Coach Entretien Cadre", subtitle: "Entraînement d'entretien pour cadres" };
 
 /** Spreads short pages (spec §6.6): pages under 65% filled are stretched evenly, ≤ 4 pt per line, before the last page. */
-export function fixFills(e: Eng, minFill = 0.65, maxShift = 6) {
+export function fixFills(e: Eng, minFill = 0.65, maxShift = 30) {
   const H = BOTTOM - TOP;
   const fixed: number[] = [];
   const firstAnnex = e.annexPages.length ? Math.min(...e.annexPages) : e.pages.length;
   e.pages.forEach((pg, i) => {
-    if (i === 0 || i >= e.pages.length - 1 || e.annexPages.includes(i)) return; // title, last page and annex exempt
+    if (i === 0 || i >= e.pages.length - 1 || i === firstAnnex - 1 || e.annexPages.includes(i)) return; // title, last content page, page before the annex, annex exempt
     const shift0 = i === firstAnnex - 1 ? 15 : maxShift; // page just before the annex: wider rhythm
     const used = e.maxY[i] - TOP;
     const f = used / H;
@@ -236,7 +287,8 @@ export function fixFills(e: Eng, minFill = 0.65, maxShift = 6) {
 /** Automatic checks (spec §6, §10). */
 export function checkPdf(e: Eng, sizes: number[], fonts: string[]) {
   const fills = e.fills();
-  const skip = new Set([0, fills.length - 1, ...e.annexPages]); // title, last page, annex (2 columns)
+  const fa = e.annexPages.length ? Math.min(...e.annexPages) : fills.length; // the page before the annex is the last content page
+  const skip = new Set([0, fills.length - 1, fa - 1, ...e.annexPages]); // title, last content page, page before the annex, annex (2 columns)
   const short = fills.map((f, i) => ({ page: i + 1, fill: Math.round(f * 100) })).filter((x) => !skip.has(x.page - 1) && x.fill < 65);
   return {
     pages: e.pages.length,

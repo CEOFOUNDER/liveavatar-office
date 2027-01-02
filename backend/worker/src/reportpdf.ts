@@ -5,7 +5,7 @@
 import type { Env } from "./util";
 import { generatePlan, type PlanCtx } from "./reportplan";
 import { compose, fixFills, checkPdf } from "./pdf/compose";
-import { Eng, renderPdf } from "./pdf/layout";
+import { Eng, renderPdf, setLeading } from "./pdf/layout";
 
 export const FONT_BASE = "https://ceofounder.github.io/liveavatar-office/fr/fonts/";
 let fontCache: { regular: Uint8Array; bold: Uint8Array } | null = null;
@@ -35,9 +35,43 @@ export interface PdfOut { bytes: Uint8Array; pages: number; checks: ReturnType<t
 /** Builds the PDF from an already generated plan (two layout passes: the table of contents needs page numbers). */
 export async function pdfFromPlan(env: Env, plan: any, title: string): Promise<PdfOut> {
   const fonts = await getFonts(env);
-  const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; compose(dry, plan, null);
-  const eng = new Eng(fonts.regular, fonts.bold);
-  compose(eng, plan, dry.tocs.map((t) => t.page + 1));
+  // Spec v2.0: at least 20 pages. The content is fixed, so the leading is raised step by step (1.42 → 1.81) until
+  // the composed document reaches the minimum; the layout itself never changes between passes.
+  // 1) Raise the leading step by step (best typography first). 2) If that is not enough, start some sections on a
+  // new page (least number of breaks first). Each candidate is scored by the spec checks (>= 20 pages, no page < 65 %).
+  const LEAD = [1.42, 1.48, 1.54, 1.60, 1.66, 1.72, 1.75, 1.78, 1.81];
+  const COMBOS: string[][] = [[], ["3"], ["2"], ["4"], ["2", "3"], ["3", "4"], ["2", "3", "4"]];
+  const build = (lead: number, brk: string[], ext = false) => {
+    setLeading(lead);
+    const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; dry.sectionBreaks = new Set(brk); compose(dry, plan, null, { extended: ext });
+    const e = new Eng(fonts.regular, fonts.bold); e.sectionBreaks = new Set(brk);
+    compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext });
+    return e;
+  };
+  let eng!: Eng;
+  for (const lead of LEAD) {
+    eng = build(lead, []);
+    if (eng.pages.length >= 20) break;
+    if (lead !== LEAD[LEAD.length - 1]) continue;
+    let bestScore = -1;
+    for (const brk of COMBOS) {
+      for (const l2 of [1.60, 1.66, 1.72, 1.75, 1.78, 1.81]) {
+        const e = build(l2, brk);
+        const chk = checkPdf(e, [], []);
+        const score = (chk.minFillOk ? 10 : 0) + (e.pages.length >= 20 ? 5 : 0) + e.pages.length / 100 - chk.shortPages.length;
+        if (score > bestScore) { bestScore = score; eng = e; }
+      }
+      if (bestScore >= 15) break;
+    }
+    // Last resort: add the deterministic "criterion profile & training plan" section (no model call) until 20 pages.
+    for (const l2 of [1.60, 1.66, 1.72, 1.75, 1.78, 1.81]) {
+      const e = build(l2, [], true); const chk = checkPdf(e, [], []);
+      const score = (chk.minFillOk ? 10 : 0) + (e.pages.length >= 20 ? 5 : 0) + e.pages.length / 100 - chk.shortPages.length;
+      if (score > bestScore) { bestScore = score; eng = e; }
+      if (bestScore >= 15) break;
+    }
+    break;
+  }
   fixFills(eng);
   eng.finish();
   const r = await renderPdf(eng, fonts, { title: "Rapport d'entretien " + (plan?.meta?.company || ""), author: "AI Coach Entretien Cadre", subject: title });

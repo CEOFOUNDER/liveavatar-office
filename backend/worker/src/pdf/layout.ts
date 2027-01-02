@@ -13,7 +13,10 @@ export const CRITERIA = ["Clarté et concision", "Preuves chiffrées", "Pertinen
 const M = 56.7; // 20 mm
 const TOP = M, BOTTOM = A4.h - M;
 const W = A4.w - 2 * M;
-const LH = 1.42;
+let LH = 1.42;
+/** Body leading factor (1.42 by default; raised by the composer to reach the 20-page minimum). */
+export function setLeading(v: number) { LH = v; }
+export function leading() { return LH; }
 
 export const scoreColor = (v: number) => (v >= 3.5 ? "#2E7D32" : v >= 2.5 ? "#C77700" : "#C62828");
 export const fr1 = (v: number) => v.toFixed(1).replace(".", ",");
@@ -43,13 +46,15 @@ export class Eng {
   pendingToc: { label: string; id: string }[] = [];
   firstPage = 1; // 1-based page number shown to the reader
   dry = false;
+  /** Section numbers (h1) that start on a new page; used as a last resort to reach the 20-page minimum. */
+  sectionBreaks = new Set<string>();
   lastTableHeadPage = -1;
   annexPages: number[] = [];
   noHeader = new Set<number>();
   constructor(reg: Uint8Array, boldF: Uint8Array) { this.reg = parseTtf(reg); this.bold = parseTtf(boldF); this.newPage(); }
   get page() { return this.pages.length - 1; }
   op(o: Op) { if (!this.dry) this.pages[this.page].ops.push(o); if (o.k === "r" || o.k === "t") { const b = o.k === "r" ? o.y + o.h : o.y + o.size; if (b > this.maxY[this.page]) this.maxY[this.page] = b; } }
-  newPage() { if (this.pages.length && this.y <= TOP + 1) { /* empty page: refuse */ this.y = TOP; return; } this.pages.push({ ops: [] }); this.maxY.push(TOP); this.y = TOP; }
+  newPage() { if (this.pages.length && !this.dry && (this.y <= TOP + 1 || this.pages[this.page].ops.length === 0)) { /* empty page: refuse */ this.y = TOP; return; } this.pages.push({ ops: [] }); this.maxY.push(TOP); this.y = TOP; }
   get fill() { return (this.maxY[this.page] - TOP) / (BOTTOM - TOP); }
   width(s: string, size: number, bold = false) { const f = bold ? this.bold : this.reg; let w = 0; for (const ch of s) w += f.advance(f.cmap.get(ch.codePointAt(0)!) ?? f.cmap.get(0x3f) ?? 0); return (w * size) / f.upem; }
   wrap(s: string, size: number, width = W): Inline[][] {
@@ -105,15 +110,17 @@ export class Eng {
   /** Measure-only run of fn (same layout state, dry). */
   measure(fn: () => void) {
     const y = this.y, np = this.pages.length, nm = this.maxY.length, nt = this.tocs.length, dry = this.dry, th = this.lastTableHeadPage;
+    const my = this.maxY.slice();
     this.dry = true; fn(); this.dry = dry;
     const h = this.y + (this.pages.length - np) * (BOTTOM - TOP) - y;
-    this.pages.length = np; this.maxY.length = nm; this.tocs.length = nt; this.y = y; this.lastTableHeadPage = th;
+    this.pages.length = np; this.maxY.length = nm; for (let i = 0; i < nm; i++) this.maxY[i] = my[i]; this.tocs.length = nt; this.y = y; this.lastTableHeadPage = th;
     return h;
   }
   breakPage() { this.newPage(); }
   rule(gap = 6) { this.ensure(gap + 1); this.y += gap; this.op({ k: "l", x1: M, y1: this.y, x2: M + W, y2: this.y, color: C.rule, lw: 0.6 }); this.y += 1; }
   h1(num: string, title: string) {
-    const label = `${num}  ${title}`;
+    if (num && this.sectionBreaks.has(num) && this.y > TOP + 1) this.newPage();
+    const label = num ? `${num}  ${title}` : title;
     this.pendingToc.push({ label: num ? label : title, id: `${this.page}:${this.y}` });
     // keep with at least 3 body lines
     const h = 10 + S.h1 * 1.25 + 6 + 3 * S.body * LH;
@@ -162,27 +169,42 @@ export class Eng {
   }
   /** One of the 3 box styles: quote (label + text), info, action. */
   box(kind: "quote" | "info" | "action", label: string, text: string, gap = 8) {
-    const pad = 10, size = S.body;
+    const pad = 10, size = S.body, H = BOTTOM - TOP;
     const inner = W - pad * 2 - (kind === "quote" ? 3 : 0);
-    const lines = this.wrap(text, size, inner);
-    const h = pad * 2 + S.small * 1.45 + 3 + lines.length * size * LH;
-    if (this.y + h > BOTTOM && h < (BOTTOM - TOP) * 0.6) this.newPage();
+    const lines = this.wrap(text || "", size, inner);
+    if (!lines.length) return; // nothing to say: no empty box (spec v2.0 §6)
+    const head = S.small * 1.45 + 3, lh = size * LH;
+    const hOf = (n: number, withHead: boolean) => pad * 2 + (withHead ? head : 0) + n * lh;
+    const h = hOf(lines.length, true);
+    // Short box that does not fit: next page. Tall box: split so the page is not left half empty (spec v2.0 §6).
+    if (this.y + gap + h > BOTTOM + 0.01 && h < H * 0.6) this.newPage();
     this.y += gap;
-    let yy = this.y;
-    const drawBox = (hAt: number) => {
+    const drawBox = (yy: number, hAt: number) => {
       if (kind === "quote") {
         this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.boxBlue });
         this.op({ k: "r", x: M, y: yy, w: 3, h: hAt, fill: C.accent });
       } else if (kind === "info") this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.boxGrey, stroke: C.rule, lw: 0.5, radius: 4 });
       else this.op({ k: "r", x: M, y: yy, w: W, h: hAt, fill: C.actionBg, stroke: C.actionBd, lw: 0.6, radius: 4 });
     };
-    drawBox(h);
-    let cy = yy + pad + S.small * 0.95;
-    this.op({ k: "t", x: M + pad + (kind === "quote" ? 3 : 0), y: cy, size: S.small, bold: true, color: kind === "action" ? C.actionTx : kind === "quote" ? C.accent : C.sec, text: label });
-    cy += S.small * 1.45 + 3 - S.small * 0.22;
     const lx = M + pad + (kind === "quote" ? 3 : 0);
-    lines.forEach((l, i) => { if (i) cy += size * LH; this.line(l, lx, cy + size * 0.78, size); });
-    this.y = yy + h + gap * 0.6;
+    let start = 0;
+    do {
+      const first = start === 0;
+      const avail = BOTTOM - this.y;
+      const maxN = Math.floor((avail - pad * 2 - (first ? head : 0)) / lh);
+      let n = lines.length - start;
+      if (n > maxN) { n = Math.min(maxN, n - 2); if (n < 1) n = maxN; } // no 1-2 line widow in the continuation
+      if (n < 1) { this.newPage(); continue; }
+      const yy = this.y, seg = lines.slice(start, start + n);
+      drawBox(yy, hOf(seg.length, first));
+      let cy = yy + pad + S.small * 0.95;
+      if (first) { this.op({ k: "t", x: lx, y: cy, size: S.small, bold: true, color: kind === "action" ? C.actionTx : kind === "quote" ? C.accent : C.sec, text: label }); cy += head - S.small * 0.22; }
+      else cy = yy + pad;
+      seg.forEach((l, i) => { if (i) cy += lh; this.line(l, lx, cy + size * 0.78, size); });
+      this.y = yy + hOf(seg.length, first) + gap * 0.6;
+      start += n;
+      if (start < lines.length) this.newPage();
+    } while (start < lines.length);
   }
   /** Table with header row, repeated on page breaks; cols in pt. Cells may contain **bold** and [[tag]]. */
   table(cols: number[], header: string[], rows: (string | { text: string; color?: string; bold?: boolean })[][], o: { size?: number; gap?: number; firstColBold?: boolean } = {}) {
@@ -193,7 +215,7 @@ export class Eng {
     if (o.gap) { this.ensure(o.gap + hh + (hs[0] || 0)); this.y += o.gap; }
     // §6.5: header never alone; at least 3 rows below a header, at least 2 rows before a break
     const room = () => BOTTOM - this.y;
-    if (hh + hs.slice(0, 3).reduce((a, b) => a + b, 0) > room() && hh + hs.reduce((a, b) => a + b, 0) <= BOTTOM - TOP) this.newPage();
+    if (hh + hs.slice(0, 2).reduce((a, b) => a + b, 0) > room() && hh + hs.reduce((a, b) => a + b, 0) <= BOTTOM - TOP) this.newPage();
     let onPage = 0;
     const drawHead = () => {
       if (!header.length) return;
@@ -202,9 +224,23 @@ export class Eng {
       header.forEach((h, i) => { this.op({ k: "t", x: x + padX, y: this.y + padY + size * 0.95, size, bold: true, color: C.white, text: h }); x += cols[i]; });
       this.y += hh;
     };
+    // Pre-plan the breaks: never leave a single row at the bottom of a page (spec v2.0 §6, at least 2 rows before a break).
+    const breaks = new Set<number>();
+    {
+      let avail = BOTTOM - this.y - hh, count = 0;
+      for (let i = 0; i < rows.length; i++) {
+        if (hs[i] > avail + 0.01 && i > 0) {
+          let b = count === 1 ? i - 1 : i;
+          if (rows.length - b === 1 && b > 0) b -= 1; // never a single row after the break either
+          breaks.add(b); avail = BOTTOM - TOP - hh - hs[b]; count = i - b; continue;
+        }
+        avail -= hs[i]; count++;
+      }
+    }
     if (hh) drawHead();
     rows.forEach((r, ri) => {
       const h = hs[ri];
+      if (breaks.has(ri)) { this.newPage(); if (hh) drawHead(); onPage = 0; }
       if (this.y + h > BOTTOM + 0.01) {
         // leave at least 2 rows on the previous page when possible: move the last 2 rows over
         if (onPage >= 2 && onPage < 3 && ri >= 3) { /* keep as is: 2 rows stay */ }
@@ -240,6 +276,7 @@ export class Eng {
       }
     });
     void this.noHeader;
+    while (this.pages.length > 1 && this.pages[this.pages.length - 1].ops.length === 0) { this.pages.pop(); this.maxY.pop(); }
   }
   headerLeft = ""; headerRight = "";
   fills() { return this.maxY.map((m) => (m - TOP) / (BOTTOM - TOP)); }

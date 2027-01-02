@@ -17,7 +17,7 @@ const SYSTEM =
   "N'évoquez jamais l'âge, le sexe, la famille, l'origine, la santé, la religion ou toute donnée discriminante. Ce n'est pas une décision de recrutement. " +
   "Appuyez-vous sur les questions du recruteur ET les réponses du candidat (lignes « Recruteur : » et « Candidat : »). " +
   "Format Markdown, 140 mots maximum, aucun titre principal : 1) une phrase d'ensemble ; 2) la ligne « **Vos 5 points prioritaires à travailler** » suivie d'EXACTEMENT cinq lignes commençant par « - », une seule action concrète par ligne, chacune citant entre guillemets un court extrait d'une vraie réponse du candidat " +
-  "(si la transcription est courte, complétez avec les réflexes attendus au niveau visé) ; 3) une phrase finale d'encouragement. Pas de notes, pas de tableau, pas d'autres sections.";
+  "(si la transcription est courte, complétez avec les réflexes attendus au niveau visé) ; 3) une courte phrase finale d'encouragement, concrète et liée au point le plus important de l'entretien (jamais de formule générale comme « Il est important de continuer à travailler sur ces points » ni « pour atteindre vos objectifs professionnels »). Pas de notes, pas de tableau, pas d'autres sections.";
 
 const SYSTEM_DETAIL =
   "Vous êtes un coach de recrutement pour cadres, formé sur 30 ans de direction en finance. Rédigez en français, vouvoiement (même si l'entretien s'est déroulé dans une autre langue), le rapport détaillé payant de cette pratique d'entretien d'embauche : bienveillant, direct, précis, 350 mots maximum. " +
@@ -167,9 +167,9 @@ export function bilanHtml(name: string, md: string, detailUrl?: string, sig: { t
     .replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>")
     .replace(/\n{2,}/g, "<p></p>");
   h = h.replace(/\u0000(\d+)\u0000/g, (_s, i: string) => rows[+i]).replace(/<p><\/p>/g, "</p><p>");
-  const note = "Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Rien d'autre n'a été conservé : le compte rendu est rédigé puis envoyé ; seul le rapport détaillé est gardé 24 heures, puis supprimé.";
+  const note = "Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Aucune autre donnée n'est conservée : le compte rendu est rédigé puis envoyé ; seul le rapport détaillé est gardé 24 heures, puis supprimé.";
   const more = detailUrl
-    ? `Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est déjà rédigé : <a href="${escapeHtml(detailUrl)}">voir le rapport détaillé (${DETAIL_PRICE})</a>. Il est conservé 24 heures seulement, puis supprimé automatiquement.`
+    ? `Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est déjà rédigé et gardé 24 heures seulement, puis supprimé : <a href="${escapeHtml(detailUrl)}">page d'achat du rapport détaillé (${DETAIL_PRICE})</a>.`
     : `Pour aller plus loin, le rapport détaillé de cet entretien (notes par axe, réponses réécrites) est rédigé à la fin de l'entretien et conservé 24 heures seulement.`;
   return `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto;line-height:1.5;padding:16px">
 <p>Bonjour ${escapeHtml(name)},</p><p>Voici le compte rendu de votre entraînement d'entretien de cadre :</p><div>${h}</div>

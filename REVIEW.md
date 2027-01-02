@@ -30,3 +30,5 @@ Yes: the full flow (collect → page 2 → 2-minute trial → automatic close �
 Second campaign of 2 January (10:33–10:50 UTC): `FR_DEMO_DAILY_CAP` 300, `FR_REPORT_PER_IP` 40, `FR_SESSION_PER_IP` 40; production values (50 / 10 / 10) restored at 10:50 UTC.
 
 Third test round of 2 January (10:59–11:07 UTC): `FR_DEMO_DAILY_CAP` 300, `FR_REPORT_PER_IP` 40, `FR_SESSION_PER_IP` 40; production values restored at 11:07 UTC.
+
+Human test 11:19 UTC: blocked by the global daily demo cap (62 sessions from the day's tests > 50); account created correctly; counter reset, session mint verified (spec 12J, L41).

@@ -61,6 +61,11 @@ const SCHEMA_PREPARE = `{"prepare":[{"question":"question probable non posée pe
 const SCHEMA_CLOSE = `{"conclusion":{"synthesis":"2 paragraphes, 280 mots : niveau atteint, ce qui change la donne","strengths":["3 forces à valoriser, 1 ligne avec preuve"],"actions":["3 actions concrètes avant l'entretien réel, 40 mots chacune"],"plan":[{"day":"J1","action":"action concrète, 25 mots","result":"résultat attendu, 15 mots"}], 7 lignes J1 à J7,"message":"60 mots, le conseil clé à appliquer"}}`;
 const SCHEMA_QUESTION = `{"q":{"kind":"real" ou "implicit","title":"intitulé court de 3 à 6 mots, sans numéro ni type, par exemple « Présentation du parcours »","time":"mm:ss","quote":"la question telle que le recruteur l'a formulée (pour un sujet implicite : la phrase du candidat qui l'a ouvert)","why":"pourquoi cette question est posée, 5 phrases (140 mots)","base_answer":"exemple de réponse de base, 140 mots","strong_answer":"exemple de réponse qui différencie, 220 mots, relié aux enjeux de l'entreprise","your_answer":"ce que le candidat a répondu, nettoyé, 80 à 140 mots","analysis":"lecture de la réponse, 5 phrases (150 mots)","scores":[0],"reasons":["justification 1 ligne"],"if_returns":["4 conseils pour la réponse si la question revient, 35 mots chacun"]}}`;
 
+/** Runs a model task up to n times; returns null when every attempt failed (the part is then left out). */
+async function retry<T>(fn: () => Promise<T>, n = 3): Promise<T | null> {
+  for (let i = 0; i < n; i++) try { return await fn(); } catch (e) { console.warn("[frPlan] attempt", i + 1, "failed:", (e as Error).message.slice(0, 200)); }
+  return null;
+}
 /** Runs up to 4 promise factories at a time (Workers AI and the test proxy cap concurrency). */
 function runLimited<T extends readonly (() => Promise<any>)[]>(fns: T): Promise<{ [K in keyof T]: Awaited<ReturnType<T[K]>> }> {
   const out: any[] = new Array(fns.length); let i = 0;
@@ -91,18 +96,73 @@ async function llmOnce(env: Env, messages: Msg[], maxTokens: number, json: boole
   return { text: typeof resp === "string" ? resp : resp && typeof resp === "object" ? JSON.stringify(resp) : String(out?.choices?.[0]?.message?.content ?? ""), finish: String(out?.finish_reason ?? out?.choices?.[0]?.finish_reason ?? "") };
 }
 
+/**
+ * Tolerant JSON reader for model output: strips fences and prose, escapes raw newlines and tabs
+ * inside strings, drops trailing commas, and closes a truncated object at its last complete value.
+ */
+export function readJson(text: string): any {
+  const s = String(text || "").replace(/```(?:json)?/gi, " ");
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  const raw = a >= 0 ? (b > a ? s.slice(a, b + 1) : s.slice(a)) : s;
+  const cut = closeCut(raw);
+  for (const t of [raw, inStr(raw), cut, inStr(cut)].flatMap((x) => [x, esc(x)]).map((x) => x.replace(/,\s*([}\]])/g, "$1"))) {
+    try { return JSON.parse(t); } catch {}
+  }
+  return undefined;
+}
+
+/** Escapes stray backslashes (\' \x …) and control characters that JSON.parse rejects. */
+function esc(raw: string): string {
+  return raw.replace(/\\(?!["\\/bfnrtu])/g, "\\\\").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ");
+}
+
+/** Escapes literal newlines, tabs and carriage returns that sit inside string literals. */
+function inStr(raw: string): string {
+  let out = "", q = false, esc = false;
+  for (const ch of raw) {
+    if (esc) { out += ch; esc = false; continue; }
+    if (q && ch === "\\") { out += ch; esc = true; continue; }
+    if (ch === '"') q = !q;
+    out += q && (ch === "\n" || ch === "\r" || ch === "\t") ? (ch === "\t" ? "\\t" : "\\n") : ch;
+  }
+  return out;
+}
+
+/** Keeps the longest prefix that ends on a complete value, then closes the open brackets. */
+function closeCut(raw: string): string {
+  const stack: string[] = []; let q = false, esc = false, safe = -1, snap: string[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (esc) { esc = false; continue; }
+    if (q && ch === "\\") { esc = true; continue; }
+    if (ch === '"') {
+      q = !q;
+      if (!q && !stack.length) break;
+      if (!q && /[\s,}\]]/.test(raw[i + 1] ?? " ")) { safe = i; snap = [...stack]; }
+      continue;
+    }
+    if (q) continue;
+    if (ch === "{" || ch === "[") stack.push(ch);
+    else if (ch === "}" || ch === "]") { stack.pop(); if (!stack.length) break; safe = i; snap = [...stack]; }
+    else if (ch === ",") { safe = i; snap = [...stack]; }
+    else if (/[0-9a-z]/i.test(ch) && !/[0-9a-z]/i.test(raw[i + 1] ?? " ")) { safe = i; snap = [...stack]; }
+  }
+  if (safe < 0) return raw;
+  return raw.slice(0, safe + 1).replace(/,\s*$/, "") + [...snap].reverse().map((c) => (c === "{" ? "}" : "]")).join("");
+}
+
 /** Calls the model, parses its JSON; one retry with a shorter answer if the JSON is absent or truncated. */
 async function llm(env: Env, sys: string, user: string, maxTokens: number, json = true): Promise<any> {
   let messages: Msg[] = [{ role: "system", content: sys }, { role: "user", content: user }];
-  let last = "";
+  let last = "", len = false;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await llmOnce(env, messages, Math.min(4500, maxTokens + attempt * 400), json);
-    last = r.text;
-    const s = last.indexOf("{"), e = last.lastIndexOf("}");
-    if (s >= 0 && e > s) { try { return JSON.parse(last.slice(s, e + 1)); } catch {} }
-    messages = [...messages, { role: "assistant", content: last.slice(0, 2000) }, { role: "user", content: "Ta réponse JSON était invalide ou tronquée. Renvoie UNIQUEMENT un objet JSON complet et valide au même schéma, environ 20 % plus court (textes plus concis, mêmes clés)." }];
+    const r = await llmOnce(env, messages, Math.min(4500, maxTokens + attempt * (len ? 1500 : 400)), json);
+    last = r.text; len = r.finish === "length";
+    const ok = readJson(last);
+    if (ok && typeof ok === "object" && Object.keys(ok).length) return ok;
+    messages = [...messages, { role: "assistant", content: last.slice(0, 2000) }, { role: "user", content: len ? "Ta réponse a été coupée. Renvoie UNIQUEMENT un objet JSON complet et valide au même schéma, environ 20 % plus court (textes plus concis, mêmes clés)." : "Ta réponse JSON était invalide. Renvoie UNIQUEMENT un objet JSON complet et valide au même schéma, sans commentaire." }];
   }
-  throw new Error("plan: JSON absent (" + last.slice(0, 60).replace(/\s+/g, " ") + ")");
+  throw new Error("plan: JSON absent (" + last.length + " o.) début " + last.slice(0, 60).replace(/\s+/g, " ") + " … fin " + last.slice(-80).replace(/\s+/g, " "));
 }
 
 /** Mechanical fix, then one style repair by the model when lintDeep() still lists defects. */
@@ -168,7 +228,8 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
   const pD = () => llm(env, sys, `${base}\n\nTâche D. 5 questions probables pour ce poste qui n'ont PAS été posées pendant l'entretien (75 mots par champ « why », 110 mots « base_answer », 135 mots « strong_answer » ; 1 600 mots au total). Schéma :\n${SCHEMA_PREPARE}`, 3200);
   const pF = () => { if (!rev) return Promise.resolve(null); const ln = LANG_NAME[rev as Lang] || rev; return llm(env, sys, `${base}\n\nTâche F. Évaluation du niveau d'${FOREIGN[rev]}. L'entretien s'est déroulé en français et en ${ln}. Évalue UNIQUEMENT les réponses du candidat données en ${ln}, au regard d'un cadre qui présente sa candidature à l'international. Barème CECRL A2 à C2 ; un francophone moyen se situe entre B1 et B2. 5 critères, EXACTEMENT 3 priorités distinctes (un objet par priorité), et 5 phrases clés du poste (un champ phrases de 5 objets), tirées de la fiche de poste et des questions posées. Schéma :\n${SCHEMA_LANG(rev)}`, 2200); };
   const pE = () => llm(env, sys, `${base}\n\nTâche E. Conclusion du rapport (900 mots au total). Schéma :\n${SCHEMA_CLOSE}\nExigences : plan sur 7 jours, J1 à J7.`, 2400);
-  const idx = await llm(env, sys, `${base}\n\nTâche B. Liste d'abord, sans analyse, les questions à analyser : {"real":[{"title":"Question 1 — intitulé court","time":"mm:ss","quote":"question exacte du recruteur"}],"implicit":[{"title":"Sujet implicite — intitulé court","time":"mm:ss","quote":"phrase exacte du candidat qui ouvre le sujet"}]}. « real » = questions réellement posées par le recruteur (au plus 3, y compris l'ouverture) ; « implicit » = jusqu'à 4 sujets importants traités par le candidat sans question, un par sujet : présentation ou parcours, réalisation chiffrée, échec ou apprentissage, projet ou motivation. Horodatage mm:ss depuis le début de l'entretien.`, 1200);
+  const idx = await retry(() => llm(env, sys, `${base}\n\nTâche B. Liste d'abord, sans analyse, les questions à analyser : {"real":[{"title":"Question 1 — intitulé court","time":"mm:ss","quote":"question exacte du recruteur"}],"implicit":[{"title":"Sujet implicite — intitulé court","time":"mm:ss","quote":"phrase exacte du candidat qui ouvre le sujet"}]}. « real » = questions réellement posées par le recruteur (au plus 3, y compris l'ouverture) ; « implicit » = jusqu'à 4 sujets importants traités par le candidat sans question, un par sujet : présentation ou parcours, réalisation chiffrée, échec ou apprentissage, projet ou motivation. Horodatage mm:ss depuis le début de l'entretien.`, 1200), 4);
+  if (!idx) throw new Error("plan: index des questions illisible");
   const list: { kind: string; title: string; time: string; quote: string }[] = [
     ...(Array.isArray(idx?.real) ? idx.real.slice(0, 3) : []).map((q: any) => ({ kind: "real", title: txt(q?.title, 110), time: txt(q?.time, 10), quote: txt(q?.quote, 400) })),
     ...(Array.isArray(idx?.implicit) ? idx.implicit.slice(0, 4) : []).map((q: any) => ({ kind: "implicit", title: txt(q?.title, 110), time: txt(q?.time, 10), quote: txt(q?.quote, 400) })),
@@ -177,10 +238,10 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
   const qreq = (q: typeof list[number]) => `Schéma :\n${SCHEMA_QUESTION}\nkind « ${q.kind} », title « ${q.title} », time « ${q.time} », quote = « ${q.quote} ». ` +
     `Exigences : 800 à 950 mots au total ; scores = 5 notes de 1 à 5 par pas de 0,5 dans l'ordre : ${critLine} ; sois exigeant et cohérent (une réponse sans chiffre ne dépasse pas 2,5 au critère 2).`;
   const qcall = (q: typeof list[number], i: number) => () => llm(env, sys, `${base}\n\nTâche C${i + 1}. Analyse UNIQUEMENT ${q.kind === "real" ? "la question posée par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : « ${q.quote} ». ${qreq(q)}`, 2600);
-  const [a0, d0, e0, a20, ...rawQ0] = await runLimited([pA, pD, pE, pA2, ...list.map(qcall)]);
+  const [a0, d0, e0, a20, ...rawQ0] = await runLimited([pA, pD, pE, pA2, ...list.map(qcall)].map((f) => () => retry(f, 3)));
   const [a, d, f, e, a2, ...rawQ] = await runLimited([
-    () => polish(env, base, "A1", a0, 1600, lang), () => polish(env, base, "D", d0, 3200, lang), async () => { const f1 = await pF(); return (f1?.language_review?.criteria || []).length >= 4 ? f1 : ((await pF().catch(() => null)) || f1); }, () => polish(env, base, "E", e0, 2400, lang), () => polish(env, base, "A2", a20 || {}, 3000, lang),
-    ...list.map((q, i) => () => polish(env, base, `C${i + 1}`, rawQ0[i], 2600, lang)),
+    async () => (await retry(() => polish(env, base, "A1", a0 || {}, 1600, lang), 2)) || a0 || {}, async () => (await retry(() => polish(env, base, "D", d0 || {}, 3200, lang), 2)) || d0 || {}, async () => { const f1 = await retry(pF, 3); if (!f1 || (f1?.language_review?.criteria || []).length >= 4) return f1; return (await retry(pF, 2)) || f1; }, async () => (await retry(() => polish(env, base, "E", e0 || {}, 2400, lang), 2)) || e0 || {}, async () => (await retry(() => polish(env, base, "A2", a20 || {}, 3000, lang), 2)) || a20 || {},
+    ...list.map((q, i) => async () => (await retry(async () => polish(env, base, `C${i + 1}`, rawQ0[i] || (await qcall(q, i)), 2600, lang), 2)) || rawQ0[i] || null),
   ]);
   const qs = rawQ.map((r: any, i: number) => normalizeQuestion({ ...(r?.q || {}), kind: list[i].kind, title: txt(r?.q?.title, 110) || list[i].title, time: txt(r?.q?.time, 12) || list[i].time, quote: txt(r?.q?.quote, 500) || list[i].quote }, i, lang)).filter(Boolean) as PlanQuestion[];
   if (!qs.length) throw new Error("plan: questions illisibles");

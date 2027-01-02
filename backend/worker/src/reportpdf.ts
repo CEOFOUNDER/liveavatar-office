@@ -32,6 +32,9 @@ async function getFonts(env: Env): Promise<{ regular: Uint8Array; bold: Uint8Arr
 
 export interface PdfOut { bytes: Uint8Array; pages: number; checks: ReturnType<typeof checkPdf>; fonts: string[]; sizes: number[]; ms?: { compose: number; render: number } }
 
+/** Wall-clock timer (Date.now() is frozen between I/O in Workers). */
+export const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
 /** Builds the PDF from an already generated plan (two layout passes: the table of contents needs page numbers). */
 export async function pdfFromPlan(env: Env, plan: any, title: string): Promise<PdfOut> {
   const fonts = await getFonts(env);
@@ -43,13 +46,13 @@ export async function pdfFromPlan(env: Env, plan: any, title: string): Promise<P
     compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext });
     return e;
   };
-  const t0 = Date.now();
+  const t0 = nowMs();
   let eng = build(false);
   if (eng.pages.length < 20) eng = build(true);
-  const composeMs = Date.now() - t0;
+  const composeMs = nowMs() - t0;
   eng.finish();
   const r = await renderPdf(eng, fonts, { title: "Rapport d'entretien " + (plan?.meta?.company || ""), author: "AI Coach Entretien Cadre", subject: title });
-  return { bytes: r.bytes, pages: eng.pages.length, checks: { ...checkPdf(eng, r.sizes, r.fonts), ...eng.defects() } as any, fonts: r.fonts, sizes: r.sizes, ms: { compose: composeMs, render: Date.now() - t0 - composeMs } };
+  return { bytes: r.bytes, pages: eng.pages.length, checks: { ...checkPdf(eng, r.sizes, r.fonts), ...eng.defects() } as any, fonts: r.fonts, sizes: r.sizes, ms: { compose: composeMs, render: nowMs() - t0 - composeMs } };
 }
 
 /** Full pipeline: model → plan → PDF. Throws when the plan cannot be produced. */

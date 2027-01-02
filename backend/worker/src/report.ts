@@ -7,6 +7,7 @@ import type { Env } from "./util";
 import { LV, clean, clientIp, json, body, escapeHtml, randomHex } from "./util";
 import { readReportToken } from "./session";
 import { buildReportPdf, pdfFromPlan, storePdf } from "./reportpdf";
+import { nowMs } from "./reportpdf";
 import { generatePlan, type PlanCtx } from "./reportplan";
 import { allow, companyInfo } from "./session";
 import { isAdmin } from "./minutes";
@@ -461,7 +462,7 @@ export async function adminReportQueue(req: Request, env: Env): Promise<Response
 
 /** Background: writes the plan (kept as a fallback for on-demand rendering), renders the PDF and stores it 24 h. */
 async function buildPdfBg(env: Env, token: string, c: Omit<PlanCtx, "info">) {
-  const t0 = Date.now();
+  const t0 = nowMs();
   // An injected plan (admin recovery/tests) skips the model entirely: the cron only renders the PDF.
   const plan: any = (c as any).plan || await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) } as PlanCtx);
   try {
@@ -470,7 +471,7 @@ async function buildPdfBg(env: Env, token: string, c: Omit<PlanCtx, "info">) {
   } catch (e) { console.error("[frPdf] plan store", (e as Error).message); }
   const out = await pdfFromPlan(env, plan, plan.meta.role);
   await storePdf(env, token, out, ttlMs(env));
-  console.log("[frReport] pdf", token.slice(0, 6), out.pages, "pages", Date.now() - t0, "ms", JSON.stringify(out.checks).slice(0, 200));
+  console.log("[frReport] pdf", token.slice(0, 6), out.pages, "pages", Math.round(nowMs() - t0), "ms", JSON.stringify(out.checks).slice(0, 200));
 }
 
 /** Renders the PDF from a stored plan (no LLM call) when the background build has not finished yet. */

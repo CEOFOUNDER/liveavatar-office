@@ -1,5 +1,7 @@
 # Spécification — Rapport détaillé d'entretien (v2.0)
 
+> Superseded on 2 January 2027 by `rapport-detaille-v3.md` (v3.0). Kept for history only.
+
 **Projet :** AI Coach Entretien Cadre — rapport détaillé après paiement
 **Statut :** proposition à valider par Gilles Bonelli avant toute mise en œuvre
 **Date :** 2 janvier 2027

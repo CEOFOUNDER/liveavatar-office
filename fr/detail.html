@@ -104,6 +104,24 @@ const REPORT_DESC = `<div class="rd">
   <div class="blur" aria-hidden="true"><div>Tabl[e] des matières · 1. Rappel du poste · 2. Le contexte vu par l'entreprise · 3. Analyse de l'entretien · 3.1 Ouverture et prise de contact · 3.2 Présentation du parcours · Note : 2,0/5 — Justification : chronologique et compréhensible… · 3.3 Plus grande réalisation · Exemple de réponse qui différencie : ma plus grande réalisation…</div></div>
   <p class="locknote">Le contenu de votre rapport n'est dévoilé qu'après l'achat.</p>
 </div>`;
+async function getPdf(btn) {
+  const note = $("dlnote"); let tries = 0;
+  const wait = (t) => { btn.disabled = true; btn.textContent = "Préparation du PDF…"; note.hidden = false; note.textContent = t; };
+  const back = () => { btn.disabled = false; btn.textContent = "Télécharger le PDF"; };
+  while (tries++ < 60) {
+    let r;
+    try { r = await fetch(btn.dataset.u, { cache: "no-store" }); } catch { wait("Connexion interrompue, nouvelle tentative…"); await new Promise((k) => setTimeout(k, 8000)); continue; }
+    if (r.status === 200 && (r.headers.get("content-type") || "").includes("pdf")) {
+      const b = await r.blob(); const a = document.createElement("a");
+      a.href = URL.createObjectURL(b); a.download = "Rapport_Entretien.pdf"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000); note.hidden = true; back(); return;
+    }
+    if (r.status === 202) { wait("Votre rapport détaillé est en cours de mise en page. Le téléchargement démarre tout seul, restez sur cette page (1 à 2 minutes)."); await new Promise((k) => setTimeout(k, 10000)); continue; }
+    const j = await r.json().catch(() => ({}));
+    wait(esc(j.message || "Le PDF n'est pas encore disponible.")); back(); return;
+  }
+  wait("Le PDF met plus de temps que prévu. Réessayez dans quelques minutes."); back();
+}
 async function load() {
   if (!/^[a-f0-9]{32}$/.test(token)) return expired("Lien invalide");
   let r, d;
@@ -116,7 +134,8 @@ async function load() {
   if (d.markdown) {
     const pdfUrl = `${WORKER}/api/fr/detail/pdf?t=${encodeURIComponent(token)}`;
     box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement. Retour de pratique, pas une décision de recrutement.</p>
-      <div class="buy"><div class="price">Votre rapport en PDF</div><p>Document de 20 pages et plus, résumé d'une page, tableau des matières et plan d'action sur 7 jours.</p><button type="button" onclick="location.href='${pdfUrl}'">Télécharger le PDF</button></div>${md(d.markdown)}`;
+      <div class="buy"><div class="price">Votre rapport en PDF</div><p>Document de 20 pages et plus, résumé d'une page, tableau des matières et plan d'action sur 7 jours.</p><button type="button" id="dl" data-u="${pdfUrl}">Télécharger le PDF</button><p class="muted" id="dlnote" hidden></p></div>${md(d.markdown)}`;
+    $("dl").onclick = () => getPdf($("dl"));
   } else {
     const axes = Array.isArray(d.axes) && d.axes.length ? `<ul class="axes">${d.axes.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "";
     box.innerHTML = `<h2>Rapport détaillé${name ? " de" + name : ""}</h2><p class="muted">Écrit à partir de votre entretien d'entraînement, le ${fmtDate(d.created_at)}. Retour de pratique, pas une décision de recrutement.</p>

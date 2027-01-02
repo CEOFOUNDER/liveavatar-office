@@ -254,10 +254,17 @@ export async function generatePlan(env: Env, c: PlanCtx): Promise<Plan> {
   const qreq = (q: typeof list[number]) => `Schéma :\n${SCHEMA_QUESTION}\nkind « ${q.kind} », title « ${q.title} », time « ${q.time} », quote = « ${q.quote} ». ` +
     `Exigences : 800 à 950 mots au total ; scores = 5 notes de 1 à 5 par pas de 0,5 dans l'ordre : ${critLine} ; sois exigeant et cohérent (une réponse sans chiffre ne dépasse pas 2,5 au critère 2).`;
   const qcall = (q: typeof list[number], i: number) => () => llm(env, sys, `${base}\n\nTâche C${i + 1}. Analyse UNIQUEMENT ${q.kind === "real" ? "la question posée par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : « ${q.quote} ». ${qreq(q)}`, 2600);
+  // Short retry when a question analysis fails or returns empty labels (Workers AI 3046 timeouts on long answers).
+  const qcallShort = (q: typeof list[number], i: number) => () => llm(env, sys, `${base}\n\nTâche C${i + 1}. Analyse UNIQUEMENT ${q.kind === "real" ? "la question posée par le recruteur" : "le sujet implicite ouvert par cette phrase du candidat"} : « ${q.quote} ». ${qreq(q)} Exigences réduites : 450 à 550 mots au total, phrases directes.`, 1800);
   const [a0, d0, e0, a20, ...rawQ0] = await runLimited([pA, pD, pE, pA2, ...list.map(qcall)].map((f) => () => retry(f, 3)));
   const [a, d, f, e, a2, ...rawQ] = await runLimited([
     async () => (await retry(() => polish(env, base, "A1", a0 || {}, 1600, lang), 2)) || a0 || {}, async () => (await retry(() => polish(env, base, "D", d0 || {}, 3200, lang), 2)) || d0 || {}, async () => { const f1 = await retry(pF, 3); if (!f1 || (f1?.language_review?.criteria || []).length >= 4) return f1; return (await retry(pF, 2)) || f1; }, async () => (await retry(() => polish(env, base, "E", e0 || {}, 2400, lang), 2)) || e0 || {}, async () => (await retry(() => polish(env, base, "A2", a20 || {}, 3000, lang), 2)) || a20 || {},
-    ...list.map((q, i) => async () => (await retry(async () => polish(env, base, `C${i + 1}`, rawQ0[i] || (await qcall(q, i)), 2600, lang), 2)) || rawQ0[i] || null),
+    ...list.map((q, i) => async () => {
+      const r = (await retry(async () => polish(env, base, `C${i + 1}`, rawQ0[i] || (await qcall(q, i)), 2600, lang), 2)) || rawQ0[i];
+      const ok = (x: any) => !!x?.q && ["analysis", "your_answer", "base_answer", "strong_answer", "why"].every((k) => String(x.q[k] ?? "").trim().length > 40);
+      if (ok(r)) return r;
+      return (await retry(qcallShort(q, i), 2)) || r || null;
+    }),
   ]);
   // A question whose model call failed leaves empty labels on the page: it is dropped, and a plan with fewer than 3 full questions is retried.
   const full = (x: any) => !!x && ["analysis", "your_answer", "base_answer", "strong_answer", "why"].every((k) => String(x[k] ?? "").trim().length > 40);

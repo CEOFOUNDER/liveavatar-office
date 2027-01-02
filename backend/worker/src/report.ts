@@ -439,7 +439,10 @@ export async function runPdfJobs(env: Env, budgetMs = 60000): Promise<string> {
   try {
     await env.DB.prepare(JOBS_DDL).run();
     const now = Date.now();
-    await env.DB.prepare("UPDATE pdf_jobs SET status = 'pending' WHERE status = 'running' AND updated_at < ?").bind(now - 5 * 60000).run();
+    await env.DB.prepare("UPDATE pdf_jobs SET status = 'pending' WHERE status = 'running' AND updated_at < ?").bind(now - 20 * 60000).run();
+    // One build at a time: a long build keeps its lease for 20 minutes, so the next cron invocation does not start a second one (Workers AI timeouts under parallel load).
+    const busy: any = await env.DB.prepare("SELECT 1 AS b FROM pdf_jobs WHERE status = 'running' AND updated_at > ? LIMIT 1").bind(now - 20 * 60000).first().catch(() => null);
+    if (busy?.b) return "busy";
     await env.DB.prepare("DELETE FROM pdf_jobs WHERE expires_at < ?").bind(now).run();
     while (Date.now() - t0 < budgetMs) {
       const j: any = await env.DB.prepare("SELECT token, ctx, attempts FROM pdf_jobs WHERE status = 'pending' AND attempts < 3 ORDER BY created_at LIMIT 1").first();

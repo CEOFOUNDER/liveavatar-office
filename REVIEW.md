@@ -19,7 +19,7 @@ Scope: live tests on the published page https://ceofounder.github.io/liveavatar-
 
 ## Test caps
 
-Temporary values for campaigns: `FR_DEMO_DAILY_CAP` 300, `FR_REPORT_PER_IP` 60, `FR_SESSION_PER_IP` 30 (lesson L36). Restore `FR_DEMO_DAILY_CAP` 50 and the per-IP defaults (10) after the next full campaign.
+During the campaigns the caps were raised temporarily: `FR_DEMO_DAILY_CAP` 300, `FR_REPORT_PER_IP` 60, `FR_SESSION_PER_IP` 30 (lesson L36). Production values restored at 10:22 UTC: `FR_DEMO_DAILY_CAP` 50, per-IP defaults 10 sessions / 10 reports / 30 detail reads per day (raise them again only for test campaigns).
 
 ## Ready for human testing
 

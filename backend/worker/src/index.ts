@@ -6,7 +6,7 @@
 import type { Env } from "./util";
 import { json } from "./util";
 import { handleSession } from "./session";
-import { handleReport, emailStatus } from "./report";
+import { handleReport, emailStatus , resendAdmin} from "./report";
 import { handleMinutes, isAdmin } from "./minutes";
 import { handleBank } from "./bank";
 import { adminPage, notAdminPage } from "./adminPage";
@@ -53,6 +53,10 @@ export default {
       if (path === "/api/fr/admin/email" && req.method === "GET") {
         if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
         return wrap(await emailStatus(env, String(url.searchParams.get("id") || "")));
+      }
+      if (path === "/api/fr/admin/resend") {
+        if (!(await isAdmin(env, url, req))) return json({ code: 403, message: "Accès refusé." }, 403);
+        return wrap(await resendAdmin(env, url, req));
       }
       const bank = await handleBank(req, env, url);
       if (bank) return wrap(bank);

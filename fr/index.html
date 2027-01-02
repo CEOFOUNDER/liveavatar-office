@@ -217,7 +217,7 @@
 <footer>Entraînement d'entretien. L'avatar est une IA et ne prend aucune décision de recrutement. Aucune question sur l'âge, la famille, l'origine, la santé ou la religion.</footer>
 
 <script type="module">
-import { Room, RoomEvent, Track, LocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
+import { Room, RoomEvent, Track, createLocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
 
 // ===== configuration =====
 const WORKER = "https://frcoach-api.gilles-bonelli.workers.dev"; // Cloudflare Worker from this repository (no key in this page)
@@ -654,8 +654,7 @@ function showReport(md, masked) {
   box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 // ===== microphone (real devices) =====
-// The raw device track is published (LocalAudioTrack userProvidedTrack=true): livekit's WebAudio processing path is bypassed.
-// Safari/WebKit can silence the mic when echoCancellation+noiseSuppression are forced (WebKit bug 252910), so it gets raw capture.
+// The mic is acquired with explicit constraints (Safari/WebKit can silence the mic when echoCancellation+noiseSuppression are forced (WebKit bug 252910), so it gets raw capture.
 const IS_APPLE = /^Apple/.test(navigator.vendor || "") || /iP(hone|ad|od)/.test(navigator.platform || "");
 const MIC_THRESHOLD = 0.015; // ~ -36 dBFS
 let micDevId = null, micAC = null, micAnalyser = null, micRaf = 0, micLastLoud = Date.now(), micWarnAt = 0;
@@ -673,10 +672,12 @@ async function grabMic(extra) {
   return t;
 }
 async function publishMic() {
-  const t = await grabMic();
-  micTrack = new LocalAudioTrack(t, undefined, true);
+  // LiveKit-managed capture (createLocalAudioTrack): a raw LocalAudioTrack is published but the LiveAvatar agent did not hear it (L26).
+  micTrack = await createLocalAudioTrack(micConstraints().audio);
+  const t = micTrack.mediaStreamTrack;
+  console.log("[fr] micro", JSON.stringify({ label: t.label, settings: t.getSettings() }));
   await room.localParticipant.publishTrack(micTrack);
-  console.log("[fr] micro publié", JSON.stringify({ label: t.label, enabled: t.enabled, same: micTrack.mediaStreamTrack === t }));
+  console.log("[fr] micro publié", JSON.stringify({ label: t.label, enabled: t.enabled }));
   setMic(true);
   startMeter();
 }
@@ -737,9 +738,8 @@ async function useMic(opt) {
   try {
     micDevId = opt.deviceId || null;
     const t = await grabMic(opt.raw ? Object.assign({ echoCancellation: false, noiseSuppression: false, autoGainControl: true }, micDevId ? { deviceId: { exact: micDevId } } : {}) : undefined);
-    const pub = room.localParticipant.getTrackPublication(Track.Source.Microphone);
-    if (pub && pub.sender) await pub.replaceTrack(t, true); else await room.localParticipant.publishTrack(new LocalAudioTrack(t, undefined, true));
-    micTrack = new LocalAudioTrack(t, undefined, true);
+    await micTrack.replaceTrack(t); // re-applies the LiveKit processor and the sender with the new device
+    if (micTrack.isMuted) await micTrack.unmute();
     setMic(true); startMeter();
     console.log("[fr] micro changé", JSON.stringify(t.getSettings()));
     toast("Micro : " + (t.label || "sélectionné"), 4000);
@@ -749,6 +749,7 @@ async function useMic(opt) {
   }
 }
 micPickBtn.addEventListener("click", openMicPick);
+window.__fr = { get room() { return room; }, get mic() { return micTrack; } }; // read-only diagnostics (harness)
 function setMic(on) { micBtn.textContent = on ? "Micro activé" : "Micro coupé"; micBtn.setAttribute("aria-pressed", String(on)); }
 async function toggleMic() {
   if (!micTrack) return;

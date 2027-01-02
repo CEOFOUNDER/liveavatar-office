@@ -115,6 +115,10 @@ async def main():
                 log("avatar video", json.dumps(av_at))
                 res["avatar_video"] = av_at
                 await page.screenshot(path=f"{OUT}/2_scene_avatar.png")
+                try:
+                    res["sender"] = await page.evaluate("""async () => { try { const p = window.__fr.room.localParticipant.getTrackPublication('microphone'); if (!p || !p.sender) return {none: true}; const st = await p.sender.getStats(); const o = {}; st.forEach(r => { if (r.type === 'outbound-rtp' && r.kind === 'audio') o.out = {bytesSent: r.bytesSent, packetsSent: r.packetsSent, audioLevel: r.audioLevel}; if (r.type === 'media-source' && r.kind === 'audio') o.src = {audioLevel: r.audioLevel, totalAudioEnergy: r.totalAudioEnergy}; }); return o; } catch (e) { return {err: String(e)}; } }""")
+                    log("mic sender", json.dumps(res["sender"]))
+                except Exception as e: log("mic sender err", e)
             if CFG.get("mode", "end") == "end" and time.time() - T0 > CFG.get("run_seconds", 60):
                 log("clicking Terminer"); await page.click("#endBtn"); break
             if "Entretien terminé" in (await page.inner_text("#status")).strip():

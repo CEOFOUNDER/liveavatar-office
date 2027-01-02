@@ -123,6 +123,27 @@ export async function emailStatus(env: Env, id: string) {
   return json({ code: 100, id: d.id, to: d.to, last_event: d.last_event, created_at: d.created_at });
 }
 
+/** Admin only: Resend domain management (list, create, verify) without exposing the key. */
+export async function resendAdmin(env: Env, url: URL, req: Request) {
+  if (!env.RESEND_API_KEY) return json({ code: 400, message: "RESEND_API_KEY absent." }, 400);
+  const base = env.RESEND_API_URL || "https://api.resend.com";
+  const H = { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" };
+  const a = url.searchParams.get("action") || "";
+  let r: Response;
+  if (req.method === "GET" && a === "domains") r = await fetch(`${base}/domains`, { headers: H });
+  else if (req.method === "POST" && a === "create") {
+    const b: any = await req.json().catch(() => ({})); const name = String(b.name || "");
+    if (!/^[a-z0-9.-]{3,253}$/.test(name)) return json({ code: 400, message: "Nom de domaine invalide." }, 400);
+    r = await fetch(`${base}/domains`, { method: "POST", headers: H, body: JSON.stringify({ name }) });
+  } else if (req.method === "POST" && a === "verify") {
+    const b: any = await req.json().catch(() => ({})); const id = String(b.id || "");
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ code: 400, message: "Identifiant invalide." }, 400);
+    r = await fetch(`${base}/domains/${id}/verify`, { method: "POST", headers: H });
+  } else return json({ code: 400, message: "Action inconnue." }, 400);
+  const d: any = await r.json().catch(() => ({}));
+  return json({ code: r.ok ? 100 : 502, status: r.status, data: d }, r.ok ? 200 : 502);
+}
+
 export async function handleReport(req: Request, env: Env): Promise<Response> {
   const b = await body(req);
   const t = await readReportToken(env, String(b.report_token || ""));

@@ -249,7 +249,7 @@ const bg = new Image(); bg.src = "../background.jpg";
 // LiveAvatar green screen: n < KEY_FROM = background, n > KEY_TO = person
 const KEY_FROM = 92, KEY_TO = 108, KEY_MAX_W = window.innerWidth < 900 ? 1280 : 1920;
 // ---- GPU chroma key (WebGL2, one pass, native source resolution; CPU fallback below) ----
-const gl = canvas.getContext("webgl", { alpha: false, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
+const gl = canvas.getContext("webgl", { alpha: false, premultipliedAlpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance", desynchronized: true, preserveDrawingBuffer: true });
 if (!gl) ctx = canvas.getContext("2d", { willReadFrequently: true });
 let GL = null;
 function glProg(vs, fs) {
@@ -281,13 +281,21 @@ if (gl) {
 }
 const cpuKey = document.createElement("canvas"), cpuCtx = cpuKey.getContext("2d", { willReadFrequently: true });
 function coverRect(C, H, iw, ih) { const k = Math.max(C / iw, H / ih); const w = iw * k, h = ih * k; return [(C - w) / 2, (H - h) / 2, w, h]; }
-function keyFrame() {
-  // render at the displayed size (device pixels) so the coach stays sharp, and take a centred 16:9 crop so he is never squashed
+// ===== frame-synced renderer =====
+// The canvas is redrawn once per *presented* video frame (requestVideoFrameCallback), not 60x/s, so the main
+// thread and the GPU stay idle between frames (jank was freezing the picture while the audio kept playing).
+const RVFC = typeof HTMLVideoElement !== "undefined" && "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+let pendingFrame = !RVFC, needSize = true, bgDirty = true, lastDraw = 0;
+function fitCanvas() {
+  // displayed size in device pixels, capped at 1920x1080: sharp on a 1080p screen, far lighter on the GPU than 2560-3840 px
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cw = Math.max(640, Math.min(Math.round(1920 * dpr), Math.round((sceneEl.clientWidth || KEY_MAX_W) * dpr)));
-  const ch = Math.max(360, Math.min(Math.round(1080 * dpr), Math.round((sceneEl.clientHeight || cw * 9 / 16) * dpr)));
-  const C = cw, H = ch;
-  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  let cw = Math.round((sceneEl.clientWidth || KEY_MAX_W) * dpr), ch = Math.round((sceneEl.clientHeight || cw * 9 / 16) * dpr);
+  const k = Math.min(1, 1920 / cw, 1080 / ch);
+  cw = Math.max(640, Math.round(cw * k)); ch = Math.max(360, Math.round(ch * k));
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; bgDirty = true; }
+}
+function render(uploadVideo) {
+  const C = canvas.width, H = canvas.height;
   const vw = video.videoWidth || 0, vh = video.videoHeight || 0;
   let sw = vw, sh = vh, sx = 0, sy = 0;
   if (vw > 1 && vh > 1) {
@@ -298,8 +306,8 @@ function keyFrame() {
   if (GL) {
     gl.viewport(0, 0, C, H);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    if (bg.complete && bg.naturalWidth) { gl.bindTexture(gl.TEXTURE_2D, GL.tBg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bg); }
-    if (ok) { gl.bindTexture(gl.TEXTURE_2D, GL.tAv); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); }
+    if (bgDirty && bg.complete && bg.naturalWidth) { gl.bindTexture(gl.TEXTURE_2D, GL.tBg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bg); bgDirty = false; }
+    if (ok && uploadVideo) { gl.bindTexture(gl.TEXTURE_2D, GL.tAv); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); }
     const b = coverRect(C, H, bg.naturalWidth || 16, bg.naturalHeight || 9);
     const a = coverRect(C, H, sw || 16, sh || 9);
     if (ok) {
@@ -311,11 +319,11 @@ function keyFrame() {
       gl.uniform4f(GL.uB, b[0], H - b[1] - b[3], b[2], b[3]);
     }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  } else { // CPU fallback (key at up to 1920 wide, never below the source)
-    const scale = Math.min(1, KEY_MAX_W / sw);
-    cpuKey.width = Math.round(sw * scale); cpuKey.height = Math.round(sh * scale);
-    const w = cpuKey.width, h = cpuKey.height;
+  } else { // CPU fallback (rare: no WebGL). Key at <= 1280 px, only on new frames.
     if (ok) {
+      const scale = Math.min(1, KEY_MAX_W / sw);
+      const w = Math.round(sw * scale), h = Math.round(sh * scale);
+      if (cpuKey.width !== w || cpuKey.height !== h) { cpuKey.width = w; cpuKey.height = h; }
       cpuCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
       const frame = cpuCtx.getImageData(0, 0, w, h), px = frame.data;
       for (let i = 0; i < px.length; i += 4) {
@@ -327,13 +335,31 @@ function keyFrame() {
       cpuCtx.putImageData(frame, 0, 0);
     }
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, C, H);
-    if (bg.complete && bg.naturalWidth) { const [bw, bh, bW, bH] = [0,0,0,0]; const bb = coverRect(C, H, bg.naturalWidth, bg.naturalHeight); ctx.drawImage(bg, bb[0], bb[1], bb[2], bb[3]); }
-    if (ok) { const k = coverRect(C, H, w, h); ctx.drawImage(cpuKey, k[0], k[1], k[2], k[3]); }
+    if (bg.complete && bg.naturalWidth) { const bb = coverRect(C, H, bg.naturalWidth, bg.naturalHeight); ctx.drawImage(bg, bb[0], bb[1], bb[2], bb[3]); }
+    if (ok) { const k = coverRect(C, H, cpuKey.width, cpuKey.height); ctx.drawImage(cpuKey, k[0], k[1], k[2], k[3]); }
   }
-  requestAnimationFrame(keyFrame);
 }
-requestAnimationFrame(keyFrame);
-
+// rVFC marks "a new video frame is on screen"; the rAF loop below only *draws* when a flag is set (cheap check otherwise)
+if (RVFC) { const onFrame = () => { pendingFrame = true; video.requestVideoFrameCallback(onFrame); }; video.requestVideoFrameCallback(onFrame); }
+function renderLoop() {
+  requestAnimationFrame(renderLoop);
+  if (document.hidden) return;
+  const now = performance.now();
+  const live = video.readyState >= 2;
+  if (!pendingFrame && !needSize && !bgDirty && now - lastDraw < 1000) return; // idle: nothing to draw
+  const upload = pendingFrame || !RVFC;
+  pendingFrame = false; lastDraw = now;
+  if (needSize) { needSize = false; fitCanvas(); }
+  if (!RVFC && !live && !bgDirty && canvas.width) return;
+  render(upload || bgDirty || !GL);
+}
+requestAnimationFrame(renderLoop);
+if (typeof ResizeObserver !== "undefined" && sceneEl) new ResizeObserver(() => { needSize = true; }).observe(sceneEl);
+window.addEventListener("resize", () => { needSize = true; });
+window.addEventListener("orientationchange", () => { needSize = true; });
+video.addEventListener("loadeddata", () => { pendingFrame = true; });
+canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); console.warn("frcoach: WebGL context lost, waiting for restore"); });
+canvas.addEventListener("webglcontextrestored", () => { bgDirty = true; pendingFrame = true; location.reload(); });
 // ===== small UI helpers =====
 let toastTimer;
 function toast(t, ms = 3500) { toastEl.textContent = t; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms); }
@@ -529,10 +555,12 @@ async function run(prior = {}) {
   room = new Room({ adaptiveStream: false, dynacast: false });
   room.on(RoomEvent.TrackSubscribed, (track, _p, participant) => {
     if (participant === room.localParticipant) return;
-    if (track.kind === Track.Kind.Video) { track.attach(video); video.play().catch(() => {}); videoTimer = setInterval(() => { if (video.paused && !ended) video.play().catch(() => {}); if (video.videoWidth > 0) clearInterval(videoTimer); }, 1000); }
+    if (track.kind === Track.Kind.Video) { track.attach(video); video.play().catch(() => {}); videoTimer = setInterval(() => { if (ended) { clearInterval(videoTimer); return; } if (video.paused || (video.readyState < 3 && video.currentTime > 0)) video.play().catch(() => {}); }, 2000); }
     else if (track.kind === Track.Kind.Audio) audioSink.appendChild(track.attach());
   });
   room.on(RoomEvent.TrackUnsubscribed, (t) => t.detach());
+  // after a tab switch / laptop sleep the browser may leave the incoming video paused: resume it and redraw at once
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !ended) { if (video.paused && video.srcObject) video.play().catch(() => {}); needSize = true; pendingFrame = true; } });
   room.on(RoomEvent.DataReceived, (payload, _p, _k, topic) => { if (topic === "agent-response") { try { handleEvent(JSON.parse(new TextDecoder().decode(payload))); } catch {} } });
   room.on(RoomEvent.Disconnected, () => stop(false));
   room.on(RoomEvent.Connected, () => setLive("En direct", true));
@@ -724,7 +752,7 @@ function startMeter() {
   try { micAC = new AC(); micAnalyser = micAC.createAnalyser(); micAnalyser.fftSize = 512; micAC.createMediaStreamSource(new MediaStream([micTrack.mediaStreamTrack.clone()])).connect(micAnalyser); micAC.resume && micAC.resume().catch(() => {}); }
   catch (e) { console.warn("[fr] analyseur micro indisponible", e); micAnalyser = null; return; }
   const buf = new Float32Array(micAnalyser.fftSize), an = micAnalyser;
-  micLastLoud = Date.now();
+  micLastLoud = Date.now(); let micMeterT = 0;
   const tick = () => {
     if (ended || !micAnalyser || micAnalyser !== an) return;
     an.getFloatTimeDomainData(buf);
@@ -732,6 +760,7 @@ function startMeter() {
     const rms = Math.sqrt(sum / buf.length);
     if (rms > MIC_THRESHOLD) micLastLoud = Date.now();
     micLvlI.style.width = Math.min(100, Math.round(rms * 600)) + "%";
+    micMeterT += 16.7; if (micMeterT < 64) { micRaf = requestAnimationFrame(tick); return; } micMeterT = 0;
     if (!micTrack?.isMuted && (Date.now() - micLastLoud) / 1000 > 12 && Date.now() - micWarnAt > 30000) { micWarnAt = Date.now(); warnMic(); }
     micRaf = requestAnimationFrame(tick);
   };

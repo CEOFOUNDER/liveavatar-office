@@ -7,6 +7,14 @@ import { LV, DEFAULT_AGENT, DEFAULT_AVATAR, clean, cleanEmail, firstName, json, 
 import { reserveMinutes, releaseReservation, attachSession } from "./minutes";
 
 const LANGS: Record<string, string> = { fr: "Français", en: "English", es: "Español", de: "Deutsch", it: "Italiano" };
+/** Per-session language lock (context v1.6 reads ${language_lock} as its last, highest-priority instruction). */
+const LANGUAGE_LOCK: Record<string, string> = {
+  fr: "Every word you say is in Français, from the first to the last. The candidate may answer in English or any other language: NEVER answer in it. Start each reply by restating the candidate's answer in one short Français sentence, then ask the next question in Français. If the candidate keeps speaking another language, say « Continuons l'entretien en français, s'il vous plaît. »",
+  en: "Every word you say is in English, from the first to the last. The candidate may answer in French or any other language: NEVER answer in it. Start each reply by restating the candidate's answer in one short English sentence, then ask the next question in English. If the candidate keeps speaking another language, say \"Let's continue the interview in English, please.\"",
+  es: "Every word you say is in Español, from the first to the last. The candidate may answer in French or any other language: NEVER answer in it, not even one sentence. Start each reply by restating the candidate's answer in one short Español sentence, then ask the next question in Español. If the candidate keeps speaking another language, say « Continuemos la entrevista en español, por favor. »",
+  de: "Every word you say is in Deutsch, from the first to the last. The candidate may answer in French or any other language: NEVER answer in it. Start each reply by restating the candidate's answer in one short Deutsch sentence, then ask the next question in Deutsch. If the candidate keeps speaking another language, say „Bitte sprechen wir weiter auf Deutsch.“",
+  it: "Every word you say is in Italiano, from the first to the last. The candidate may answer in French or any other language: NEVER answer in it. Start each reply by restating the candidate's answer in one short Italiano sentence, then ask the next question in Italiano. If the candidate keeps speaking another language, say « Continuiamo il colloquio in italiano, per favore. »",
+};
 /** Opening line, written in the interview language (context v1.5 reads ${opening}); "tallez" keeps the French t liaison audible. */
 export const OPENINGS: Record<string, (n: string) => string> = {
   fr: (n) => `Bonjour ${n}, je suis votre AI Coach Entretien Cadre. Bienvenue, et merci de prendre ce temps. Avant de commencer, comment tallez-vous aujourd'hui ?`,
@@ -91,6 +99,7 @@ export function frVars(env: Env, wizard: any = {}, prior: any = {}, capMinutes =
     next: clean(prior.next, 300) || "l'accueil et l'agenda",
     support_email: clean(env.SUPPORT_EMAIL || "l'adresse de support de la plateforme", 80),
     interview_language: LANGS[interviewLang(wizard)],
+    language_lock: LANGUAGE_LOCK[interviewLang(wizard)],
     company_url: (() => { try { return clean(new URL(/^https?:\/\//i.test(wizard.company_url || "") ? wizard.company_url : "https://" + (wizard.company_url || "")).hostname.replace(/^www\./, ""), 80); } catch { return "non fournie"; } })(),
     company_info: info || "non fournie",
     job_description: clean(wizard.job_description, 3000) || "non fournie",

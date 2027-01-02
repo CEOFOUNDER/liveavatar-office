@@ -20,7 +20,7 @@ TOKEN = hmac.new(key().encode(), b"fr-admin-v1", hashlib.sha256).hexdigest()
 def call(path, body=None):
     req = urllib.request.Request(BASE + path, method="POST" if body is not None else "GET",
                                  data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Content-Type": "application/json", "X-Admin-Token": TOKEN, "X-FR-CSRF": "1"})
+                                 headers={"Content-Type": "application/json", "X-Admin-Token": TOKEN, "X-FR-CSRF": "1", "User-Agent": "Mozilla/5.0 (e2e admin)"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.status, json.load(r)

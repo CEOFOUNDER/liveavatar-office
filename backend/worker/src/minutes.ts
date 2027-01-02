@@ -91,13 +91,15 @@ export async function releaseReservation(env: Env, reservation: string) {
 
 /** Settles a reservation: charges the elapsed time, capped at the grant. */
 export async function settleGrant(env: Env, sessionId: string, elapsedSeconds: number, status = "closed") {
-  const g = await env.DB.prepare("SELECT email, grant_seconds, used_seconds FROM grants WHERE session_id = ?").bind(sessionId).first<{ email: string; grant_seconds: number; used_seconds: number }>();
+  const g = await env.DB.prepare("SELECT email, grant_seconds, used_seconds, created_at FROM grants WHERE session_id = ?").bind(sessionId).first<{ email: string; grant_seconds: number; used_seconds: number; created_at: number }>();
   if (!g) return { ok: false as const };
   if (g.used_seconds !== -1) {
     const r = await remainingSeconds(env, g.email, false);
     return { ok: true as const, already: true, remaining: r.remaining };
   }
-  const used = status === "start_failed" ? 0 : Math.max(0, Math.min(g.grant_seconds, Math.round(Number(elapsedSeconds) || 0)));
+  let sec = Math.round(Number(elapsedSeconds) || 0);
+  if (status !== "start_failed" && sec <= 0) sec = Math.max(0, Math.round((nowMs() - Number(g.created_at || nowMs())) / 1000)); // never trust a zero elapsed time
+  const used = status === "start_failed" ? 0 : Math.max(0, Math.min(g.grant_seconds, sec));
   const marker = nowMs() * 1000 + Math.floor(Math.random() * 1000); // unique: a grant is charged once
   await env.DB.batch([
     env.DB.prepare("UPDATE grants SET used_seconds = ?, closed_at = ? WHERE session_id = ? AND used_seconds = -1").bind(used, marker, sessionId),

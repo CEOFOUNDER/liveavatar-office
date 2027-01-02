@@ -607,14 +607,15 @@ function stop(notify = true) {
   const em = $("email").value.trim();
   // Local estimate first (same time origin as the countdown), then the server's settled balance.
   if (remainingSec != null && legStart) remainingSec = Math.max(0, Math.round((remainingSec - (Date.now() - legStart) / 1000) * 10) / 10);
+  // closeLeg reads legStart and sessionIds synchronously: call it before either is reset.
+  const closing = notify ? closeLeg() : null;
   legStart = 0;
-  if (notify && reportToken && sessionIds.length && !reportDone) {
+  if (notify && reportToken && !reportDone) {
     reportDone = true;
-    const w = wizard(); const tok = reportToken;
+    const w = wizard(); const tok = reportToken; sessionIds = [];
     setStatus(`Entretien terminé.${minSummary()} Rédaction de votre compte rendu, il arrive par e-mail à ${em.replace(/^(.).*@/, "$1***@")} dans quelques minutes…`);
-    const closing = closeLeg(); sessionIds = []; // settle the minutes first: closeLeg reads the last session id
-    closing.then(() => sendReport(tok, w, em));
-  } else { const closing = closeLeg(); sessionIds = []; setStatus(`Entretien terminé.${minSummary()} Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.`); closing.catch(() => {}); }
+    (closing || Promise.resolve()).then(() => sendReport(tok, w, em));
+  } else { sessionIds = []; if (closing) closing.catch(() => {}); setStatus(`Entretien terminé.${minSummary()} Vous pouvez recommencer quand vous voulez. Rien n'a été conservé.`); }
 }
 async function sendReport(tok, w, em) {
   const masked = em.replace(/^(.).*@/, "$1***@");

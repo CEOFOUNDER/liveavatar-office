@@ -30,44 +30,26 @@ async function getFonts(env: Env): Promise<{ regular: Uint8Array; bold: Uint8Arr
   return fontCache;
 }
 
-export interface PdfOut { bytes: Uint8Array; pages: number; checks: ReturnType<typeof checkPdf>; fonts: string[]; sizes: number[] }
+export interface PdfOut { bytes: Uint8Array; pages: number; checks: ReturnType<typeof checkPdf>; fonts: string[]; sizes: number[]; ms?: { compose: number; render: number } }
 
 /** Builds the PDF from an already generated plan (two layout passes: the table of contents needs page numbers). */
 export async function pdfFromPlan(env: Env, plan: any, title: string): Promise<PdfOut> {
   const fonts = await getFonts(env);
-  // Spec v2.0: at least 20 pages. The content is fixed, so the leading is raised step by step (1.42 → 1.81) until
-  // the composed document reaches the minimum; the layout itself never changes between passes.
-  // 1) Raise the leading step by step (best typography first). 2) If that is not enough, start some sections on a
-  // new page (least number of breaks first). Each candidate is scored by the spec checks (>= 20 pages, no page < 65 %).
-  const LEAD = [1.42, 1.48, 1.54, 1.60, 1.66, 1.72, 1.75, 1.78, 1.81];
-  const COMBOS: string[][] = [[], ["3"], ["2"], ["4"], ["2", "3"], ["3", "4"], ["2", "3", "4"]];
-  const build = (lead: number, brk: string[], ext = false) => {
-    setLeading(lead);
-    const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; dry.sectionBreaks = new Set(brk); compose(dry, plan, null, { extended: ext });
-    const e = new Eng(fonts.regular, fonts.bold); e.sectionBreaks = new Set(brk);
+  // Spec v3 §2: one fixed template, no leading search, no spacing stretch. The 20-page minimum comes from the
+  // content budgets; when a plan is short, the deterministic section 7 (no model call) is added once.
+  const build = (ext: boolean) => {
+    const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; compose(dry, plan, null, { extended: ext });
+    const e = new Eng(fonts.regular, fonts.bold);
     compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext });
     return e;
   };
-  const score = (e: Eng) => {
-    const c = checkPdf(e, [], []);
-    return { c, s: (c.minFillOk ? 10 : 0) + (c.lastFillOk ? 2 : 0) + (e.pages.length >= 20 ? 5 : 0) + e.pages.length / 100 - c.shortPages.length };
-  };
-  const GOOD = 17; // >= 20 pages, no short page, full last content page
-  let eng!: Eng, best = -1;
-  for (const lead of LEAD) { const e = build(lead, []); const r = score(e); if (r.s > best) { best = r.s; eng = e; } if (r.s >= GOOD) break; }
-  if (best < GOOD) for (const brk of COMBOS) {
-    for (const l2 of [1.60, 1.66, 1.72, 1.75, 1.78, 1.81]) { const e = build(l2, brk); const r = score(e); if (r.s > best) { best = r.s; eng = e; } }
-    if (best >= GOOD) break;
-  }
-  // Last resort: add the deterministic "criterion profile & training plan" section (no model call).
-  if (best < GOOD) for (const l2 of [1.54, 1.60, 1.66, 1.72, 1.75, 1.78, 1.81]) {
-    const e = build(l2, [], true); const r = score(e); if (r.s > best) { best = r.s; eng = e; }
-    if (best >= GOOD) break;
-  }
-  fixFills(eng);
+  const t0 = Date.now();
+  let eng = build(false);
+  if (eng.pages.length < 20) eng = build(true);
+  const composeMs = Date.now() - t0;
   eng.finish();
   const r = await renderPdf(eng, fonts, { title: "Rapport d'entretien " + (plan?.meta?.company || ""), author: "AI Coach Entretien Cadre", subject: title });
-  return { bytes: r.bytes, pages: eng.pages.length, checks: checkPdf(eng, r.sizes, r.fonts), fonts: r.fonts, sizes: r.sizes };
+  return { bytes: r.bytes, pages: eng.pages.length, checks: { ...checkPdf(eng, r.sizes, r.fonts), ...eng.defects() } as any, fonts: r.fonts, sizes: r.sizes, ms: { compose: composeMs, render: Date.now() - t0 - composeMs } };
 }
 
 /** Full pipeline: model → plan → PDF. Throws when the plan cannot be produced. */
@@ -81,6 +63,6 @@ export async function buildReportPdf(env: Env, ctx: PlanCtx): Promise<PdfOut & {
 export async function storePdf(env: Env, token: string, out: PdfOut, ttlMs: number) {
   const now = Date.now();
   try { await env.DB.prepare("DELETE FROM report_pdfs WHERE expires_at < ?").bind(now).run(); } catch (e) { console.error("[frPdf] purge", (e as Error).message); }
-  const info = JSON.stringify({ pages: out.pages, minFillOk: out.checks.minFillOk, sizes: out.checks.sizes, fonts: out.checks.fonts, shortPages: out.checks.shortPages }).slice(0, 1000);
+  const info = JSON.stringify({ pages: out.pages, ms: out.ms, overlaps: ((out.checks as any).overlaps || []).length, overflow: ((out.checks as any).overflow || []).length, minFillOk: out.checks.minFillOk, sizes: out.checks.sizes, fonts: out.checks.fonts, shortPages: out.checks.shortPages }).slice(0, 1000);
   await env.DB.prepare("INSERT OR REPLACE INTO report_pdfs (token, bytes, pages, info, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, out.bytes, out.pages, info, now, now + ttlMs).run();
 }

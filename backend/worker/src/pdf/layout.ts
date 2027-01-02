@@ -13,9 +13,9 @@ export const CRITERIA = ["Clarté et concision", "Preuves chiffrées", "Pertinen
 const M = 56.7; // 20 mm
 const TOP = M, BOTTOM = A4.h - M;
 const W = A4.w - 2 * M;
-let LH = 1.42;
-/** Body leading factor (1.42 by default; raised by the composer to reach the 20-page minimum). */
-export function setLeading(v: number) { LH = v; }
+/** Fixed body leading factor (spec v3 §2): the template never stretches the text between lines. */
+let LH = 1.5;
+export function setLeading(v: number) { LH = v; } // test harness only; production keeps 1.5
 export function leading() { return LH; }
 
 export const scoreColor = (v: number) => (v >= 3.5 ? "#2E7D32" : v >= 2.5 ? "#C77700" : "#C62828");
@@ -57,14 +57,14 @@ export class Eng {
   newPage() { if (this.pages.length && !this.dry && (this.y <= TOP + 1 || this.pages[this.page].ops.length === 0)) { /* empty page: refuse */ this.y = TOP; return; } this.pages.push({ ops: [] }); this.maxY.push(TOP); this.y = TOP; }
   get fill() { return (this.maxY[this.page] - TOP) / (BOTTOM - TOP); }
   width(s: string, size: number, bold = false) { const f = bold ? this.bold : this.reg; let w = 0; for (const ch of s) w += f.advance(f.cmap.get(ch.codePointAt(0)!) ?? f.cmap.get(0x3f) ?? 0); return (w * size) / f.upem; }
-  wrap(s: string, size: number, width = W): Inline[][] {
+  wrap(s: string, size: number, width = W, bold = false): Inline[][] {
     const lines: Inline[][] = []; let cur: Inline[] = []; let cw = 0;
     const tagW = (t: string) => this.width(t, S.small) + 10;
     for (const run of parseInline(s)) {
       if (run.tag) { const w = tagW(run.tag) + 3; if (cw + w > width && cur.length) { lines.push(cur); cur = []; cw = 0; } cur.push(run); cw += w; continue; }
       const words = run.text.split(/(\s+)/).filter((x) => x.length);
       for (const wd of words) {
-        const w = this.width(wd, size, run.bold);
+        const w = this.width(wd, size, run.bold || bold);
         if (cw + w > width && cur.length && !/^\s+$/.test(wd)) { lines.push(cur); cur = []; cw = 0; if (/^\s+$/.test(wd)) continue; }
         const lastR = cur[cur.length - 1];
         if (lastR && lastR.bold === run.bold && !lastR.tag) lastR.text += wd; else cur.push({ text: wd, bold: run.bold });
@@ -91,7 +91,7 @@ export class Eng {
   /** Paragraph; returns height used. gap = space before. */
   para(s: string, o: { size?: number; bold?: boolean; color?: string; gap?: number; after?: number; x?: number; w?: number; lh?: number } = {}) {
     const size = o.size ?? S.body, lh = (o.lh ?? LH) * size, x = o.x ?? M, w = o.w ?? W;
-    const lines = this.wrap(s, size, w);
+    const lines = this.wrap(s, size, w, !!o.bold);
     const gap = o.gap ?? 0, after = o.after ?? 0;
     if (gap) this.ensure(gap + lh);
     this.y += gap;
@@ -133,7 +133,7 @@ export class Eng {
     this.tocAt(label, this.page);
   }
   h2(title: string) {
-    const lines = this.wrap(title, S.h2, W).map((l) => l.map((r) => r.text).join(""));
+    const lines = this.wrap(title, S.h2, W, true).map((l) => l.map((r) => r.text).join(""));
     const h = 8 + lines.length * S.h2 * 1.35 + 3 + 3 * S.body * LH;
     this.ensure(h);
     this.y += 6;
@@ -209,7 +209,9 @@ export class Eng {
   /** Table with header row, repeated on page breaks; cols in pt. Cells may contain **bold** and [[tag]]. */
   table(cols: number[], header: string[], rows: (string | { text: string; color?: string; bold?: boolean })[][], o: { size?: number; gap?: number; firstColBold?: boolean } = {}) {
     const size = o.size ?? S.small, padX = 5, padY = 4.5;
-    const rowH = (r: (string | { text: string; color?: string; bold?: boolean })[]) => Math.max(...r.map((c, i) => this.wrap(typeof c === "string" ? c : c.text, size, cols[i] - padX * 2).length * size * 1.32)) + padY * 2;
+    // Measure exactly what is drawn: the first column may be drawn in bold (wider), never measure the plain text.
+    const cellText = (c: (string | { text: string; color?: string; bold?: boolean }), i: number) => { const t = typeof c === "string" ? c : c.text; return o.firstColBold && i === 0 && !t.startsWith("**") ? `**${t}**` : t; };
+    const rowH = (r: (string | { text: string; color?: string; bold?: boolean })[]) => Math.max(...r.map((c, i) => this.wrap(cellText(c, i), size, cols[i] - padX * 2).length * size * 1.32)) + padY * 2;
     const hh = header.length ? rowH(header.map((h) => `**${h}**`)) : 0;
     const hs = rows.map(rowH);
     if (o.gap) { this.ensure(o.gap + hh + (hs[0] || 0)); this.y += o.gap; }
@@ -251,7 +253,7 @@ export class Eng {
       let x = M;
       r.forEach((c, i) => {
         const v = typeof c === "string" ? { text: c } : c;
-        const lines = this.wrap((o.firstColBold && i === 0 && !v.text.startsWith("**") ? `**${v.text}**` : v.text), size, cols[i] - padX * 2);
+        const lines = this.wrap(cellText(c, i), size, cols[i] - padX * 2);
         lines.forEach((l, li) => this.line(li === 0 && v.bold ? l.map((q) => ({ ...q, bold: true })) : l, x + padX, this.y + padY + size * 0.95 + li * size * 1.32, size, v.color ?? C.text));
         x += cols[i];
       });
@@ -280,6 +282,19 @@ export class Eng {
   }
   headerLeft = ""; headerRight = "";
   fills() { return this.maxY.map((m) => (m - TOP) / (BOTTOM - TOP)); }
+  /** Layout defects (spec v3 §6): overlapping text, text outside the text column. */
+  defects() {
+    const overlaps: string[] = [], overflow: string[] = [];
+    this.pages.forEach((p, pi) => {
+      const bx = p.ops.filter((o) => o.k === "t").map((o: any) => ({ x: o.x, t: o.y - o.size * 0.96, b: o.y + o.size * 0.25, r: o.x + this.width(String(o.text).replace(/\s+$/, ""), o.size, !!o.bold), text: String(o.text).slice(0, 24) }));
+      for (const q of bx) if (q.r > M + W + 0.6 || q.x < M - 0.6) overflow.push(`p${pi + 1} «${q.text}»`);
+      for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) {
+        const a = bx[i], b = bx[j];
+        if (Math.min(a.r, b.r) - Math.max(a.x, b.x) > 0.6 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0.6) overlaps.push(`p${pi + 1} «${a.text}» / «${b.text}»`);
+      }
+    });
+    return { overlaps, overflow };
+  }
 }
 
 export async function renderPdf(eng: Eng, fonts: { regular: Uint8Array; bold: Uint8Array }, meta: { title: string; author: string; subject?: string }) {

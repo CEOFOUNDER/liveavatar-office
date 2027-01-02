@@ -3,6 +3,8 @@
  * Every page decision goes through the layout engine; the plan never controls fonts, colours or breaks.
  */
 import { Eng, C, S, M, W, BOTTOM, TOP, CRITERIA, scoreColor, fr1 } from "./layout";
+import { stripTags, stripTitle } from "../langfr";
+const stripTagsDeep = <T>(v: T): T => (typeof v === "string" ? (stripTags(v) as any) : Array.isArray(v) ? (v.map((x) => stripTagsDeep(x)) as any) : v && typeof v === "object" ? (Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stripTagsDeep(x)])) as any) : v);
 
 export interface PlanMeta { role: string; company: string; location: string; candidate: string; seniority: string; company_type: string; stage: string; skills: string; focus: string; interview_date: string; duration: string; language: string; reference: string }
 export interface PlanQuestion { kind: string; title: string; time: string; quote: string; why: string; base_answer: string; strong_answer: string; your_answer: string; analysis: string; scores: number[]; reasons: string[]; if_returns: string[] }
@@ -32,13 +34,22 @@ export const CRITERION_ADVICE = [
   "Ce que le candidat a fait lui-même, décidé, arbitré. « Nous avons fait » efface la contribution ; « j'ai convaincu le COMEX en deux semaines » la rend visible.",
   "Un lien explicite avec un enjeu de l'entreprise et le poste : comment la première action des 90 jours sert cet enjeu.",
 ];
+/** Heading of a question: the template draws the type and the number (spec v3 §8). */
+export function qHeads(p: Plan): string[] {
+  let n = 0;
+  return p.questions.map((q) => {
+    const t = stripTitle(q.title), num = q.kind === "implicit" ? "Sujet implicite" : `Question ${++n}`;
+    return t ? `${num} · ${t}` : num;
+  });
+}
+
 export function tocLabels(p: Plan, extended = false) {
   const l: { level: number; label: string }[] = [
     { level: 0, label: "Résumé" },
     { level: 0, label: "1  Rappel du poste et données partagées" },
     { level: 0, label: "2  Le contexte vu par l'entreprise" },
     { level: 0, label: "3  Analyse de l'entretien, question par question" },
-    ...p.questions.map((q) => ({ level: 1, label: q.title })),
+    ...qHeads(p).map((label) => ({ level: 1, label })),
     { level: 0, label: "4  Questions à préparer pour l'entretien réel" },
     { level: 0, label: "5  Pièges à éviter" },
     { level: 0, label: "6  Conclusion" },
@@ -49,7 +60,8 @@ export function tocLabels(p: Plan, extended = false) {
 }
 
 export interface TocHit { label: string; page: number }
-export function compose(e: Eng, p: Plan, tocPages: TocHit[] | null, opts: ComposeOpts = {}) {
+export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: ComposeOpts = {}) {
+  const p = stripTagsDeep(pIn); // spec v3 §5: no inline origin tags in the text
   const m = p.meta;
   e.headerLeft = `Rapport d'entretien · ${m.company}`;
   e.headerRight = "AI Coach Entretien Cadre";
@@ -60,8 +72,9 @@ export function compose(e: Eng, p: Plan, tocPages: TocHit[] | null, opts: Compos
   e.y += 46;
   e.op({ k: "t", x: M, y: e.y, size: S.body, color: C.sec, text: "Préparation au poste de" });
   e.y += 30;
-  { const lines = e.wrap(m.role, S.h0, W); for (const l of lines) { e.y += S.h0 * 1.2; e.op({ k: "t", x: M, y: e.y, size: S.h0, bold: true, color: C.accent, text: l.map((r) => r.text).join("") }); } e.y -= S.h0 * 1.2; }
-  e.para(m.location ? `${m.company} — ${m.location}` : m.company, { size: S.body, color: C.sec, gap: 6 });
+  { const lines = e.wrap(m.role, S.h0, W, true); for (const l of lines) { e.y += S.h0 * 1.25; e.op({ k: "t", x: M, y: e.y, size: S.h0, bold: true, color: C.accent, text: l.map((r) => r.text).join("") }); } }
+  e.y += 16; // title descender + 11 pt
+  e.para(m.location ? `${m.company}${m.location.startsWith(m.company) ? " · " + m.location.slice(m.company.length).replace(/^[\s·,]+/, "") : ", " + m.location}` : m.company, { size: S.body, color: C.sec, gap: 0 });
   e.y += 18; e.op({ k: "l", x1: M, y1: e.y, x2: M + W, y2: e.y, color: C.rule, lw: 0.6 }); e.y += 18;
   const rows = [["Candidat", m.candidate], ["Séniorité visée", m.seniority], ["Type d'entreprise", m.company_type], ["Étape de recrutement", m.stage], ["Compétences à valoriser", m.skills], ["Point à travailler", m.focus], ["Date de l'entretien", m.interview_date], ["Durée", m.duration], ["Langue", m.language], ["Référence", m.reference]].filter((r) => r[1]);
   e.table([150, W - 150], [], rows, { size: S.body, firstColBold: true });
@@ -101,21 +114,27 @@ export function compose(e: Eng, p: Plan, tocPages: TocHit[] | null, opts: Compos
     const pg = hit ? hit.page : 0;
     const size = t.level ? S.body : S.body;
     const x = M + t.level * 16;
-    const label = t.label.length > 72 ? t.label.slice(0, 71) + "…" : t.label;
-    e.ensure(S.body * 2.45);
-    e.y += S.body * 2.45 * 0.78;
-    e.op({ k: "t", x, y: e.y, size, bold: !t.level, color: !t.level ? C.accent : C.text, text: label });
-    const lw = e.width(label, size, !t.level), pw = e.width(String(pg), size);
-    const x1 = x + lw + 6, x2 = M + W - pw - 6;
-    if (x2 > x1 + 10) e.op({ k: "l", x1, y1: e.y + 2, x2, y2: e.y + 2, color: C.rule, lw: 0.5 });
-    e.op({ k: "t", x: M + W - pw, y: e.y, size, color: t.level ? C.sec : C.accent, text: String(pg) });
-    e.y += S.body * 2.45 * 0.22;
+    // Entries wrap; nothing is ever truncated with an ellipsis (spec v3 §3).
+    const lns = e.wrap(t.label, size, M + W - x - 36, !t.level).map((l) => l.map((r) => r.text).join(""));
+    lns.forEach((label, li) => {
+      e.ensure(S.body * 2.45);
+      e.y += S.body * 2.45 * 0.78;
+      e.op({ k: "t", x, y: e.y, size, bold: !t.level, color: !t.level ? C.accent : C.text, text: label });
+      if (li === lns.length - 1) {
+        const lw = e.width(label, size, !t.level), pw = e.width(String(pg), size);
+        const x1 = x + lw + 6, x2 = M + W - pw - 6;
+        if (x2 > x1 + 10) e.op({ k: "l", x1, y1: e.y + 2, x2, y2: e.y + 2, color: C.rule, lw: 0.5 });
+        e.op({ k: "t", x: M + W - pw, y: e.y, size, color: t.level ? C.sec : C.accent, text: String(pg) });
+      }
+      e.y += S.body * 2.45 * 0.22;
+    });
   });
   e.breakPage();
   // ---------- 4. Rappel du poste ----------
   e.h1("1", "Rappel du poste et données partagées");
   e.label("Informations saisies avant l'entretien", 4);
   e.table([150, W - 150], [], [["Poste visé", m.role], ["Séniorité visée", m.seniority], ["Type d'entreprise", m.company_type], ["Étape de recrutement", m.stage], ["Compétences à valoriser", m.skills], ["Point à travailler", m.focus], ["Société visée", m.company], ["Langue de l'entretien", m.language]].filter((r) => r[1]), { size: S.body, firstColBold: true });
+  e.para("Origine des informations : l'entretien, les données saisies avant l'entretien, la fiche de poste fournie et la présentation publique de l'entreprise. Les usages courants du métier sont présentés comme tels.", { size: S.small, color: C.sec, gap: 10, after: 2 });
   e.label("Synthèse de l'entreprise", 12);
   e.para(p.role_data.company_synthesis);
   e.label("Fiche de poste fournie", 12);
@@ -136,9 +155,11 @@ export function compose(e: Eng, p: Plan, tocPages: TocHit[] | null, opts: Compos
   e.para("Chaque question réellement posée est reprise telle que le recruteur l'a formulée. Les sujets que vous avez abordés de vous-même sont analysés comme des questions implicites. Chaque analyse suit le même plan : pourquoi la question est posée, une réponse de base, une réponse qui différencie, votre réponse, la lecture de votre réponse, la grille de notes et, si la question revient, la manière d'y répondre.");
   e.label("Comment lire vos notes", 12);
   e.table([W * 0.3, W * 0.7], ["Critère", "Niveau attendu pour ce poste"], CRITERIA.map((c, i) => [c, ["Réponse structurée, 60 à 90 secondes, sans détour", "Chiffres réels, contexte, résultat, durée", "Vocabulaire métier de l'entreprise, cas comparable", "Votre contribution précise, ce qui vous distingue", "Lien explicite avec les enjeux de l'entreprise"][i]]), { size: S.small, firstColBold: true });
+  const heads = qHeads(p);
   p.questions.forEach((q, qi) => {
+    const head = heads[qi];
     const draw = () => {
-      e.h2(q.title);
+      e.h2(head);
       e.box("quote", `${q.kind === "implicit" ? "Sujet abordé de vous-même" : "Recruteur"} · ${q.time}`, q.quote);
       e.label("Pourquoi cette question est posée", 6); e.para(q.why);
       e.label("Exemple de réponse de base", 10); e.para(q.base_answer);
@@ -153,18 +174,18 @@ export function compose(e: Eng, p: Plan, tocPages: TocHit[] | null, opts: Compos
     };
     // Start the question on the current page when its header, the quoted question and "why" fit (no half-empty page);
     // otherwise start it on a fresh page. The rest flows (tables split, boxes split).
-    const head = e.measure(() => {
-      e.h2(q.title);
+    const need = e.measure(() => {
+      e.h2(head);
       e.box("quote", `${q.kind === "implicit" ? "Sujet abordé de vous-même" : "Recruteur"} · ${q.time}`, q.quote);
       e.label("Pourquoi cette question est posée", 6); e.para(q.why);
     });
-    if (BOTTOM - e.y < head + 4 && e.fill >= 0.25) e.newPage();
+    if (BOTTOM - e.y < need + 4 && e.fill >= 0.25) e.newPage();
     draw();
     void qi;
   });
   // ---------- 7. Prepare ----------
   e.h1("4", "Questions à préparer pour l'entretien réel");
-  e.para("Ces questions sont probables pour ce poste sans avoir été posées pendant l'entretien. Préparez-les avec les mêmes critères que la grille de notes.");
+  e.para("Ces questions sont probables pour ce poste sans avoir été posées pendant l'entretien. Elles se préparent avec les mêmes critères que la grille de notes.");
   p.prepare.slice(0, 5).forEach((q) => {
     e.h2(q.question);
     e.label("Pourquoi elle est posée", 4); e.para(q.why);
@@ -188,7 +209,7 @@ export function compose(e: Eng, p: Plan, tocPages: TocHit[] | null, opts: Compos
   e.table([58, W * 0.56 - 58, W * 0.44], ["Jour", "Action", "Résultat attendu"], p.conclusion.plan.slice(0, 8).map((x) => [x.day, x.action, x.result]), { size: S.small, firstColBold: true });
   e.box("action", "Le message clé", p.conclusion.message, 14);
   e.para("Il s'agit d'un retour de pratique, pas d'une décision de recrutement. Ce rapport est conservé 24 heures seulement après l'entretien, puis supprimé. Le compte rendu gratuit reçu par e-mail ne conserve aucune autre donnée.", { size: S.small, color: C.sec, gap: 12 });
-  e.para(`${SIG.title}${SIG.subtitle ? " — " + SIG.subtitle : ""}`, { size: S.small, color: C.text, gap: 4 });
+  e.para(`${SIG.title}${SIG.subtitle ? " · " + SIG.subtitle : ""}`, { size: S.small, color: C.text, gap: 4 });
   // ---------- 9b. Criterion profile & training plan (spec v2.0 §3.6-3.9; added when the report needs its 20 pages) ----------
   if (opts.extended) {
     e.h1("7", "Profil par critère et plan d'entraînement");
@@ -250,9 +271,9 @@ export function compose(e: Eng, p: Plan, tocPages: TocHit[] | null, opts: Compos
     }
     e.y += S.small * 1.45 * 0.78;
     e.op({ k: "t", x: colX(), y: e.y, size: S.small, bold: true, color: bk.who === "Recruteur" ? C.accent : C.sec, text: `${bk.who} · ${bk.a.time}` });
-    e.y += S.small * 1.45 * 0.22 + 1;
+    e.y += S.small * 1.45 * 0.22 + 5; // label descender + 4 pt
     bk.lines.forEach((l, i) => { if (i) e.y += S.small * 1.32; e.line(l, colX(), e.y + S.small * 0.8, S.small); });
-    e.y += 6;
+    e.y += 10; // last line descender + 6 pt before the next speaker
     acc += bk.h;
   }
   return e.tocs;
@@ -288,7 +309,7 @@ export function fixFills(e: Eng, minFill = 0.65, maxShift = 30) {
 export function checkPdf(e: Eng, sizes: number[], fonts: string[]) {
   const fills = e.fills();
   const fa = e.annexPages.length ? Math.min(...e.annexPages) : fills.length; // the page before the annex is the last content page
-  const skip = new Set([0, fills.length - 1, fa - 1, ...e.annexPages]); // title, last content page, page before the annex, annex (2 columns)
+  const skip = new Set([0, 2, fills.length - 1, fa - 1, ...e.annexPages]); // cover, table of contents (one page by design), last content page, page before the annex, annex (2 columns)
   const short = fills.map((f, i) => ({ page: i + 1, fill: Math.round(f * 100) })).filter((x) => !skip.has(x.page - 1) && x.fill < 65);
   // Spec §6.10: the conclusion never ends on a page under 50 % (40 % accepted after spacing) (the last content page before the annex).
   const lastFill = fills.length > 1 ? fills[Math.max(1, fa - 1)] : 1;

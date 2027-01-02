@@ -67,11 +67,27 @@ export async function buildReportPdf(env: Env, ctx: PlanCtx): Promise<PdfOut & {
   return { ...out, plan };
 }
 
+/** Spec v4.0 §9: blocking checks. Fonts, styles, ink, radius and glyphs are deterministic; pages, overlaps and overflow depend on the content. */
+export function blocking(pdf: Pick<PdfOut, "pages" | "checks">): string[] {
+  const c: any = pdf.checks; const f: string[] = [];
+  if (pdf.pages < 20) f.push("pages<20");
+  if (!(c.fonts || []).every((x: string) => x === "Liberation Sans")) f.push("font");
+  if (!c.stylesOk) f.push("styles");
+  if (!c.minSizeOk) f.push("minSize");
+  if (!c.inkOnly) f.push("ink");
+  if (!c.noRadius) f.push("radius");
+  if (c.glyphs) f.push("glyphs");
+  if ((c.overlaps || []).length) f.push("overlaps");
+  if ((c.overflow || []).length) f.push("overflow");
+  if (!c.minFillOk) f.push("shortPages");
+  return f;
+}
+
 /** Stores the PDF beside the detailed report (same token, same 24 h lifetime). */
 export async function storePdf(env: Env, token: string, out: PdfOut, ttlMs: number) {
   const now = Date.now();
   try { await env.DB.prepare("DELETE FROM report_pdfs WHERE expires_at < ?").bind(now).run(); } catch (e) { console.error("[frPdf] purge", (e as Error).message); }
   const ck: any = out.checks;
-  const info = JSON.stringify({ pages: out.pages, lang: (out as any).lang, ms: out.ms, styles: ck.styles, minSize: ck.minSize, inkOnly: ck.inkOnly, radius: ck.noRadius, glyphs: ck.glyphs, overlaps: (ck.overlaps || []).length, overflow: (ck.overflow || []).length, minFillOk: ck.minFillOk, sizes: ck.sizes, fonts: ck.fonts, shortPages: ck.shortPages }).slice(0, 1000);
+  const info = JSON.stringify({ pages: out.pages, lang: (out as any).lang, blocked: (out as any).blocked || [], ms: out.ms, styles: ck.styles, minSize: ck.minSize, inkOnly: ck.inkOnly, radius: ck.noRadius, glyphs: ck.glyphs, overlaps: (ck.overlaps || []).length, overflow: (ck.overflow || []).length, minFillOk: ck.minFillOk, sizes: ck.sizes, fonts: ck.fonts, shortPages: ck.shortPages }).slice(0, 1000);
   await env.DB.prepare("INSERT OR REPLACE INTO report_pdfs (token, bytes, pages, info, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, out.bytes, out.pages, info, now, now + ttlMs).run();
 }

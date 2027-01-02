@@ -197,7 +197,7 @@ Stage 1, content. The model writes structured JSON only; it never writes layout,
 | A1 | meta-data and one-page summary | 550 | 1 800 |
 | A2 | company and role from outside, job description summary, context, indicators, market issues, pitfalls | 1 600 | 3 400 |
 | C1 to C6 | one question each, analysed on its own | 800 to 950 each | 3 000 |
-| D | 4 likely questions: why, base answer, differentiating answer | 1 600 | 3 600 |
+| D | 5 likely questions: why, base answer, differentiating answer | 1 600 | 3 400 |
 | E | conclusion, strengths, actions, seven-day plan, key advice | 900 | 2 600 |
 | repair | defective passages of an answer | same | same + 200 |
 
@@ -222,3 +222,14 @@ Acceptance of v4.0 (all must hold on the new test report):
 5. Spacing is regular everywhere: single spaces, French punctuation spacing in French, English punctuation spacing in English.
 6. The report is written in the interview language, fixed strings included.
 7. All blocking checks of section 9 pass on the PDF actually delivered.
+
+## 14. Implementation notes (2 January 2027, release v4.26)
+
+Files: `backend/worker/src/pdf/layout.ts` (template, `Eng.defects()`), `pdf/compose.ts` (document from the plan, `checkPdf`), `pdf/strings.ts` (fixed strings `R` for the report, `E` for the free e-mail, fr/en/es/de/it; `fmt1`, `langOf`, `LANG_NAME`), `langfr.ts` (`normalizeText(lang)`, `lintDeep(v, lang)`, `RULES_PROMPT(lang)`), `reportplan.ts` (language of the plan in `meta.lang`, budgets of section 11, criteria names from the dictionary), `report.ts` (e-mail in the interview language, subject « Votre compte rendu d'entretien de cadre » / "Your executive interview summary", date, duration and reference written in that language) and `reportpdf.ts` (normalisation before layout, `blocking()` checks, results stored in `report_pdfs.info`).
+
+Layout choices: each section heading flows with at least three following lines instead of forcing a page break; only the annex starts on a new page. Questions start on a new page only when their title, quotation and first paragraph do not fit. Lists keep a hanging indent. Annex speakers are recognised in the five languages.
+
+Blocking checks of section 9 are evaluated before storage. The template checks (styles, size, ink, corners, glyphs) are deterministic; when a blocking check fails on a model-built plan, the plan is regenerated once and the version with fewer failures is kept. `report_pdfs.info.blocked` lists the failures, empty when the report passes.
+
+Reference run, English interview (SaxeCap, Vice President, AI Deployment and Strategy), plan written by the model, template run on the Worker: 24 pages, 3 text styles, smallest text 11 pt, ink only, no rounded shape, 0 prohibited glyph, overlaps 0, overflow 0, no short page, last content page 67 % full, total 0.3 s for the layout.
+

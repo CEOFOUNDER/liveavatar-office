@@ -143,7 +143,7 @@ export function interviewMeta(meta: any, wizard: any, token: string) {
 /** D1 bindings may hand a BLOB back as ArrayBuffer, a typed array or a plain number array, depending on the runtime. */
 export function toBytes(v: any): ArrayBuffer {
   if (v instanceof ArrayBuffer) return v;
-  if (ArrayBuffer.isView(v)) return v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength);
+  if (ArrayBuffer.isView(v)) return v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength) as ArrayBuffer;
   if (Array.isArray(v)) return Uint8Array.from(v).buffer as ArrayBuffer;
   if (v && typeof v === "object" && Array.isArray((v as any).data)) return Uint8Array.from((v as any).data).buffer as ArrayBuffer;
   return new ArrayBuffer(0);

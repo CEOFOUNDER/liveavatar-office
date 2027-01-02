@@ -1,2 +1,3 @@
 __pycache__/
 backend/worker/.dev.vars
+backend/worker/dist/

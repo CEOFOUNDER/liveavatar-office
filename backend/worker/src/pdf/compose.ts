@@ -46,7 +46,7 @@ const levelText = (v: number, L: ReportStr) => L.levels[levelOf(v)];
 /** Section keys in page order; the number shown before each title is its rank (the language section shifts the rest). */
 const SEC = ["p1", "p2", "p3", "lr", "p4", "p5", "p6", "p7"] as const;
 const secNum = (p: Plan, k: string) => { const ks = p.language_review ? [...SEC] : SEC.filter((x) => x !== "lr"); const i = ks.indexOf(k as any); return String(i + 1); };
-export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr, review?: string) {
+export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr, review?: string, journal = false) {
   const N = (k: string) => `${secNum(p, k)}  `;
   return [
     { level: 0, label: L.summaryTitle },
@@ -59,12 +59,13 @@ export function tocLabels(p: Plan, extended = false, L: ReportStr = R.fr, review
     { level: 0, label: N("p5") + L.p5 },
     { level: 0, label: N("p6") + L.p6 },
     ...(extended ? [{ level: 0, label: N("p7") + L.p7 }] : []),
+    ...(journal ? [{ level: 0, label: L.jbTitle }] : []),
     { level: 0, label: L.annex },
   ];
 }
 
 export interface TocHit { label: string; page: number }
-export interface ComposeOpts { extended?: boolean }
+export interface ComposeOpts { extended?: boolean; journal?: boolean }
 export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: ComposeOpts = {}) {
   const lang = planLang(pIn);
   const L = R[lang];
@@ -117,7 +118,7 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
   // ---------- 3. Table of contents (label and page number, no leader dots) ----------
   e.h1("", L.tocTitle);
   e.y += 10;
-  tocLabels(p, !!opts.extended, L, (p.meta as any).review).forEach((t) => {
+  tocLabels(p, !!opts.extended, L, (p.meta as any).review, !!opts.journal).forEach((t) => {
     const hit = tocPages ? tocPages.find((h) => h.label === t.label) : undefined;
     const pg = hit ? hit.page : 0;
     const x = M + t.level * 16, size = S.body, lh = size * 1.6;
@@ -263,6 +264,16 @@ export function compose(e: Eng, pIn: Plan, tocPages: TocHit[] | null, opts: Comp
     const skills = n(m.skills) || (lang === "fr" ? "vos compétences clés" : "your key skills");
     const comp = company || (lang === "fr" ? "l'entreprise" : "the company");
     e.box("action", L.goldenLabel, L.golden.replace("{s}", skills).replace("{c}", comp), 16);
+  }
+  // ---------- 9c. Practice log (deterministic; added only when the report still misses pages) ----------
+  if (opts.journal) {
+    e.breakPage();
+    e.h1("", L.jbTitle);
+    e.para(L.jbIntro, { gap: 10 });
+    const rows: any[][] = p.questions.map((q) => [n(q.title), fmtScore(qMean(q), lang), "", ""]);
+    L.jbDays.forEach((d) => rows.push([d, "", "", ""]));
+    e.table([W * 0.4, 64, 64, W * 0.6 - 128], L.jbH, rows, { firstColBold: true });
+    e.box("action", L.goldenLabel, L.jbNote, 16);
   }
   // ---------- 10. Annex ----------
   e.breakPage();

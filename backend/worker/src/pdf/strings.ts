@@ -19,6 +19,7 @@ export interface ReportStr {
   guideLabel: string; guideText: string;
   tocTitle: string;
   p1: string; p2: string; p3: string; p4: string; p5: string; p6: string; p7: string; annex: string;
+  jbTitle: string; jbIntro: string; jbH: [string, string, string, string]; jbDays: string[]; jbNote: string;
   qWord: string; implicitWord: string; interviewer: string; candidate: string; implicitIntro: string;
   meta: { candidate: string; seniority: string; companyType: string; stage: string; skills: string; focus: string; date: string; duration: string; language: string; reference: string; role: string; company: string; interviewLang: string };
   levelFallback: string; levels: [string, string, string]; // high, middle, low
@@ -86,6 +87,11 @@ export const R: Record<Lang, ReportStr> = {
     method: ["**Contexte en une phrase** : où, quand, quelle taille d'équipe et quel enjeu.", "**Action personnelle** : ce que vous avez décidé et fait, avec la résistance rencontrée.", "**Résultat chiffré** : ce qui a changé, de combien, en combien de temps.", "**Lien avec le poste** : pourquoi cet exemple compte pour cette entreprise maintenant."],
     goldenLabel: "Règle d'or", golden: "Le recruteur retient un exemple, pas une liste. Pour chaque compétence mise en avant ({s}), préparez un exemple unique, chiffré et relié à un enjeu de {c}.",
     page: (n, t) => `Page ${n} sur ${t}`, sigTitle: "AI Coach Entretien Cadre", sigSubtitle: "Entraînement d'entretien pour cadres",
+    jbTitle: "Annexe B : journal de pratique",
+    jbIntro: "Ce journal sert au prochain entraînement. La note obtenue est celle de l'entretien analysé ; la note à viser et l'exemple chiffré restent à compléter par le candidat.",
+    jbH: ["Question", "Note obtenue", "Note à viser", "Exemple chiffré à préparer"],
+    jbDays: ["J1", "J2", "J3", "J4", "J5", "J6", "J7"],
+    jbNote: "Règle : une question, un exemple, un chiffre. Une réponse tient en 60 à 90 secondes ; si elle dépasse, coupez le contexte, pas le résultat.",
   },
   en: {
     interviewLangName: "English", reportLine: "AI Coach Entretien Cadre · Interview report",
@@ -132,6 +138,11 @@ export const R: Record<Lang, ReportStr> = {
     method: ["**Context in one sentence**: where, when, team size and what was at stake.", "**Personal action**: what you decided and did, with the resistance met.", "**Quantified result**: what changed, by how much, in how long.", "**Link with the role**: why this example matters for this company now."],
     goldenLabel: "Golden rule", golden: "The interviewer remembers one example, not a list. For each skill highlighted ({s}), prepare one unique, quantified example linked to an issue of {c}.",
     page: (n, t) => `Page ${n} of ${t}`, sigTitle: "AI Coach Entretien Cadre", sigSubtitle: "Executive interview practice",
+    jbTitle: "Annex B: practice log",
+    jbIntro: "This log is used for the next practice session. The score shown is the one from the interview analysed; the target score and the quantified example are filled in by the candidate.",
+    jbH: ["Question", "Score obtained", "Target score", "Quantified example to prepare"],
+    jbDays: ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7"],
+    jbNote: "Rule: one question, one example, one figure. An answer lasts 60 to 90 seconds; if it runs longer, cut the context, not the result.",
   },
   es: {
     interviewLangName: "Español", reportLine: "AI Coach Entretien Cadre · Informe de entrevista",
@@ -178,6 +189,11 @@ export const R: Record<Lang, ReportStr> = {
     method: ["**Contexto en una frase**: dónde, cuándo, tamaño del equipo y qué estaba en juego.", "**Acción personal**: lo que usted decidió e hizo, con la resistencia encontrada.", "**Resultado cifrado**: qué cambió, cuánto y en cuánto tiempo.", "**Vínculo con el puesto**: por qué este ejemplo importa para esta empresa ahora."],
     goldenLabel: "Regla de oro", golden: "El entrevistador recuerda un ejemplo, no una lista. Para cada competencia destacada ({s}), prepare un ejemplo único, cifrado y ligado a un reto de {c}.",
     page: (n, t) => `Página ${n} de ${t}`, sigTitle: "AI Coach Entretien Cadre", sigSubtitle: "Entraînement d'entretien pour cadres",
+    jbTitle: "Annexe B : journal de pratique",
+    jbIntro: "Ce journal sert au prochain entraînement. La note obtenue est celle de l'entretien analysé ; la note à viser et l'exemple chiffré restent à compléter par le candidat.",
+    jbH: ["Question", "Note obtenue", "Note à viser", "Exemple chiffré à préparer"],
+    jbDays: ["J1", "J2", "J3", "J4", "J5", "J6", "J7"],
+    jbNote: "Règle : une question, un exemple, un chiffre. Une réponse tient en 60 à 90 secondes ; si elle dépasse, coupez le contexte, pas le résultat.",
   },
   de: {
     interviewLangName: "Deutsch", reportLine: "AI Coach Entretien Cadre · Interviewbericht",
@@ -224,6 +240,11 @@ export const R: Record<Lang, ReportStr> = {
     method: ["**Kontext in einem Satz**: wo, wann, Teamgröße und was auf dem Spiel stand.", "**Eigene Handlung**: was Sie entschieden und getan haben, mit dem Widerstand, auf den Sie gestoßen sind.", "**Ergebnis mit Zahl**: was sich geändert hat, um wie viel, in welcher Zeit.", "**Bezug zur Stelle**: warum dieses Beispiel für dieses Unternehmen jetzt zählt."],
     goldenLabel: "Goldene Regel", golden: "Der Interviewer merkt sich ein Beispiel, keine Liste. Für jede hervorgehobene Kompetenz ({s}) bereiten Sie ein einziges Beispiel mit Zahlen vor, verbunden mit einer Herausforderung von {c}.",
     page: (n, t) => `Seite ${n} von ${t}`, sigTitle: "AI Coach Entretien Cadre", sigSubtitle: "Entraînement d'entretien pour cadres",
+    jbTitle: "Annexe B : journal de pratique",
+    jbIntro: "Ce journal sert au prochain entraînement. La note obtenue est celle de l'entretien analysé ; la note à viser et l'exemple chiffré restent à compléter par le candidat.",
+    jbH: ["Question", "Note obtenue", "Note à viser", "Exemple chiffré à préparer"],
+    jbDays: ["J1", "J2", "J3", "J4", "J5", "J6", "J7"],
+    jbNote: "Règle : une question, un exemple, un chiffre. Une réponse tient en 60 à 90 secondes ; si elle dépasse, coupez le contexte, pas le résultat.",
   },
   it: {
     interviewLangName: "Italiano", reportLine: "AI Coach Entretien Cadre · Rapporto di colloquio",
@@ -270,6 +291,11 @@ export const R: Record<Lang, ReportStr> = {
     method: ["**Contesto in una frase**: dove, quando, dimensione del team e posta in gioco.", "**Azione personale**: ciò che ha deciso e fatto, con la resistenza incontrata.", "**Risultato cifrato**: che cosa è cambiato, di quanto, in quanto tempo.", "**Legame con il ruolo**: perché questo esempio conta per questa azienda oggi."],
     goldenLabel: "Regola d'oro", golden: "L'intervistatore ricorda un esempio, non un elenco. Per ogni competenza valorizzata ({s}), prepari un solo esempio, cifrato e legato a una sfida di {c}.",
     page: (n, t) => `Pagina ${n} di ${t}`, sigTitle: "AI Coach Entretien Cadre", sigSubtitle: "Entraînement d'entretien pour cadres",
+    jbTitle: "Annexe B : journal de pratique",
+    jbIntro: "Ce journal sert au prochain entraînement. La note obtenue est celle de l'entretien analysé ; la note à viser et l'exemple chiffré restent à compléter par le candidat.",
+    jbH: ["Question", "Note obtenue", "Note à viser", "Exemple chiffré à préparer"],
+    jbDays: ["J1", "J2", "J3", "J4", "J5", "J6", "J7"],
+    jbNote: "Règle : une question, un exemple, un chiffre. Une réponse tient en 60 à 90 secondes ; si elle dépasse, coupez le contexte, pas le résultat.",
   },
 };
 

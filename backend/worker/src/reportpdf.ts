@@ -45,15 +45,16 @@ export async function pdfFromPlan(env: Env, planIn: any, title: string, langIn?:
   const L = R[lang];
   // Spec v3 §2: one fixed template, no leading search, no spacing stretch. The 20-page minimum comes from the
   // content budgets; when a plan is short, the deterministic section 7 (no model call) is added once.
-  const build = (ext: boolean) => {
-    const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; dry.lang = lang; compose(dry, plan, null, { extended: ext });
+  const build = (ext: boolean, jn = false) => {
+    const dry = new Eng(fonts.regular, fonts.bold); dry.dry = true; dry.lang = lang; compose(dry, plan, null, { extended: ext, journal: jn });
     const e = new Eng(fonts.regular, fonts.bold); e.lang = lang;
-    compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext });
+    compose(e, plan, dry.tocs.map((t) => ({ label: t.label, page: t.page + 1 })), { extended: ext, journal: jn });
     return e;
   };
   const t0 = nowMs();
   let eng = build(false);
   if (eng.pages.length < 20) eng = build(true);
+  if (eng.pages.length < 20) eng = build(true, true);
   const composeMs = nowMs() - t0;
   eng.finish();
   const r = await renderPdf(eng, fonts, { title: `${L.reportLine}: ${plan?.meta?.company || ""}`.replace(/[.:]+$/, ""), author: "AI Coach Entretien Cadre", subject: title });

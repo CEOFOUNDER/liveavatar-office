@@ -477,7 +477,10 @@ export async function adminReportQueue(req: Request, env: Env): Promise<Response
 async function buildPdfBg(env: Env, token: string, c: Omit<PlanCtx, "info">) {
   const t0 = nowMs();
   // An injected plan (admin recovery/tests) skips the model entirely: the cron only renders the PDF.
-  const plan: any = (c as any).plan || await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) } as PlanCtx);
+  // A retry (cron timeout, Workers AI 3046) reuses the plan already stored for this token instead of paying for a full regeneration.
+  let stored: any = null;
+  if (!(c as any).plan) { const row: any = await env.DB.prepare("SELECT plan FROM report_plans WHERE token = ? AND expires_at > ?").bind(token, Date.now()).first().catch(() => null); if (row?.plan) { try { stored = JSON.parse(String(row.plan)); } catch {} } }
+  const plan: any = (c as any).plan || stored || await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) } as PlanCtx);
   const contentMs = Math.round(nowMs() - t0);
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS report_plans (token TEXT PRIMARY KEY, plan TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
@@ -491,7 +494,7 @@ async function buildPdfBg(env: Env, token: string, c: Omit<PlanCtx, "info">) {
     try { const p2 = await generatePlan(env, { ...c, info: await companyInfo(c.wizard?.company_url) } as PlanCtx); const o2 = await pdfFromPlan(env, p2, p2.meta.role); if (blocking(o2).length < failed.length) { out = o2; failed = blocking(o2); } } catch (e) { console.error("[frPdf] regenerate", (e as Error).message); }
   }
   (out as any).blocked = failed;
-  out.ms = { ...(out.ms || { compose: 0, render: 0 }), content: (c as any).plan ? 0 : contentMs, total: Math.round(nowMs() - t0) } as any;
+  out.ms = { ...(out.ms || { compose: 0, render: 0 }), content: ((c as any).plan || stored) ? 0 : contentMs, total: Math.round(nowMs() - t0) } as any;
   await storePdf(env, token, out, ttlMs(env));
   console.log("[frReport] pdf", token.slice(0, 6), out.pages, "pages", Math.round(nowMs() - t0), "ms", JSON.stringify(out.checks).slice(0, 200));
 }

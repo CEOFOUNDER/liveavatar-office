@@ -1,0 +1,21 @@
+{
+ "url": "https://ceofounder.github.io/liveavatar-office/fr/",
+ "email": "gilles.bonelli@gmail.com",
+ "name": "Bob",
+ "out": "/home/ubuntu/lvwork/e2e/run_e2e",
+ "audio": "/home/ubuntu/lvwork/e2e/ans_fr_loop.wav",
+ "run_seconds": 150,
+ "mode": "end",
+ "wizard": {
+  "role": "Autre poste de cadre",
+  "seniority": "board",
+  "company": "fonds d'investissement",
+  "stage": "direction",
+  "skills": "stratégie IA; déploiement; transformation",
+  "weak": "chiffrer l'impact",
+  "lang": "fr",
+  "jd_file": "/home/ubuntu/upload/VicePresidentSaxeCap.docx",
+  "company_url": "https://saxecap.com/"
+ },
+ "jd_file": "/home/ubuntu/upload/VicePresidentSaxeCap.docx"
+}
